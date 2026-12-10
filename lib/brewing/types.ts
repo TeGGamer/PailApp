@@ -58,6 +58,8 @@ export interface InsumoFermentableCatalogo {
   notaSensorial: string;
   /** Otros nombres con que se busca (en inglés, de otra maltería, del estilo): solo para el buscador. */
   alias?: string;
+  /** La levadura de cerveza no lo fermenta (lactosa, maltodextrina): suma a la OG y queda entero en la FG. */
+  noFermentable?: boolean;
 }
 
 export interface ItemFermentableReceta {

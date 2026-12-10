@@ -75,15 +75,15 @@ test("IPA de Brewfather: litros, hervor, estilo, maltas, lúpulos, levadura, mac
   assert.equal(ipa.zonaId, base.zonaId);
 });
 
-test("estilo con numeración BJCP 2008 y levadura fuera del catálogo", () => {
+test("estilo con numeración BJCP 2008; la French Saison entra como la Saison del catálogo (BE-134)", () => {
   const { recetas, avisos } = recetasDeBeerXml(xml, base, 1);
   const vieja = recetas[1];
   assert.equal(vieja.estiloId, "american-ipa", "14B en 2008 es American IPA: manda el nombre");
   assert.equal(vieja.tiempoHervorMin, 90);
   assert.equal(vieja.lupulos[0].minutos, 90);
-  assert.equal(vieja.levaduraId, "us-05");
-  assert.match(vieja.notasCervecero, /Levadura original: Wyeast Labs French Saison 3711 · 83 %/);
-  assert.ok(avisos.some((a) => /French Saison.*no está en el catálogo/.test(a)));
+  // Hasta el 10-dic no había levadura de Saison y caía en la US-05 con aviso; ver la prueba de una que no está
+  assert.equal(vieja.levaduraId, "be-134");
+  assert.ok(!avisos.some((a) => /French Saison.*no está en el catálogo/.test(a)));
 });
 
 test("pasa por normalizar como un JSON de la app y calcula números con sentido", () => {

@@ -134,6 +134,10 @@ for (const receta of RECETAS_EJEMPLO) {
   auto(`${r} sin grano`, objetivo, { ...e, fermentables: [] });
   auto(`${r} sin lavado`, objetivo, { ...e, aguaEmpasteLitros: e.aguaTotalLitros });
   auto(`${r} lote x10`, objetivo, { ...e, aguaTotalLitros: e.aguaTotalLitros * 10, aguaEmpasteLitros: e.aguaEmpasteLitros * 10 });
+  // Lotes chicos: la pesada de 0.1 g no debe dejar el calcio por debajo de 50 ppm
+  for (const litros of [6, 8, 9.5, 11, 12.7]) {
+    auto(`${r} lote chico ${litros} L`, objetivo, { ...e, aguaTotalLitros: litros, aguaEmpasteLitros: litros * 0.6 });
+  }
 }
 
 // ── Casos de borde fuera de las recetas ──

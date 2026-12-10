@@ -53,7 +53,7 @@ test("maltas: un número es el color; «c40», «cara 40» y «80 ebc» ordenan 
 });
 
 test("maltas: lo que no está no inventa resultados", () => {
-  assert.deepEqual(buscarFermentables("lactosa"), []);
+  assert.deepEqual(buscarFermentables("arroz integral"), []);
   assert.deepEqual(buscarFermentables("xyzw"), []);
 });
 
@@ -102,10 +102,10 @@ test("Distrines: cada precio de la lista es de un insumo del catálogo y el cat�
   }
 });
 
-test("Distrines: la lista trae 27 maltas, 3 azúcares y 30 lúpulos", () => {
+test("Distrines: la lista trae 27 maltas, 4 azúcares y 30 lúpulos", () => {
   const lupulos = Object.values(PRECIOS_DISTRINES).filter((p) => p.unidad === "bolsa");
   assert.equal(lupulos.length, 30);
-  assert.equal(Object.keys(PRECIOS_DISTRINES).length - lupulos.length, 30);
+  assert.equal(Object.keys(PRECIOS_DISTRINES).length - lupulos.length, 31);
 });
 
 test("catálogo: ids únicos y valores con sentido", () => {

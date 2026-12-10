@@ -31,6 +31,11 @@ pub fn zona_por_id(id: &str) -> &'static ZonaCervecera {
     zonas().iter().find(|z| z.id == id).unwrap_or(&zonas()[0])
 }
 
+/// `esNoFermentable`: el insumo del catálogo no lo fermenta la levadura (lactosa, maltodextrina).
+pub fn es_no_fermentable(insumo_id: &str) -> bool {
+    fermentables().iter().any(|f| f.id == insumo_id && f.no_fermentable)
+}
+
 /// Levadura de la receta o la primera del catálogo.
 pub fn levadura_por_id(id: &str) -> &'static InsumoLevaduraCatalogo {
     levaduras().iter().find(|l| l.id == id).unwrap_or(&levaduras()[0])

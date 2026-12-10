@@ -471,6 +471,8 @@ pub fn calcular_metricas_receta(
 
     let mut puntos_grano = 0.0;
     let mut puntos_azucar = 0.0;
+    // Lo que la levadura no fermenta (lactosa, maltodextrina): sus puntos llegan enteros a la FG
+    let mut gu_no_fermentable = 0.0;
     let mut mcu_total = 0.0;
 
     for item in &receta.fermentables {
@@ -484,10 +486,24 @@ pub fn calcular_metricas_receta(
                 0.0
             },
         );
-        if item.categoria == CategoriaFermentable::Azucar {
-            puntos_azucar += libras * item.ppg;
+        let es_azucar = item.categoria == CategoriaFermentable::Azucar;
+        let puntos = if es_azucar {
+            libras * item.ppg
         } else {
-            puntos_grano += libras * item.ppg * eficiencia;
+            libras * item.ppg * eficiencia
+        };
+        if es_azucar {
+            puntos_azucar += puntos;
+        } else {
+            puntos_grano += puntos;
+        }
+        if datos::es_no_fermentable(&item.insumo_id) {
+            gu_no_fermentable += puntos
+                / if es_azucar {
+                    galones_post_hervor_frio
+                } else {
+                    galones_final
+                };
         }
         mcu_total += (libras * item.lovibond) / galones_post_hervor_frio;
     }
@@ -509,7 +525,10 @@ pub fn calcular_metricas_receta(
     );
     let atenuacion_efectiva_pct =
         (levadura.atenuacion_pct + ajuste_atenuacion_macerado_pct).clamp(50.0, 95.0);
-    let fg_exacta = 1.0 + (gu_final * (1.0 - atenuacion_efectiva_pct / 100.0)) / 1000.0;
+    let gu_fermentable = (gu_final - gu_no_fermentable).max(0.0);
+    let fg_exacta = 1.0
+        + (gu_fermentable * (1.0 - atenuacion_efectiva_pct / 100.0) + (gu_final - gu_fermentable))
+            / 1000.0;
     let fg = fijo(fg_exacta, 3);
 
     let hall = alcohol_balling_hall(og_exacta, fg_exacta);

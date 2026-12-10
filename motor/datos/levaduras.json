@@ -8,7 +8,7 @@
   "tempMaxC": 23,
   "floculacion": "Media",
   "perfil": "Perfil neutro y limpio que resalta el lúpulo y el carácter del grano.",
-  "costoSobreCop": 19500
+  "costoSobreCop": 17500
  },
  {
   "id": "s-04",
@@ -19,7 +19,7 @@
   "tempMaxC": 22,
   "floculacion": "Alta",
   "perfil": "Fermentación rápida, sedimentación compacta y ésteres frutales ingleses.",
-  "costoSobreCop": 18900
+  "costoSobreCop": 17000
  },
  {
   "id": "verdant-ipa",
@@ -41,7 +41,7 @@
   "tempMaxC": 16,
   "floculacion": "Alta",
   "perfil": "Crispness clásico alemán; tolera fermentación presurizada hasta 18 °C.",
-  "costoSobreCop": 25500
+  "costoSobreCop": 24000
  },
  {
   "id": "voss-kveik",
@@ -64,5 +64,115 @@
   "floculacion": "Alta",
   "perfil": "Ésteres complejos de ciruela, banano maduro y tolerancia alcohólica.",
   "costoSobreCop": 21500
+ },
+ {
+  "id": "k-97",
+  "nombre": "SafAle K-97 · German Ale (Kölsch, Altbier)",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 82,
+  "tempMinC": 16,
+  "tempMaxC": 22,
+  "floculacion": "Media",
+  "perfil": "Ale alemana limpia y suave, poco éster: Kölsch, Altbier y ales de trigo claras.",
+  "costoSobreCop": 17500
+ },
+ {
+  "id": "s-33",
+  "nombre": "SafAle S-33 · Belgian / English Ale",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 70,
+  "tempMinC": 18,
+  "tempMaxC": 26,
+  "floculacion": "Media",
+  "perfil": "Atenúa poco y deja cuerpo: Dubbel, Bitter, Porter y cervezas con dulzor residual.",
+  "costoSobreCop": 15500
+ },
+ {
+  "id": "t-58",
+  "nombre": "SafAle T-58 · Belgian Ale especiada",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 75,
+  "tempMinC": 18,
+  "tempMaxC": 26,
+  "floculacion": "Media",
+  "perfil": "Fenoles a pimienta y clavo con ésteres frutales: Belgas, Witbier y Saison suaves.",
+  "costoSobreCop": 15000
+ },
+ {
+  "id": "wb-06",
+  "nombre": "SafAle WB-06 · Weizen (trigo alemana)",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 88,
+  "tempMinC": 18,
+  "tempMaxC": 26,
+  "floculacion": "Baja",
+  "perfil": "Banano y clavo de Hefeweizen; atenúa alto y deja la cerveza turbia.",
+  "costoSobreCop": 19500
+ },
+ {
+  "id": "bw-20",
+  "nombre": "SafAle BW-20 · Belgian Wit",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 80,
+  "tempMinC": 18,
+  "tempMaxC": 26,
+  "floculacion": "Baja",
+  "perfil": "Wit belga: clavo suave, cítricos y especias; deja algo de cuerpo.",
+  "costoSobreCop": 19500
+ },
+ {
+  "id": "w-68",
+  "nombre": "SafAle W-68 · Weihenstephan Weizen",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 81,
+  "tempMinC": 18,
+  "tempMaxC": 26,
+  "floculacion": "Baja",
+  "perfil": "La cepa Weihenstephan de trigo: banano más marcado que la WB-06.",
+  "costoSobreCop": 19500
+ },
+ {
+  "id": "be-134",
+  "nombre": "SafAle BE-134 · Saison (diastaticus)",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 91,
+  "tempMinC": 18,
+  "tempMaxC": 28,
+  "floculacion": "Media",
+  "perfil": "Saison muy seca, fenólica y especiada. Diastaticus: limpia bien el equipo después.",
+  "costoSobreCop": 19500
+ },
+ {
+  "id": "s-189",
+  "nombre": "SafLager S-189 · Lager suiza",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 82,
+  "tempMinC": 12,
+  "tempMaxC": 18,
+  "floculacion": "Alta",
+  "perfil": "Lager limpia y redonda, con más cuerpo de malta: Helles, Märzen y Bock.",
+  "costoSobreCop": 24000
+ },
+ {
+  "id": "s-23",
+  "nombre": "SafLager S-23 · Lager frutal",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 82,
+  "tempMinC": 12,
+  "tempMaxC": 18,
+  "floculacion": "Alta",
+  "perfil": "Lager con algo de éster frutal: Pilsner y lagers de cuerpo medio.",
+  "costoSobreCop": 22000
+ },
+ {
+  "id": "sh-45",
+  "nombre": "SafLager SH-45 · Lager lupulada",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 80,
+  "tempMinC": 12,
+  "tempMaxC": 18,
+  "floculacion": "Media",
+  "perfil": "Lager pensada para lúpulo: libera tioles (frutas tropicales). En Distrines solo en paquete de 500 g.",
+  "costoSobreCop": 13800
  }
 ]

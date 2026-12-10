@@ -10813,6 +10813,376 @@
   }
  },
  {
+  "caso": "machete-tropical-ipa lote chico 6 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "ipa-west-coast",
+    "nombre": "IPA de Montaña / West Coast (Seca & Firme)",
+    "descripcion": "Sulfato alto (SO₄:Cl ≈ 3:1) para corte seco y amargor definido sin astringencia.",
+    "ca": 110,
+    "mg": 14,
+    "na": 12,
+    "so4": 240,
+    "cl": 75,
+    "hco3": 35,
+    "phBase": 5.32
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 6,
+    "aguaEmpasteLitros": 3.5999999999999996,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 2,
+   "cloruroCaCl2": 0.8,
+   "epsomMgSO4": 0.7,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.9
+  }
+ },
+ {
+  "caso": "machete-tropical-ipa lote chico 8 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "ipa-west-coast",
+    "nombre": "IPA de Montaña / West Coast (Seca & Firme)",
+    "descripcion": "Sulfato alto (SO₄:Cl ≈ 3:1) para corte seco y amargor definido sin astringencia.",
+    "ca": 110,
+    "mg": 14,
+    "na": 12,
+    "so4": 240,
+    "cl": 75,
+    "hco3": 35,
+    "phBase": 5.32
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 8,
+    "aguaEmpasteLitros": 4.8,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 2.6,
+   "cloruroCaCl2": 1.1,
+   "epsomMgSO4": 0.9,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.8
+  }
+ },
+ {
+  "caso": "machete-tropical-ipa lote chico 9.5 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "ipa-west-coast",
+    "nombre": "IPA de Montaña / West Coast (Seca & Firme)",
+    "descripcion": "Sulfato alto (SO₄:Cl ≈ 3:1) para corte seco y amargor definido sin astringencia.",
+    "ca": 110,
+    "mg": 14,
+    "na": 12,
+    "so4": 240,
+    "cl": 75,
+    "hco3": 35,
+    "phBase": 5.32
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 9.5,
+    "aguaEmpasteLitros": 5.7,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 3.1,
+   "cloruroCaCl2": 1.3,
+   "epsomMgSO4": 1.1,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.7
+  }
+ },
+ {
+  "caso": "machete-tropical-ipa lote chico 11 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "ipa-west-coast",
+    "nombre": "IPA de Montaña / West Coast (Seca & Firme)",
+    "descripcion": "Sulfato alto (SO₄:Cl ≈ 3:1) para corte seco y amargor definido sin astringencia.",
+    "ca": 110,
+    "mg": 14,
+    "na": 12,
+    "so4": 240,
+    "cl": 75,
+    "hco3": 35,
+    "phBase": 5.32
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 11,
+    "aguaEmpasteLitros": 6.6,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 3.6,
+   "cloruroCaCl2": 1.5,
+   "epsomMgSO4": 1.2,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.6
+  }
+ },
+ {
+  "caso": "machete-tropical-ipa lote chico 12.7 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "ipa-west-coast",
+    "nombre": "IPA de Montaña / West Coast (Seca & Firme)",
+    "descripcion": "Sulfato alto (SO₄:Cl ≈ 3:1) para corte seco y amargor definido sin astringencia.",
+    "ca": 110,
+    "mg": 14,
+    "na": 12,
+    "so4": 240,
+    "cl": 75,
+    "hco3": 35,
+    "phBase": 5.32
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 12.7,
+    "aguaEmpasteLitros": 7.619999999999999,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 4.2,
+   "cloruroCaCl2": 1.7,
+   "epsomMgSO4": 1.4,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.5
+  }
+ },
+ {
   "caso": "socavon-nocturno-stout epm-medellin lactico-88",
   "funcion": "autocalcularSalesParaObjetivo",
   "entrada": {
@@ -21564,6 +21934,476 @@
   }
  },
  {
+  "caso": "socavon-nocturno-stout lote chico 6 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "stout-oscura",
+    "nombre": "Stout / Porter Cafetera",
+    "descripcion": "Alcalinidad amortiguada y cloruro firme para suavizar la acidez de maltas tostadas.",
+    "ca": 80,
+    "mg": 12,
+    "na": 30,
+    "so4": 75,
+    "cl": 110,
+    "hco3": 115,
+    "phBase": 5.45
+   },
+   "entrada": {
+    "origen": {
+     "id": "oriente-antioqueno",
+     "nombre": "Oriente Antioqueño (Rionegro / La Ceja)",
+     "descripcion": "Baja mineralización con alcalinidad suave; excelente para Lagers y Pale Ales.",
+     "ca": 10,
+     "mg": 2,
+     "na": 5,
+     "so4": 8,
+     "cl": 8,
+     "hco3": 35,
+     "phBase": 7
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 6,
+    "aguaEmpasteLitros": 3.5999999999999996,
+    "fermentables": [
+     {
+      "id": "f-201",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 9.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-202",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 1.4,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-203",
+      "insumoId": "caraaroma-c120",
+      "nombre": "Caraaroma / Crystal 120L",
+      "categoria": "caramelo",
+      "kg": 0.65,
+      "ppg": 33,
+      "lovibond": 130,
+      "costoKgCop": 13800
+     },
+     {
+      "id": "f-204",
+      "insumoId": "chocolate-malt",
+      "nombre": "Chocolate Malt (900 EBC)",
+      "categoria": "tostada",
+      "kg": 0.55,
+      "ppg": 29,
+      "lovibond": 350,
+      "costoKgCop": 14500
+     },
+     {
+      "id": "f-205",
+      "insumoId": "cebada-tostada",
+      "nombre": "Cebada Tostada (Roasted Barley)",
+      "categoria": "tostada",
+      "kg": 0.45,
+      "ppg": 26,
+      "lovibond": 480,
+      "costoKgCop": 14200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.3,
+   "cloruroCaCl2": 1.3,
+   "epsomMgSO4": 0.6,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 0
+  }
+ },
+ {
+  "caso": "socavon-nocturno-stout lote chico 8 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "stout-oscura",
+    "nombre": "Stout / Porter Cafetera",
+    "descripcion": "Alcalinidad amortiguada y cloruro firme para suavizar la acidez de maltas tostadas.",
+    "ca": 80,
+    "mg": 12,
+    "na": 30,
+    "so4": 75,
+    "cl": 110,
+    "hco3": 115,
+    "phBase": 5.45
+   },
+   "entrada": {
+    "origen": {
+     "id": "oriente-antioqueno",
+     "nombre": "Oriente Antioqueño (Rionegro / La Ceja)",
+     "descripcion": "Baja mineralización con alcalinidad suave; excelente para Lagers y Pale Ales.",
+     "ca": 10,
+     "mg": 2,
+     "na": 5,
+     "so4": 8,
+     "cl": 8,
+     "hco3": 35,
+     "phBase": 7
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 8,
+    "aguaEmpasteLitros": 4.8,
+    "fermentables": [
+     {
+      "id": "f-201",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 9.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-202",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 1.4,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-203",
+      "insumoId": "caraaroma-c120",
+      "nombre": "Caraaroma / Crystal 120L",
+      "categoria": "caramelo",
+      "kg": 0.65,
+      "ppg": 33,
+      "lovibond": 130,
+      "costoKgCop": 13800
+     },
+     {
+      "id": "f-204",
+      "insumoId": "chocolate-malt",
+      "nombre": "Chocolate Malt (900 EBC)",
+      "categoria": "tostada",
+      "kg": 0.55,
+      "ppg": 29,
+      "lovibond": 350,
+      "costoKgCop": 14500
+     },
+     {
+      "id": "f-205",
+      "insumoId": "cebada-tostada",
+      "nombre": "Cebada Tostada (Roasted Barley)",
+      "categoria": "tostada",
+      "kg": 0.45,
+      "ppg": 26,
+      "lovibond": 480,
+      "costoKgCop": 14200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.4,
+   "cloruroCaCl2": 1.7,
+   "epsomMgSO4": 0.8,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 0
+  }
+ },
+ {
+  "caso": "socavon-nocturno-stout lote chico 9.5 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "stout-oscura",
+    "nombre": "Stout / Porter Cafetera",
+    "descripcion": "Alcalinidad amortiguada y cloruro firme para suavizar la acidez de maltas tostadas.",
+    "ca": 80,
+    "mg": 12,
+    "na": 30,
+    "so4": 75,
+    "cl": 110,
+    "hco3": 115,
+    "phBase": 5.45
+   },
+   "entrada": {
+    "origen": {
+     "id": "oriente-antioqueno",
+     "nombre": "Oriente Antioqueño (Rionegro / La Ceja)",
+     "descripcion": "Baja mineralización con alcalinidad suave; excelente para Lagers y Pale Ales.",
+     "ca": 10,
+     "mg": 2,
+     "na": 5,
+     "so4": 8,
+     "cl": 8,
+     "hco3": 35,
+     "phBase": 7
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 9.5,
+    "aguaEmpasteLitros": 5.7,
+    "fermentables": [
+     {
+      "id": "f-201",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 9.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-202",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 1.4,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-203",
+      "insumoId": "caraaroma-c120",
+      "nombre": "Caraaroma / Crystal 120L",
+      "categoria": "caramelo",
+      "kg": 0.65,
+      "ppg": 33,
+      "lovibond": 130,
+      "costoKgCop": 13800
+     },
+     {
+      "id": "f-204",
+      "insumoId": "chocolate-malt",
+      "nombre": "Chocolate Malt (900 EBC)",
+      "categoria": "tostada",
+      "kg": 0.55,
+      "ppg": 29,
+      "lovibond": 350,
+      "costoKgCop": 14500
+     },
+     {
+      "id": "f-205",
+      "insumoId": "cebada-tostada",
+      "nombre": "Cebada Tostada (Roasted Barley)",
+      "categoria": "tostada",
+      "kg": 0.45,
+      "ppg": 26,
+      "lovibond": 480,
+      "costoKgCop": 14200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.5,
+   "cloruroCaCl2": 2,
+   "epsomMgSO4": 1,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 0
+  }
+ },
+ {
+  "caso": "socavon-nocturno-stout lote chico 11 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "stout-oscura",
+    "nombre": "Stout / Porter Cafetera",
+    "descripcion": "Alcalinidad amortiguada y cloruro firme para suavizar la acidez de maltas tostadas.",
+    "ca": 80,
+    "mg": 12,
+    "na": 30,
+    "so4": 75,
+    "cl": 110,
+    "hco3": 115,
+    "phBase": 5.45
+   },
+   "entrada": {
+    "origen": {
+     "id": "oriente-antioqueno",
+     "nombre": "Oriente Antioqueño (Rionegro / La Ceja)",
+     "descripcion": "Baja mineralización con alcalinidad suave; excelente para Lagers y Pale Ales.",
+     "ca": 10,
+     "mg": 2,
+     "na": 5,
+     "so4": 8,
+     "cl": 8,
+     "hco3": 35,
+     "phBase": 7
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 11,
+    "aguaEmpasteLitros": 6.6,
+    "fermentables": [
+     {
+      "id": "f-201",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 9.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-202",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 1.4,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-203",
+      "insumoId": "caraaroma-c120",
+      "nombre": "Caraaroma / Crystal 120L",
+      "categoria": "caramelo",
+      "kg": 0.65,
+      "ppg": 33,
+      "lovibond": 130,
+      "costoKgCop": 13800
+     },
+     {
+      "id": "f-204",
+      "insumoId": "chocolate-malt",
+      "nombre": "Chocolate Malt (900 EBC)",
+      "categoria": "tostada",
+      "kg": 0.55,
+      "ppg": 29,
+      "lovibond": 350,
+      "costoKgCop": 14500
+     },
+     {
+      "id": "f-205",
+      "insumoId": "cebada-tostada",
+      "nombre": "Cebada Tostada (Roasted Barley)",
+      "categoria": "tostada",
+      "kg": 0.45,
+      "ppg": 26,
+      "lovibond": 480,
+      "costoKgCop": 14200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.5,
+   "cloruroCaCl2": 2.3,
+   "epsomMgSO4": 1.1,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 0
+  }
+ },
+ {
+  "caso": "socavon-nocturno-stout lote chico 12.7 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "stout-oscura",
+    "nombre": "Stout / Porter Cafetera",
+    "descripcion": "Alcalinidad amortiguada y cloruro firme para suavizar la acidez de maltas tostadas.",
+    "ca": 80,
+    "mg": 12,
+    "na": 30,
+    "so4": 75,
+    "cl": 110,
+    "hco3": 115,
+    "phBase": 5.45
+   },
+   "entrada": {
+    "origen": {
+     "id": "oriente-antioqueno",
+     "nombre": "Oriente Antioqueño (Rionegro / La Ceja)",
+     "descripcion": "Baja mineralización con alcalinidad suave; excelente para Lagers y Pale Ales.",
+     "ca": 10,
+     "mg": 2,
+     "na": 5,
+     "so4": 8,
+     "cl": 8,
+     "hco3": 35,
+     "phBase": 7
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 12.7,
+    "aguaEmpasteLitros": 7.619999999999999,
+    "fermentables": [
+     {
+      "id": "f-201",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 9.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-202",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 1.4,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-203",
+      "insumoId": "caraaroma-c120",
+      "nombre": "Caraaroma / Crystal 120L",
+      "categoria": "caramelo",
+      "kg": 0.65,
+      "ppg": 33,
+      "lovibond": 130,
+      "costoKgCop": 13800
+     },
+     {
+      "id": "f-204",
+      "insumoId": "chocolate-malt",
+      "nombre": "Chocolate Malt (900 EBC)",
+      "categoria": "tostada",
+      "kg": 0.55,
+      "ppg": 29,
+      "lovibond": 350,
+      "costoKgCop": 14500
+     },
+     {
+      "id": "f-205",
+      "insumoId": "cebada-tostada",
+      "nombre": "Cebada Tostada (Roasted Barley)",
+      "categoria": "tostada",
+      "kg": 0.45,
+      "ppg": 26,
+      "lovibond": 480,
+      "costoKgCop": 14200
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.6,
+   "cloruroCaCl2": 2.7,
+   "epsomMgSO4": 1.3,
+   "bicarbonatoNaHCO3": 1.4,
+   "acidoMl": 0
+  }
+ },
+ {
   "caso": "bruma-santa-elena-hazy epm-medellin lactico-88",
   "funcion": "autocalcularSalesParaObjetivo",
   "entrada": {
@@ -31390,6 +32230,426 @@
   }
  },
  {
+  "caso": "bruma-santa-elena-hazy lote chico 6 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "neipa-hazy",
+    "nombre": "Hazy IPA / NEIPA (Sedosa & Jugosa)",
+    "descripcion": "Cloruro dominante (SO₄:Cl ≈ 1:2) para cuerpo redondo y sensación aterciopelada.",
+    "ca": 95,
+    "mg": 10,
+    "na": 15,
+    "so4": 85,
+    "cl": 175,
+    "hco3": 40,
+    "phBase": 5.38
+   },
+   "entrada": {
+    "origen": {
+     "id": "santa-elena-manantial",
+     "nombre": "Manantial Alta Montaña (Santa Elena)",
+     "descripcion": "Agua cristalina de páramo y bosque de niebla, bajísima en sodio y sulfatos.",
+     "ca": 8,
+     "mg": 2,
+     "na": 3,
+     "so4": 6,
+     "cl": 5,
+     "hco3": 28,
+     "phBase": 6.9
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 6,
+    "aguaEmpasteLitros": 3.5999999999999996,
+    "fermentables": [
+     {
+      "id": "f-301",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 4.1,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-302",
+      "insumoId": "trigo-malteado",
+      "nombre": "Trigo Malteado Claro (Wheat Malt)",
+      "categoria": "base",
+      "kg": 0.85,
+      "ppg": 38,
+      "lovibond": 2.2,
+      "costoKgCop": 10800
+     },
+     {
+      "id": "f-303",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 0.75,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-304",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.25,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.5,
+   "cloruroCaCl2": 2.1,
+   "epsomMgSO4": 0.5,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 6.85
+  }
+ },
+ {
+  "caso": "bruma-santa-elena-hazy lote chico 8 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "neipa-hazy",
+    "nombre": "Hazy IPA / NEIPA (Sedosa & Jugosa)",
+    "descripcion": "Cloruro dominante (SO₄:Cl ≈ 1:2) para cuerpo redondo y sensación aterciopelada.",
+    "ca": 95,
+    "mg": 10,
+    "na": 15,
+    "so4": 85,
+    "cl": 175,
+    "hco3": 40,
+    "phBase": 5.38
+   },
+   "entrada": {
+    "origen": {
+     "id": "santa-elena-manantial",
+     "nombre": "Manantial Alta Montaña (Santa Elena)",
+     "descripcion": "Agua cristalina de páramo y bosque de niebla, bajísima en sodio y sulfatos.",
+     "ca": 8,
+     "mg": 2,
+     "na": 3,
+     "so4": 6,
+     "cl": 5,
+     "hco3": 28,
+     "phBase": 6.9
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 8,
+    "aguaEmpasteLitros": 4.8,
+    "fermentables": [
+     {
+      "id": "f-301",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 4.1,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-302",
+      "insumoId": "trigo-malteado",
+      "nombre": "Trigo Malteado Claro (Wheat Malt)",
+      "categoria": "base",
+      "kg": 0.85,
+      "ppg": 38,
+      "lovibond": 2.2,
+      "costoKgCop": 10800
+     },
+     {
+      "id": "f-303",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 0.75,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-304",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.25,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.7,
+   "cloruroCaCl2": 2.8,
+   "epsomMgSO4": 0.6,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 6.7
+  }
+ },
+ {
+  "caso": "bruma-santa-elena-hazy lote chico 9.5 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "neipa-hazy",
+    "nombre": "Hazy IPA / NEIPA (Sedosa & Jugosa)",
+    "descripcion": "Cloruro dominante (SO₄:Cl ≈ 1:2) para cuerpo redondo y sensación aterciopelada.",
+    "ca": 95,
+    "mg": 10,
+    "na": 15,
+    "so4": 85,
+    "cl": 175,
+    "hco3": 40,
+    "phBase": 5.38
+   },
+   "entrada": {
+    "origen": {
+     "id": "santa-elena-manantial",
+     "nombre": "Manantial Alta Montaña (Santa Elena)",
+     "descripcion": "Agua cristalina de páramo y bosque de niebla, bajísima en sodio y sulfatos.",
+     "ca": 8,
+     "mg": 2,
+     "na": 3,
+     "so4": 6,
+     "cl": 5,
+     "hco3": 28,
+     "phBase": 6.9
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 9.5,
+    "aguaEmpasteLitros": 5.7,
+    "fermentables": [
+     {
+      "id": "f-301",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 4.1,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-302",
+      "insumoId": "trigo-malteado",
+      "nombre": "Trigo Malteado Claro (Wheat Malt)",
+      "categoria": "base",
+      "kg": 0.85,
+      "ppg": 38,
+      "lovibond": 2.2,
+      "costoKgCop": 10800
+     },
+     {
+      "id": "f-303",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 0.75,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-304",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.25,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.8,
+   "cloruroCaCl2": 3.3,
+   "epsomMgSO4": 0.8,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 6.6
+  }
+ },
+ {
+  "caso": "bruma-santa-elena-hazy lote chico 11 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "neipa-hazy",
+    "nombre": "Hazy IPA / NEIPA (Sedosa & Jugosa)",
+    "descripcion": "Cloruro dominante (SO₄:Cl ≈ 1:2) para cuerpo redondo y sensación aterciopelada.",
+    "ca": 95,
+    "mg": 10,
+    "na": 15,
+    "so4": 85,
+    "cl": 175,
+    "hco3": 40,
+    "phBase": 5.38
+   },
+   "entrada": {
+    "origen": {
+     "id": "santa-elena-manantial",
+     "nombre": "Manantial Alta Montaña (Santa Elena)",
+     "descripcion": "Agua cristalina de páramo y bosque de niebla, bajísima en sodio y sulfatos.",
+     "ca": 8,
+     "mg": 2,
+     "na": 3,
+     "so4": 6,
+     "cl": 5,
+     "hco3": 28,
+     "phBase": 6.9
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 11,
+    "aguaEmpasteLitros": 6.6,
+    "fermentables": [
+     {
+      "id": "f-301",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 4.1,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-302",
+      "insumoId": "trigo-malteado",
+      "nombre": "Trigo Malteado Claro (Wheat Malt)",
+      "categoria": "base",
+      "kg": 0.85,
+      "ppg": 38,
+      "lovibond": 2.2,
+      "costoKgCop": 10800
+     },
+     {
+      "id": "f-303",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 0.75,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-304",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.25,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.9,
+   "cloruroCaCl2": 3.9,
+   "epsomMgSO4": 0.9,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 6.48
+  }
+ },
+ {
+  "caso": "bruma-santa-elena-hazy lote chico 12.7 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "neipa-hazy",
+    "nombre": "Hazy IPA / NEIPA (Sedosa & Jugosa)",
+    "descripcion": "Cloruro dominante (SO₄:Cl ≈ 1:2) para cuerpo redondo y sensación aterciopelada.",
+    "ca": 95,
+    "mg": 10,
+    "na": 15,
+    "so4": 85,
+    "cl": 175,
+    "hco3": 40,
+    "phBase": 5.38
+   },
+   "entrada": {
+    "origen": {
+     "id": "santa-elena-manantial",
+     "nombre": "Manantial Alta Montaña (Santa Elena)",
+     "descripcion": "Agua cristalina de páramo y bosque de niebla, bajísima en sodio y sulfatos.",
+     "ca": 8,
+     "mg": 2,
+     "na": 3,
+     "so4": 6,
+     "cl": 5,
+     "hco3": 28,
+     "phBase": 6.9
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 12.7,
+    "aguaEmpasteLitros": 7.619999999999999,
+    "fermentables": [
+     {
+      "id": "f-301",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 4.1,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-302",
+      "insumoId": "trigo-malteado",
+      "nombre": "Trigo Malteado Claro (Wheat Malt)",
+      "categoria": "base",
+      "kg": 0.85,
+      "ppg": 38,
+      "lovibond": 2.2,
+      "costoKgCop": 10800
+     },
+     {
+      "id": "f-303",
+      "insumoId": "avena-hojuelas",
+      "nombre": "Avena en Hojuelas (Flaked Oats)",
+      "categoria": "adjunto",
+      "kg": 0.75,
+      "ppg": 33,
+      "lovibond": 1.5,
+      "costoKgCop": 6500
+     },
+     {
+      "id": "f-304",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.25,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 1.1,
+   "cloruroCaCl2": 4.5,
+   "epsomMgSO4": 1,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 6.34
+  }
+ },
+ {
   "caso": "rubia-aburra-lager epm-medellin lactico-88",
   "funcion": "autocalcularSalesParaObjetivo",
   "entrada": {
@@ -32743,7 +34003,7 @@
   },
   "salida": {
    "yesoCaSO4": 5.5,
-   "cloruroCaCl2": 7.7,
+   "cloruroCaCl2": 7.8,
    "epsomMgSO4": 4.2,
    "bicarbonatoNaHCO3": 0,
    "acidoMl": 12.2
@@ -32793,7 +34053,7 @@
     ],
     "sales": {
      "yesoCaSO4": 5.5,
-     "cloruroCaCl2": 7.7,
+     "cloruroCaCl2": 7.8,
      "epsomMgSO4": 4.2,
      "bicarbonatoNaHCO3": 0,
      "acidoMl": 12.2
@@ -32806,27 +34066,27 @@
     "id": "resultante",
     "nombre": "Agua Tratada de Lote",
     "descripcion": "Balanceado (Malta y Lúpulo en equilibrio)",
-    "ca": 49.97796449613437,
+    "ca": 50.373067264456346,
     "mg": 6.00249435066619,
     "na": 1,
     "so4": 69.1967305016889,
-    "cl": 54.82421978589646,
+    "cl": 55.52323562727173,
     "hco3": 4,
-    "phBase": 5.300433588421406
+    "phBase": 5.300008919197682
    },
-   "ratioSo4Cl": 1.2621562289791086,
+   "ratioSo4Cl": 1.246266175231709,
    "descripcionRatio": "Balanceado (Malta y Lúpulo en equilibrio)",
-   "alcalinidadResidual": -35.95165005217248,
+   "alcalinidadResidual": -36.233866315259604,
    "alcalinidadEmpastePpm": 3.277775046298572,
    "alcalinidadLavadoPpm": 3.277775046298572,
-   "phMaceracionEstimado": 5.300433588421406,
+   "phMaceracionEstimado": 5.300008919197682,
    "phGranoDestilada": 5.699530434782608,
    "alertaPh": null,
    "fraccionEmpaste": 0.45362318840579713,
    "empaste": {
     "litros": 31.3,
     "yesoCaSO4": 2.4949275362318843,
-    "cloruroCaCl2": 3.492898550724638,
+    "cloruroCaCl2": 3.5382608695652173,
     "epsomMgSO4": 1.905217391304348,
     "bicarbonatoNaHCO3": 0,
     "acido": 12.2
@@ -32834,19 +34094,17 @@
    "lavado": {
     "litros": 37.7,
     "yesoCaSO4": 3.005072463768116,
-    "cloruroCaCl2": 4.2071014492753624,
+    "cloruroCaCl2": 4.2617391304347825,
     "epsomMgSO4": 2.294782608695652,
     "bicarbonatoNaHCO3": 0,
     "acido": 0
    },
    "phLavadoObjetivo": 5.6,
-   "acidoEmpasteMeq": 139.04867047435485,
+   "acidoEmpasteMeq": 139.04390919542607,
    "acidoLavadoMeq": 0,
    "lacticoMgL": 188.1133913043478,
    "sinGrano": false,
-   "avisos": [
-    "Calcio bajo (50 ppm): con menos de 50 la levadura flocula peor. Sube el yeso o el cloruro de calcio."
-   ]
+   "avisos": []
   }
  },
  {
@@ -32907,10 +34165,10 @@
   },
   "salida": {
    "yesoCaSO4": 5.5,
-   "cloruroCaCl2": 7.7,
+   "cloruroCaCl2": 7.8,
    "epsomMgSO4": 4.2,
    "bicarbonatoNaHCO3": 0,
-   "acidoMl": 9.42
+   "acidoMl": 9.4
   }
  },
  {
@@ -32957,10 +34215,10 @@
     ],
     "sales": {
      "yesoCaSO4": 5.5,
-     "cloruroCaCl2": 7.7,
+     "cloruroCaCl2": 7.8,
      "epsomMgSO4": 4.2,
      "bicarbonatoNaHCO3": 0,
-     "acidoMl": 9.42
+     "acidoMl": 9.4
     },
     "phObjetivo": 5.3
    }
@@ -32970,47 +34228,45 @@
     "id": "resultante",
     "nombre": "Agua Tratada de Lote",
     "descripcion": "Balanceado (Malta y Lúpulo en equilibrio)",
-    "ca": 49.97796449613437,
+    "ca": 50.373067264456346,
     "mg": 6.00249435066619,
     "na": 1,
     "so4": 69.1967305016889,
-    "cl": 54.82421978589646,
+    "cl": 55.52323562727173,
     "hco3": 4,
-    "phBase": 5.29982888884321
+    "phBase": 5.3001200852617085
    },
-   "ratioSo4Cl": 1.2621562289791086,
+   "ratioSo4Cl": 1.246266175231709,
    "descripcionRatio": "Balanceado (Malta y Lúpulo en equilibrio)",
-   "alcalinidadResidual": -35.95165005217248,
+   "alcalinidadResidual": -36.233866315259604,
    "alcalinidadEmpastePpm": 3.277775046298572,
    "alcalinidadLavadoPpm": 3.277775046298572,
-   "phMaceracionEstimado": 5.29982888884321,
+   "phMaceracionEstimado": 5.3001200852617085,
    "phGranoDestilada": 5.699530434782608,
    "alertaPh": null,
    "fraccionEmpaste": 0.45362318840579713,
    "empaste": {
     "litros": 31.3,
     "yesoCaSO4": 2.4949275362318843,
-    "cloruroCaCl2": 3.492898550724638,
+    "cloruroCaCl2": 3.5382608695652173,
     "epsomMgSO4": 1.905217391304348,
     "bicarbonatoNaHCO3": 0,
-    "acido": 9.42
+    "acido": 9.4
    },
    "lavado": {
     "litros": 37.7,
     "yesoCaSO4": 3.005072463768116,
-    "cloruroCaCl2": 4.2071014492753624,
+    "cloruroCaCl2": 4.2617391304347825,
     "epsomMgSO4": 2.294782608695652,
     "bicarbonatoNaHCO3": 0,
     "acido": 0
    },
    "phLavadoObjetivo": 5.6,
-   "acidoEmpasteMeq": 139.29345286360822,
+   "acidoEmpasteMeq": 138.9989091727079,
    "acidoLavadoMeq": 0,
    "lacticoMgL": null,
    "sinGrano": false,
-   "avisos": [
-    "Calcio bajo (50 ppm): con menos de 50 la levadura flocula peor. Sube el yeso o el cloruro de calcio."
-   ]
+   "avisos": []
   }
  },
  {
@@ -33721,7 +34977,7 @@
   },
   "salida": {
    "yesoCaSO4": 5.3,
-   "cloruroCaCl2": 6.8,
+   "cloruroCaCl2": 6.9,
    "epsomMgSO4": 3.5,
    "bicarbonatoNaHCO3": 0,
    "acidoMl": 12.2
@@ -33771,7 +35027,7 @@
     ],
     "sales": {
      "yesoCaSO4": 5.3,
-     "cloruroCaCl2": 6.8,
+     "cloruroCaCl2": 6.9,
      "epsomMgSO4": 3.5,
      "bicarbonatoNaHCO3": 0,
      "acidoMl": 12.2
@@ -33784,27 +35040,27 @@
     "id": "resultante",
     "nombre": "Agua Tratada de Lote",
     "descripcion": "Balanceado (Malta y Lúpulo en equilibrio)",
-    "ca": 49.74731044176956,
+    "ca": 50.14241321009155,
     "mg": 6.002078625555158,
     "na": 2,
     "so4": 65.62560577575056,
-    "cl": 50.53307721351895,
+    "cl": 51.23209305489423,
     "hco3": 4,
-    "phBase": 5.300681875654345
+    "phBase": 5.300257200347193
    },
-   "ratioSo4Cl": 1.29866632697749,
+   "ratioSo4Cl": 1.2809471927183211,
    "descripcionRatio": "Balanceado (Malta y Lúpulo en equilibrio)",
-   "alcalinidadResidual": -35.78665261201465,
+   "alcalinidadResidual": -36.068868875101785,
    "alcalinidadEmpastePpm": 3.277775046298572,
    "alcalinidadLavadoPpm": 3.277775046298572,
-   "phMaceracionEstimado": 5.300681875654345,
+   "phMaceracionEstimado": 5.300257200347193,
    "phGranoDestilada": 5.699530434782608,
    "alertaPh": null,
    "fraccionEmpaste": 0.45362318840579713,
    "empaste": {
     "litros": 31.3,
     "yesoCaSO4": 2.4042028985507247,
-    "cloruroCaCl2": 3.0846376811594203,
+    "cloruroCaCl2": 3.1300000000000003,
     "epsomMgSO4": 1.58768115942029,
     "bicarbonatoNaHCO3": 0,
     "acido": 12.2
@@ -33812,19 +35068,17 @@
    "lavado": {
     "litros": 37.7,
     "yesoCaSO4": 2.8957971014492756,
-    "cloruroCaCl2": 3.71536231884058,
+    "cloruroCaCl2": 3.7700000000000005,
     "epsomMgSO4": 1.9123188405797102,
     "bicarbonatoNaHCO3": 0,
     "acido": 0
    },
    "phLavadoObjetivo": 5.6,
-   "acidoEmpasteMeq": 139.05145220000017,
+   "acidoEmpasteMeq": 139.04669338364232,
    "acidoLavadoMeq": 0,
    "lacticoMgL": 188.1133913043478,
    "sinGrano": false,
-   "avisos": [
-    "Calcio bajo (50 ppm): con menos de 50 la levadura flocula peor. Sube el yeso o el cloruro de calcio."
-   ]
+   "avisos": []
   }
  },
  {
@@ -33885,10 +35139,10 @@
   },
   "salida": {
    "yesoCaSO4": 5.3,
-   "cloruroCaCl2": 6.8,
+   "cloruroCaCl2": 6.9,
    "epsomMgSO4": 3.5,
    "bicarbonatoNaHCO3": 0,
-   "acidoMl": 9.42
+   "acidoMl": 9.41
   }
  },
  {
@@ -33935,10 +35189,10 @@
     ],
     "sales": {
      "yesoCaSO4": 5.3,
-     "cloruroCaCl2": 6.8,
+     "cloruroCaCl2": 6.9,
      "epsomMgSO4": 3.5,
      "bicarbonatoNaHCO3": 0,
-     "acidoMl": 9.42
+     "acidoMl": 9.41
     },
     "phObjetivo": 5.3
    }
@@ -33948,47 +35202,45 @@
     "id": "resultante",
     "nombre": "Agua Tratada de Lote",
     "descripcion": "Balanceado (Malta y Lúpulo en equilibrio)",
-    "ca": 49.74731044176956,
+    "ca": 50.14241321009155,
     "mg": 6.002078625555158,
     "na": 2,
     "so4": 65.62560577575056,
-    "cl": 50.53307721351895,
+    "cl": 51.23209305489423,
     "hco3": 4,
-    "phBase": 5.300081479465545
+    "phBase": 5.300011057642054
    },
-   "ratioSo4Cl": 1.29866632697749,
+   "ratioSo4Cl": 1.2809471927183211,
    "descripcionRatio": "Balanceado (Malta y Lúpulo en equilibrio)",
-   "alcalinidadResidual": -35.78665261201465,
+   "alcalinidadResidual": -36.068868875101785,
    "alcalinidadEmpastePpm": 3.277775046298572,
    "alcalinidadLavadoPpm": 3.277775046298572,
-   "phMaceracionEstimado": 5.300081479465545,
+   "phMaceracionEstimado": 5.300011057642054,
    "phGranoDestilada": 5.699530434782608,
    "alertaPh": null,
    "fraccionEmpaste": 0.45362318840579713,
    "empaste": {
     "litros": 31.3,
     "yesoCaSO4": 2.4042028985507247,
-    "cloruroCaCl2": 3.0846376811594203,
+    "cloruroCaCl2": 3.1300000000000003,
     "epsomMgSO4": 1.58768115942029,
     "bicarbonatoNaHCO3": 0,
-    "acido": 9.42
+    "acido": 9.41
    },
    "lavado": {
     "litros": 37.7,
     "yesoCaSO4": 2.8957971014492756,
-    "cloruroCaCl2": 3.71536231884058,
+    "cloruroCaCl2": 3.7700000000000005,
     "epsomMgSO4": 1.9123188405797102,
     "bicarbonatoNaHCO3": 0,
     "acido": 0
    },
    "phLavadoObjetivo": 5.6,
-   "acidoEmpasteMeq": 139.29449257722598,
+   "acidoEmpasteMeq": 139.1463319506829,
    "acidoLavadoMeq": 0,
    "lacticoMgL": null,
    "sinGrano": false,
-   "avisos": [
-    "Calcio bajo (50 ppm): con menos de 50 la levadura flocula peor. Sube el yeso o el cloruro de calcio."
-   ]
+   "avisos": []
   }
  },
  {
@@ -39358,6 +40610,326 @@
    "epsomMgSO4": 21,
    "bicarbonatoNaHCO3": 0,
    "acidoMl": 10.1
+  }
+ },
+ {
+  "caso": "rubia-aburra-lager lote chico 6 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "lager-pils",
+    "nombre": "Pilsner / Hoppy Lager Cristalina",
+    "descripcion": "Mineralización delicada con calcio suficiente para proteger enzimas y levadura.",
+    "ca": 55,
+    "mg": 6,
+    "na": 6,
+    "so4": 65,
+    "cl": 50,
+    "hco3": 25,
+    "phBase": 5.3
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 6,
+    "aguaEmpasteLitros": 3.5999999999999996,
+    "fermentables": [
+     {
+      "id": "f-401",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 9.6,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-402",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.5,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.4,
+   "cloruroCaCl2": 0.5,
+   "epsomMgSO4": 0.2,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.1
+  }
+ },
+ {
+  "caso": "rubia-aburra-lager lote chico 8 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "lager-pils",
+    "nombre": "Pilsner / Hoppy Lager Cristalina",
+    "descripcion": "Mineralización delicada con calcio suficiente para proteger enzimas y levadura.",
+    "ca": 55,
+    "mg": 6,
+    "na": 6,
+    "so4": 65,
+    "cl": 50,
+    "hco3": 25,
+    "phBase": 5.3
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 8,
+    "aguaEmpasteLitros": 4.8,
+    "fermentables": [
+     {
+      "id": "f-401",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 9.6,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-402",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.5,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.6,
+   "cloruroCaCl2": 0.7,
+   "epsomMgSO4": 0.2,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.1
+  }
+ },
+ {
+  "caso": "rubia-aburra-lager lote chico 9.5 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "lager-pils",
+    "nombre": "Pilsner / Hoppy Lager Cristalina",
+    "descripcion": "Mineralización delicada con calcio suficiente para proteger enzimas y levadura.",
+    "ca": 55,
+    "mg": 6,
+    "na": 6,
+    "so4": 65,
+    "cl": 50,
+    "hco3": 25,
+    "phBase": 5.3
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 9.5,
+    "aguaEmpasteLitros": 5.7,
+    "fermentables": [
+     {
+      "id": "f-401",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 9.6,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-402",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.5,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.7,
+   "cloruroCaCl2": 0.8,
+   "epsomMgSO4": 0.3,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.1
+  }
+ },
+ {
+  "caso": "rubia-aburra-lager lote chico 11 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "lager-pils",
+    "nombre": "Pilsner / Hoppy Lager Cristalina",
+    "descripcion": "Mineralización delicada con calcio suficiente para proteger enzimas y levadura.",
+    "ca": 55,
+    "mg": 6,
+    "na": 6,
+    "so4": 65,
+    "cl": 50,
+    "hco3": 25,
+    "phBase": 5.3
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 11,
+    "aguaEmpasteLitros": 6.6,
+    "fermentables": [
+     {
+      "id": "f-401",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 9.6,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-402",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.5,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.8,
+   "cloruroCaCl2": 0.9,
+   "epsomMgSO4": 0.3,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.1
+  }
+ },
+ {
+  "caso": "rubia-aburra-lager lote chico 12.7 L",
+  "funcion": "autocalcularSalesParaObjetivo",
+  "entrada": {
+   "objetivo": {
+    "id": "lager-pils",
+    "nombre": "Pilsner / Hoppy Lager Cristalina",
+    "descripcion": "Mineralización delicada con calcio suficiente para proteger enzimas y levadura.",
+    "ca": 55,
+    "mg": 6,
+    "na": 6,
+    "so4": 65,
+    "cl": 50,
+    "hco3": 25,
+    "phBase": 5.3
+   },
+   "entrada": {
+    "origen": {
+     "id": "epm-medellin",
+     "nombre": "EPM Medellín (Valle de Aburrá)",
+     "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+     "ca": 14,
+     "mg": 3,
+     "na": 6,
+     "so4": 12,
+     "cl": 10,
+     "hco3": 42,
+     "phBase": 7.2
+    },
+    "acidoId": "lactico-88",
+    "aguaTotalLitros": 12.7,
+    "aguaEmpasteLitros": 7.619999999999999,
+    "fermentables": [
+     {
+      "id": "f-401",
+      "insumoId": "pilsner-alemana",
+      "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+      "categoria": "base",
+      "kg": 9.6,
+      "ppg": 37.8,
+      "lovibond": 1.8,
+      "costoKgCop": 10200
+     },
+     {
+      "id": "f-402",
+      "insumoId": "carahell-c15",
+      "nombre": "Carahell / Crystal 15L",
+      "categoria": "caramelo",
+      "kg": 0.5,
+      "ppg": 34,
+      "lovibond": 15,
+      "costoKgCop": 12900
+     }
+    ]
+   }
+  },
+  "salida": {
+   "yesoCaSO4": 0.9,
+   "cloruroCaCl2": 1.1,
+   "epsomMgSO4": 0.4,
+   "bicarbonatoNaHCO3": 0,
+   "acidoMl": 14.1
   }
  },
  {

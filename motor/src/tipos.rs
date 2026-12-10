@@ -67,6 +67,9 @@ pub struct InsumoFermentableCatalogo {
     pub lovibond: f64,
     pub costo_kg_cop: f64,
     pub nota_sensorial: String,
+    /// La levadura de cerveza no lo fermenta (lactosa, maltodextrina): queda entero en la FG.
+    #[serde(default)]
+    pub no_fermentable: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

@@ -20,6 +20,7 @@ import {
 } from "../lib/brewing/planta";
 import { ajustesPlantaDe } from "../lib/brewing/ajustes-planta";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
+import { CATALOGO_LEVADURAS } from "../lib/brewing/catalogo-insumos";
 import type { IdZonaColombia, RecetaCervecera } from "../lib/brewing/types";
 
 const cerca = (real: number, esperado: number, tolerancia: number, nombre: string) =>
@@ -37,6 +38,8 @@ const volDeLange = (psiAbs: number, tC: number) =>
 
 const machete = RECETAS_EJEMPLO[0];
 const parametrosDe = (receta: RecetaCervecera): ParametrosCosteo => ajustesPlantaDe(receta);
+/** Sobre de US-05 en el catálogo (Distrines, 10-dic-2026: $17.500; antes $19.500). */
+const SOBRE_US05 = CATALOGO_LEVADURAS.find((l) => l.id === "us-05")!.costoSobreCop;
 
 test("P2: el priming se calcula sobre los litros embotellados (con la merma)", () => {
   // 20 L al fermentador con 8 % de merma → 18.4 L en el balde
@@ -156,10 +159,10 @@ test("P12: refractómetro con ABV de Hall y aviso de modelo incierto", () => {
 
 test("costeo: reproduce los casos verificados con los valores por defecto", () => {
   const r = calcularCosteoLote(machete, parametrosDe(machete));
-  assert.equal(r.costoTotalLoteCop, 331145);
+  assert.equal(r.costoTotalLoteCop, 325145);
   cerca(r.litrosEnvasados, 46, 1e-9, "litros");
-  assert.equal(r.costoPorLitroCop, 7199);
-  assert.equal(r.costoBotella330Cop, 3826);
+  assert.equal(r.costoPorLitroCop, 7068);
+  assert.equal(r.costoBotella330Cop, 3783);
   const grande: RecetaCervecera = {
     ...machete,
     volumenFinalLitros: 1000,
@@ -168,7 +171,7 @@ test("costeo: reproduce los casos verificados con los valores por defecto", () =
     sobresLevadura: 60,
   };
   const g = calcularCosteoLote(grande, { ...parametrosDe(grande), mermaEnvasadoPct: 12 });
-  assert.equal(g.costoTotalLoteCop, 5672900);
+  assert.equal(g.costoTotalLoteCop, 5552900);
   cerca(g.litrosEnvasados, 880, 1e-9, "litros 1000 L");
   assert.equal(g.operativoNoEscala, true, "avisa que el gas de 50 L no escala a 1000 L");
 });
@@ -191,13 +194,13 @@ test("P3: impuesto al consumo (48 %) e IVA (19 % sin el consumo) separan públic
   cerca(r.pinta.pctCostoSobreNeto, 24, 0.5, "el sugerido deja el costo en ~24 % del neto");
   const fijado = calcularCosteoLote(machete, { ...parametrosDe(machete), precioPintaPublicoCop: 14000 });
   assert.equal(fijado.pinta.precioPublicoCop, 14000);
-  cerca(fijado.pinta.pctCostoSobreNeto, 40.6, 0.2, "precio fijado a mano");
+  cerca(fijado.pinta.pctCostoSobreNeto, 39.9, 0.2, "precio fijado a mano");
 });
 
 test("P6: levadura en sobre, ladrillo o reinoculada", () => {
   const grande: RecetaCervecera = { ...machete, volumenFinalLitros: 1000, sobresLevadura: 60 };
   const base = parametrosDe(grande);
-  assert.equal(calcularCosteoLote(grande, base).costoLevaduraCop, 60 * 19500, "60 sobres");
+  assert.equal(calcularCosteoLote(grande, base).costoLevaduraCop, 60 * SOBRE_US05, "60 sobres");
   const ladrillo = calcularCosteoLote(grande, {
     ...base,
     formatoLevadura: "ladrillo",
@@ -206,14 +209,14 @@ test("P6: levadura en sobre, ladrillo o reinoculada", () => {
   // 60 × 11.5 g = 690 g a $380.000 / 500 g
   assert.equal(ladrillo.costoLevaduraCop, Math.round((690 * 380000) / 500));
   const reinoculada = calcularCosteoLote(grande, { ...base, usosLevadura: 4 });
-  assert.equal(reinoculada.costoLevaduraCop, Math.round((60 * 19500) / 4));
+  assert.equal(reinoculada.costoLevaduraCop, Math.round((60 * SOBRE_US05) / 4));
 });
 
 test("P5: costos operativos por litro, mano de obra y fijos del mes", () => {
   const base = parametrosDe(machete);
   // 32.000 y 18.000 por lote de 50 L = 640 y 360 $/L: mismo total en 50 L
   const porLitro = { ...base, modoCostosOperativos: "litro" as const, costoGasEnergiaCop: 640, costoInsumosVariosCop: 360 };
-  assert.equal(calcularCosteoLote(machete, porLitro).costoTotalLoteCop, 331145);
+  assert.equal(calcularCosteoLote(machete, porLitro).costoTotalLoteCop, 325145);
   const grande: RecetaCervecera = { ...machete, volumenFinalLitros: 1000 };
   const g = calcularCosteoLote(grande, porLitro);
   assert.equal(g.costoOperativoCop, 1000 * 1000, "escala con el volumen");
@@ -226,8 +229,8 @@ test("P5: costos operativos por litro, mano de obra y fijos del mes", () => {
   });
   // 2.000.000 / 2000 L = $1000 por litro × 46 L
   assert.equal(conFijos.costosFijosProrrateadosCop, 46000);
-  assert.equal(conFijos.costoTotalLoteCop, 331145 + 120000 + 46000);
-  assert.equal(conFijos.costoPorLitroSinManoObraCop, 7199, "el costo sin mano de obra se conserva");
+  assert.equal(conFijos.costoTotalLoteCop, 325145 + 120000 + 46000);
+  assert.equal(conFijos.costoPorLitroSinManoObraCop, 7068, "el costo sin mano de obra se conserva");
 });
 
 test("CO₂ y priming entran al barril y a la botella", () => {
@@ -241,6 +244,6 @@ test("CO₂ y priming entran al barril y a la botella", () => {
   });
   // 7.12 g/L × 1.2 (purgas) × $10/g ≈ $85 por litro
   cerca(r.costoCo2PorLitroCop, 85.5, 1, "CO₂ por litro");
-  cerca(r.costoBarril20LCop, (331145 / 46 + 85.5) * 20, 25, "barril de 20 L con CO₂");
+  cerca(r.costoBarril20LCop, (325145 / 46 + 85.5) * 20, 25, "barril de 20 L con CO₂");
   cerca(r.costoPrimingBotellaCop, (carb.azucarCanaGramos / 46) * 0.33 * 4.5, 1, "priming por botella");
 });

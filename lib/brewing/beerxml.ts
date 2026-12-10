@@ -128,6 +128,9 @@ const plano = (s: string) =>
 
 /** Palabras que identifican cada malta del catálogo (para tomar su precio). Las primeras ganan. */
 const CLAVES_MALTAS: readonly [RegExp, string][] = [
+  // Lo que no fermenta va primero: «maltodextrin» no es una malta
+  [/\blactos|\bmilk sugar/, "lactosa"],
+  [/\bmaltodextrin/, "maltodextrina"],
   [/\bacidulat|\bsauer|\bacid malt/, "acidulada"],
   [/\bcarafa/, "carafa-special-iii"],
   [/\bchocolate/, "chocolate-malt"],
@@ -172,6 +175,17 @@ const CLAVES_LUPULOS: readonly [RegExp, string][] = [
 ];
 
 const CLAVES_LEVADURAS: readonly [RegExp, string][] = [
+  // Las más específicas primero: «Weihenstephan Weizen» es W-68, no W-34/70
+  [/\bw ?68\b|\bweihenstephan weizen|\b3068\b|\bwlp300\b/, "w-68"],
+  [/\bwb ?06\b|\bhefe|\bweizen|\bweiss/, "wb-06"],
+  [/\bbw ?20\b|\bwit\b|\bwitbier|\b3944\b|\bwlp400\b/, "bw-20"],
+  [/\bbe ?134\b|\bsaison|\b3724\b|\bwlp565\b/, "be-134"],
+  [/\bk ?97\b|\bk[oö]lsch|\bwlp029\b|\b2565\b|\baltbier|\bwlp036\b|\b1007\b/, "k-97"],
+  [/\bs ?33\b/, "s-33"],
+  [/\bt ?58\b/, "t-58"],
+  [/\bs ?189\b/, "s-189"],
+  [/\bs ?23\b/, "s-23"],
+  [/\bsh ?45\b/, "sh-45"],
   [/\bus ?05\b|\bus 05|\bamerican ale\b|\b1056\b|\bwlp001\b|\bbry ?97\b/, "us-05"],
   [/\bs ?04\b|\benglish ale\b|\bwlp002\b|\b1968\b/, "s-04"],
   [/\bverdant/, "verdant-ipa"],

@@ -196,7 +196,7 @@ test("costeo en dólares: mismos números que en pesos con precios ÷ 1000, sin 
 test("levadura: precio escrito, el del catálogo, o 0 fuera de Colombia", () => {
   const p = parametrosDe(machete);
   const catalogo = costearLoteEnMoneda(machete, p, CO_VENDE);
-  assert.equal(catalogo.costoLevaduraCop, 3 * 19500, "3 sobres de US-05");
+  assert.equal(catalogo.costoLevaduraCop, 3 * 17500, "3 sobres de US-05 a precio de Distrines");
   assert.equal(costearLoteEnMoneda(machete, p, CO_VENDE, 25000).costoLevaduraCop, 3 * 25000);
   assert.equal(costearLoteEnMoneda(machete, { ...p, usosLevadura: 3 }, CO_VENDE, 25000).costoLevaduraCop, 25000, "reinoculada");
   assert.equal(costearLoteEnMoneda(machete, p, MX).costoLevaduraCop, 0, "sin precio fuera de Colombia");

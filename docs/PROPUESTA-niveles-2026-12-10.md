@@ -1,6 +1,6 @@
 # Propuesta: tres niveles (Olla · Planta · Laboratorio) y lo que destraba Rust
 
-10-dic-2026. Estado: Deivis aprobó **5a, 1, 2, 3 y 4** y están **hechos** (rama `feat/niveles`). Pendientes sin aprobar: 5b, 5c, 5d, 6 y 7.
+10-dic-2026. Estado: Deivis aprobó **5a, 1, 2, 3, 4, 5b, 5c y 5d** y están **hechos** (rama `feat/niveles`). Pendientes sin aprobar: 6 y 7.
 
 ## Regla de oro
 - **El nivel cambia lo que ves y llenas, nunca cómo se calcula.** El motor calcula todo siempre; lo que no llenas toma un valor por defecto sensato (hoy ya pasa así con Sencillo y Pro).

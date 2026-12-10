@@ -157,6 +157,12 @@
   },
   {
     "ancho": 360,
+    "prueba": "buscador: «lactosa» la encuentra y dice que no fermenta",
+    "ok": true,
+    "detalle": "Lactosa (azúcar de leche) Azúcar (a la olla) · 0 °L · no fermenta (queda en la FG) · ≈ $ 24.000/kg"
+  },
+  {
+    "ancho": 360,
     "prueba": "buscador: lo que no hay ofrece buscar sustituto",
     "ok": true,
     "detalle": ""
@@ -556,6 +562,12 @@
     "prueba": "buscador: un toque agrega el Galaxy",
     "ok": true,
     "detalle": "magnum, citra, mosaic, citra, galaxy"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "buscador: «lactosa» la encuentra y dice que no fermenta",
+    "ok": true,
+    "detalle": "Lactosa (azúcar de leche) Azúcar (a la olla) · 0 °L · no fermenta (queda en la FG) · ≈ $ 24.000/kg"
   },
   {
     "ancho": 1280,

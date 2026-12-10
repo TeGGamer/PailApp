@@ -68,7 +68,8 @@ export function BuscadorInsumo({
 
   const detalle = (insumo: Insumo): string => {
     if ("lovibond" in insumo) {
-      return `${NOMBRE_CATEGORIA[insumo.categoria]} · ${Number(insumo.lovibond.toFixed(1))} °L`;
+      const fermenta = insumo.noFermentable ? " · no fermenta (queda en la FG)" : "";
+      return `${NOMBRE_CATEGORIA[insumo.categoria]} · ${Number(insumo.lovibond.toFixed(1))} °L${fermenta}`;
     }
     return `${insumo.origen} · ${insumo.alfaAcidos} % AA · ${insumo.perfil}`;
   };

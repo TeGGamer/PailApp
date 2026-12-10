@@ -419,6 +419,13 @@ function autocalcularSalesParaObjetivoEnTs(
     bicarbonatoNaHCO3: 0,
     acidoMl: 0,
   };
+  // Las dosis dejan el calcio en 50 ppm o más, pero la pesada de 0.1 g puede bajarlo a 49,x en lotes
+  // chicos (8–12 L) y sacar el aviso «Calcio bajo»: se sube 0.1 g la sal que más calcio aporta
+  const caPesado = () => origen.ca + (base.yesoCaSO4 * k.yeso.ca + base.cloruroCaCl2 * k.cacl2.ca) / v10;
+  for (let i = 0; i < 20 && caPesado() < CALCIO_MINIMO_PPM; i++) {
+    if (yesoCaSO4 * k.yeso.ca >= cloruroCaCl2 * k.cacl2.ca) base.yesoCaSO4 = aPesada(base.yesoCaSO4 + 0.1);
+    else base.cloruroCaCl2 = aPesada(base.cloruroCaCl2 + 0.1);
+  }
 
   const acidez = acidezDelGrano(entrada.fermentables);
   if (!(acidez.kgGrano > 0) || !(vol.empaste > 0)) return base;

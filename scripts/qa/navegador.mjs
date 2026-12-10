@@ -258,7 +258,7 @@ for (const ancho of ANCHOS) {
     await p.ir("/pro/?pestana=receta");
     const escribir = async (placeholder, texto) => {
       await p.evaluar(`const c = [...document.querySelectorAll('input[role=combobox]')].find((x) => x.placeholder.startsWith(${JSON.stringify(placeholder)}));
-        c.scrollIntoView({ block: "center" }); c.focus(); return true`);
+        c.scrollIntoView({ block: "center" }); c.focus(); c.select(); return true`);
       await p.s("Input.insertText", { text: texto });
       await esperar(400);
       return p.evaluar(`return [...document.querySelectorAll('[role=option]')].map((o) => o.innerText.replace(/\\s+/g, " "))`);
@@ -284,9 +284,12 @@ for (const ancho of ANCHOS) {
     const trasToque = await guardada();
     anotar(ancho, "buscador: un toque agrega el Galaxy", trasToque.lupulos.includes("galaxy"), trasToque.lupulos.join(", "));
 
-    await escribir("munich", "lactosa");
+    // La lactosa ya está (no fermenta: 10-dic); el jengibre no
+    const leche = await escribir("munich", "lactosa");
+    anotar(ancho, "buscador: «lactosa» la encuentra y dice que no fermenta", leche.some((o) => /^Lactosa/.test(o) && /no fermenta/.test(o)), leche[0] ?? "");
+    await escribir("munich", "jengibre");
     const sinNada = await p.texto();
-    anotar(ancho, "buscador: lo que no hay ofrece buscar sustituto", /«lactosa» no está en el catálogo/.test(sinNada) && /Buscar un sustituto/.test(sinNada));
+    anotar(ancho, "buscador: lo que no hay ofrece buscar sustituto", /«jengibre» no está en el catálogo/.test(sinNada) && /Buscar un sustituto/.test(sinNada));
     await p.evaluar("document.activeElement?.blur(); return true");
   }
 

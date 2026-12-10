@@ -116,6 +116,15 @@ variantes.push(["listas vacías sin lavado", conR(machete, { fermentables: [], l
 variantes.push(["solo azúcar", conR(machete, { fermentables: [ferm("a", "azucar", 2, 46, 1)] })]);
 variantes.push(["solo azúcar sin lavado", conR(machete, { modoMacerado: "sin-lavado", fermentables: [ferm("a", "azucar", 2, 46, 1)] })]);
 variantes.push(["grano + panela", conR(machete, { fermentables: [ferm("p", "base", 5), ferm("pan", "azucar", 1, 40, 10)] })]);
+// Lo que no fermenta (lactosa, maltodextrina) queda entero en la FG: lo decide el insumo del catálogo
+const noFermenta = (id: string, insumoId: string, categoria: ItemFermentableReceta["categoria"], kg: number, ppg: number) => ({
+  ...ferm(id, categoria, kg, ppg, 0),
+  insumoId,
+});
+variantes.push(["stout con lactosa", conR(stout, { fermentables: [...stout.fermentables, noFermenta("lac", "lactosa", "azucar", 0.5, 35)] })]);
+variantes.push(["machete con maltodextrina", conR(machete, { fermentables: [...machete.fermentables, noFermenta("md", "maltodextrina", "azucar", 0.3, 39)] })]);
+variantes.push(["solo lactosa", conR(machete, { fermentables: [noFermenta("lac", "lactosa", "azucar", 2, 35)] })]);
+variantes.push(["lactosa marcada como grano", conR(machete, { fermentables: [ferm("p", "base", 5), noFermenta("lac", "lactosa", "base", 1, 35)] })]);
 variantes.push(["kg negativos y lovibond 0", conR(machete, { fermentables: [ferm("p", "base", -3), ferm("q", "base", 4, 37, 0), ferm("r", "tostada", 0, 25, 500)] })]);
 variantes.push(["color enorme", conR(stout, { fermentables: [ferm("negra", "tostada", 30, 25, 550)] })]);
 variantes.push(["lovibond negativo", conR(stout, { fermentables: [ferm("x", "base", 4, 37, -20)] })]);

@@ -4391,6 +4391,46 @@
   }
  },
  {
+  "caso": "perfil maltodextrina",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "maltodextrina",
+    "insumoId": "maltodextrina",
+    "nombre": "maltodextrina",
+    "categoria": "azucar",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 0,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 7,
+   "tampon": 0
+  }
+ },
+ {
+  "caso": "perfil lactosa",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "lactosa",
+    "insumoId": "lactosa",
+    "nombre": "lactosa",
+    "categoria": "azucar",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 0,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 7,
+   "tampon": 0
+  }
+ },
+ {
   "caso": "perfil base -5 °L",
   "funcion": "perfilAcidezMalta",
   "entrada": {

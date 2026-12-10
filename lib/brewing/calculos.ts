@@ -1,4 +1,4 @@
-import { CATALOGO_LEVADURAS } from "./catalogo-insumos";
+import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS } from "./catalogo-insumos";
 import type {
   AjustesPlanta,
   FisicaAltitud,
@@ -373,6 +373,11 @@ export function minutosWhirlpoolEfectivos(receta: Pick<RecetaCervecera, "minutos
   return Math.max(indicado, deLupulos);
 }
 
+/** true si el insumo del catálogo no lo fermenta la levadura de cerveza (lactosa, maltodextrina). */
+export function esNoFermentable(insumoId: string): boolean {
+  return CATALOGO_FERMENTABLES.some((f) => f.id === insumoId && f.noFermentable === true);
+}
+
 /**
  * 3. CÁLCULOS EN VIVO DE RECETA (OG, FG, ABV, IBU TINSETH CON CINÉTICA DE ALTURA, SRM MOREY, BU:GU)
  *
@@ -404,6 +409,8 @@ function calcularMetricasRecetaEnTs(
 
   let puntosGrano = 0;
   let puntosAzucar = 0;
+  // Lo que la levadura no fermenta (lactosa, maltodextrina): sus puntos llegan enteros a la FG
+  let guNoFermentable = 0;
   let mcuTotal = 0;
 
   for (const item of receta.fermentables) {
@@ -414,8 +421,12 @@ function calcularMetricasRecetaEnTs(
       pesoTotalFermentablesKg > 0 ? Number(((kg / pesoTotalFermentablesKg) * 100).toFixed(1)) : 0
     );
 
-    if (item.categoria === "azucar") puntosAzucar += libras * item.ppg;
-    else puntosGrano += libras * item.ppg * eficiencia;
+    const puntos = item.categoria === "azucar" ? libras * item.ppg : libras * item.ppg * eficiencia;
+    if (item.categoria === "azucar") puntosAzucar += puntos;
+    else puntosGrano += puntos;
+    if (esNoFermentable(item.insumoId)) {
+      guNoFermentable += puntos / (item.categoria === "azucar" ? galonesPostHervorFrio : galonesFinal);
+    }
     mcuTotal += (libras * item.lovibond) / galonesPostHervorFrio;
   }
 
@@ -438,7 +449,8 @@ function calcularMetricasRecetaEnTs(
     50,
     Math.min(95, levadura.atenuacionPct + ajusteAtenuacionMaceradoPct)
   );
-  const fgExacta = 1 + (guFinal * (1 - atenuacionEfectivaPct / 100)) / 1000;
+  const guFermentable = Math.max(0, guFinal - guNoFermentable);
+  const fgExacta = 1 + (guFermentable * (1 - atenuacionEfectivaPct / 100) + (guFinal - guFermentable)) / 1000;
   const fg = Number(fgExacta.toFixed(3));
 
   const hall = alcoholBallingHall(ogExacta, fgExacta);

@@ -80,6 +80,15 @@ export const PRECIOS_DISTRINES: Readonly<Record<string, PrecioTienda>> = {
   // Azúcares (la lista los vende por bolsa: aquí, el precio por kilo de cada bolsa)
   "candi-clara": { producto: "Azucar candi clara", unidad: "kg", tramos: [{ cantidad: "bolsa de 500 g", cop: 46000 }] },
   "candi-oscura": { producto: "Azucar candi oscura", unidad: "kg", tramos: [{ cantidad: "bolsa de 500 g", cop: 46000 }] },
+  maltodextrina: {
+    producto: "Maltodextrina",
+    unidad: "kg",
+    tramos: [
+      { cantidad: "bolsa de 500 g", cop: 10000 },
+      { cantidad: "bolsa de 1 kg", cop: 9000 },
+      { cantidad: "bulto de 25 kg", cop: 8000 },
+    ],
+  },
   dextrosa: {
     producto: "Cerelose - dextrosa",
     unidad: "kg",

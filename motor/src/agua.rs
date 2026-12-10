@@ -645,13 +645,26 @@ pub fn autocalcular_sales_para_objetivo(
         cloruro_ca_cl2 += (falta_ca * (1.0 - p_yeso) * v10) / k.cacl2.ca;
     }
 
-    let base = SalesAguaGramos {
+    let mut base = SalesAguaGramos {
         yeso_ca_so4: a_pesada(yeso_ca_so4),
         cloruro_ca_cl2: a_pesada(cloruro_ca_cl2),
         epsom_mg_so4: a_pesada(epsom_mg_so4),
         bicarbonato_na_hco3: 0.0,
         acido_ml: 0.0,
     };
+    // Las dosis dejan el calcio en 50 ppm o más, pero la pesada de 0.1 g puede bajarlo a 49,x en lotes
+    // chicos (8–12 L) y sacar el aviso «Calcio bajo»: se sube 0.1 g la sal que más calcio aporta
+    let ca_pesado =
+        |s: &SalesAguaGramos| origen.ca + (s.yeso_ca_so4 * k.yeso.ca + s.cloruro_ca_cl2 * k.cacl2.ca) / v10;
+    let mut i = 0;
+    while i < 20 && ca_pesado(&base) < CALCIO_MINIMO_PPM {
+        if yeso_ca_so4 * k.yeso.ca >= cloruro_ca_cl2 * k.cacl2.ca {
+            base.yeso_ca_so4 = a_pesada(base.yeso_ca_so4 + 0.1);
+        } else {
+            base.cloruro_ca_cl2 = a_pesada(base.cloruro_ca_cl2 + 0.1);
+        }
+        i += 1;
+    }
 
     let acidez = acidez_del_grano(&entrada.fermentables);
     if !(acidez.kg_grano > 0.0) || !(vol.empaste > 0.0) {

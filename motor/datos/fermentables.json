@@ -370,5 +370,29 @@
   "costoKgCop": 46000,
   "notaSensorial": "Pasas, caramelo oscuro y ron: Dubbel y Quad. El color cambia por lote: mira la bolsa.",
   "alias": "candy belga dark"
+ },
+ {
+  "id": "maltodextrina",
+  "nombre": "Maltodextrina",
+  "proveedor": "Distrines · Medellín",
+  "categoria": "azucar",
+  "ppg": 39,
+  "lovibond": 0,
+  "costoKgCop": 10000,
+  "notaSensorial": "No fermenta: da cuerpo y espuma sin dulzor. Sube la OG y queda entera en la FG.",
+  "alias": "maltodextrin dextrina cuerpo",
+  "noFermentable": true
+ },
+ {
+  "id": "lactosa",
+  "nombre": "Lactosa (azúcar de leche)",
+  "proveedor": "Precio aproximado (Distrines no la trae)",
+  "categoria": "azucar",
+  "ppg": 35,
+  "lovibond": 0,
+  "costoKgCop": 24000,
+  "notaSensorial": "No fermenta: dulzor y cuerpo cremoso de Milk Stout y Milkshake IPA. Queda entera en la FG.",
+  "alias": "lactose milk sugar azucar de leche milkshake",
+  "noFermentable": true
  }
 ]

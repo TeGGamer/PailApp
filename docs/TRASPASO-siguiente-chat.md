@@ -55,6 +55,14 @@ Fecha: 23-nov-2026, actualizado el 10-dic (git, QA con 50 recetas, buscador con 
 - **4 · Curiosidades:** `components/bitacora/curiosidades.tsx`, pestaña solo del Laboratorio: °Plato, alcohol Hall frente a la fórmula corta y ABW, atenuación aparente y real, extracto real, IBU en altura y a nivel del mar, BU:GU frente al estilo, MCU/SRM/EBC, calorías, hervor, presión, CO₂ residual y Terrill cúbica frente a lineal (si hay °Brix). Sin campos ni cálculos nuevos.
 - **Pruebas:** `pruebas/niveles.test.ts` (10, mide los umbrales con las 50 recetas) y `paginas.test.ts` actualizado. Total 289 TS, 18 Rust. Navegador (`scripts/qa/navegador.mjs`): 97/97, con capturas `*-09-lab-afinar` y `*-10-lab-curiosidades`.
 
+## Hecho el 10-dic por la noche: lotes 5b, 5c y 5d (rama `feat/niveles`; TS y Rust a la par)
+- **5b · Levaduras Fermentis de Distrines:** `CATALOGO_LEVADURAS` pasa de 6 a 16. Nuevas: K-97, S-33, T-58, WB-06, BW-20, W-68, BE-134, S-189, S-23, SH-45 (atenuación y temperatura: punto medio de las fichas de Fermentis). Precio del sobre de 11,5 g de Distrines; US-05 bajó de 19.500 a 17.500, S-04 a 17.000, W-34/70 a 24.000. SH-45 solo viene en 500 g: su «sobre» es el equivalente (13.800). No entran LD-20 (con enzima, ~100 % de atenuación) ni F2 (refermentar en botella). BeerXML (`CLAVES_LEVADURAS`) reconoce las nuevas. Rust las lee de `motor/datos/levaduras.json` (sin cambios de código).
+  - El banco de 50 recetas usa ahora K-97 (Kölsch, Altbier), WB-06 (Hefeweizen, OG bajada a 1.047 porque atenúa mucho), BW-20 (Witbier) y BE-134 (Saison). `esperados.json` regenerado.
+- **5c · Lo que no fermenta:** campo `noFermentable` en el catálogo (TS `InsumoFermentableCatalogo`, Rust `no_fermentable` con `serde(default)`); `esNoFermentable(insumoId)` / `datos::es_no_fermentable`. FG = 1 + (GU fermentable·(1 − atenuación) + GU no fermentable)/1000. Sin esos insumos la FG es idéntica a la de antes. Catálogo: **maltodextrina** (Distrines, 10.000/9.000/8.000 por kg) y **lactosa** (Distrines no la trae: ≈ 24.000/kg, editable). El buscador dice «no fermenta (queda en la FG)». BeerXML: «lactose», «milk sugar», «maltodextrin».
+  - Ojo, sin cambiar: la dextrosa y los demás azúcares siguen fermentando con la atenuación de la levadura (en la realidad, casi del todo). Sería un lote aparte.
+- **5d · Calcio en lotes chicos:** `autocalcularSalesParaObjetivo` (TS `agua.ts` y Rust `agua.rs`), tras pesar a 0.1 g, si el calcio quedó < 50 ppm sube 0.1 g la sal que más calcio aporta hasta llegar. Prueba con aguas blandas × perfiles × 5–14 L: nunca «Calcio bajo».
+- **Pruebas:** `pruebas/levaduras-lactosa-calcio.test.ts` (10). Vectores nuevos: 4 recetas con lactosa/maltodextrina y 5 lotes chicos por receta. Costos (`planta.test.ts`, `region.test.ts`) actualizados al sobre de 17.500. Total 298 TS, 18 Rust (1.849 vectores de receta, 531 de agua). Navegador 99/99.
+
 ## Hecho el 25-nov por la noche: lote 4 del paso global, Agua objetivo y ajuste (respaldo en `respaldo-2026-11-25c`)
 - **Decisiones de Deivis (25-nov):**
   - Con un agua famosa manda **su** proporción sulfato/cloruro; si se aleja de la del estilo (más del doble o menos de la mitad), solo se avisa.
@@ -193,7 +201,7 @@ Existe `respaldo-2026-11-24` (bitacora-app, calculadora-maceracion, constructor-
 - **Cabecera:** compacta a 400 px o menos, de 123 a 87 px. Nombre y Sencillo/Pro van en una línea.
 
 ## Siguiente paso exacto (actualizado el 10-dic)
-0. **Primero:** Deivis prueba los tres niveles en el celular. Pendientes de aprobar: lotes 5b, 5c, 5d, 6 y 7 de `docs/PROPUESTA-niveles-2026-12-10.md`; unir las ramas a `main` y elegir remoto. Hallazgos del QA aún abiertos: ver `docs/qa-2026-12-10/reporte.md`.
+0. **Primero:** Deivis prueba los tres niveles en el celular. Pendientes de aprobar: lotes 6 y 7 de `docs/PROPUESTA-niveles-2026-12-10.md`; unir las ramas a `main` y elegir remoto. Hallazgos del QA aún abiertos: ver `docs/qa-2026-12-10/reporte.md`.
 1. **Prueba en el celular de los lotes 1 a 4.** Deivis tiene la lista (abajo, en «Pruebas en el celular»). Él manda captura y una frase por cada falla; se corrige, se corre `npm run verificar` y se le dice qué volver a probar.
 2. Al terminar las pruebas, actualizar este traspaso (proyecto y `Paila\docs`).
 3. Luego los lotes 5 (botellas rápidas) y 6 (`lote.json`), y después el módulo Cervecerías (ver el PLAN y `claude/ESTRATEGIA-monetizacion-2026-11-24.md`).
@@ -210,7 +218,6 @@ Existe `respaldo-2026-11-24` (bitacora-app, calculadora-maceracion, constructor-
 - **Paso global, lotes 5 y 6** (ver el PLAN).
 - **Recetas de ejemplo:** siguen en zonas de Colombia (Medellín, Oriente, Santa Elena). Fuera de Colombia, quien las cargue ve esa altitud y esa agua hasta que las cambie.
 - **Si un día se recompila el WASM**, no hace falta nada por los lotes 1 a 4 (los JSON nuevos y `ajuste_agua.rs` entran solos). Opcional después: enrutar `metaPuntoDulce`, `sugerirDilucion` y `mezclarConOsmosis` al motor, pero solo cuando todos tengan el WASM nuevo (un motor viejo daría «función desconocida» y contaría como fallo).
-- **Calcio en lotes chicos:** con 8–12 L de agua total, redondear las sales a 0,1 g puede dejar el calcio en 49,x y salir el aviso «Calcio bajo». Ya pasaba antes del lote 4; se arreglaría en el calculador (motor, con WASM nuevo).
 - **Tauri Android:** al correr `tauri android init`, agregar `ACCESS_COARSE_LOCATION` y `ACCESS_FINE_LOCATION` al AndroidManifest y probar «Usar mi ubicación» en la app instalada. Todavía no existe `src-tauri/gen/android`.
 - **Ciudades:** Guatemala, Costa Rica y Uruguay están en la lista de países, pero no tienen ciudades (el PLAN no las trae).
 - **Levadura lager poco atenuante:** falta saber cuál consigue Deivis en Medellín y el precio del sobre. Destraba Czech Pale, Amber y Dark.
