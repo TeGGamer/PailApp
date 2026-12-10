@@ -1,6 +1,6 @@
 # Traspaso: Bitácora de Olla (para el siguiente chat)
 
-Fecha: 23-nov-2026, actualizado el 25-nov por la noche (lote 4 del paso global: Agua objetivo y ajuste; falta la prueba en el celular de los lotes 1 a 4). Léelo completo antes de tocar código.
+Fecha: 23-nov-2026, actualizado el 10-dic (git, QA con 50 recetas, buscador con la lista de Distrines, Rust instalado y propuesta de tres niveles). Léelo completo antes de tocar código. **Si eres otra IA:** empieza por «Hecho el 10-dic» y «Siguiente paso exacto».
 
 **Dónde viven los documentos:** desde el 24-nov, este traspaso y `claude/PLAN-paso1-global-2026-11-24.md` están en el proyecto «TapHause Mobil» (se recuperaron del proyecto anterior). Hay copia en `Paila\docs\TRASPASO-siguiente-chat.md`.
 
@@ -13,7 +13,7 @@ Fecha: 23-nov-2026, actualizado el 25-nov por la noche (lote 4 del paso global: 
   - Motor en Rust compilado a WASM (`motor/`). Se usa cuando carga; si no, se usa el de TS.
   - App Tauri 2 en `src-tauri/`.
 - **Dos páginas:** `/` es Sencillo y `/pro/` es Pro. Comparten las recetas en localStorage.
-- **Verificar todo:** `npm run verificar` corre typecheck, lint, 236 pruebas TS, 18 pruebas Rust y build.
+- **Verificar todo:** `npm.cmd run verificar` corre typecheck, lint, 279 pruebas TS, 18 pruebas Rust y build. En Windows usa `npm.cmd` / `npx.cmd`.
   - Si cambias un cálculo, cámbialo en TS **y** en Rust.
   - Regenera los vectores con `npx tsx scripts/vectores/todos.ts` (también exporta `motor/datos/*.json`).
   - Recompila el WASM con `node scripts/compilar-motor.mjs`.
@@ -24,7 +24,28 @@ Fecha: 23-nov-2026, actualizado el 25-nov por la noche (lote 4 del paso global: 
   - En los cambios grandes, primero una propuesta por lotes que él aprueba con «sí 1, 2… no 3».
   - Pasos numerados.
   - Respuestas en español.
-- **Antes de pisar archivos:** respaldar lo reemplazado en `Paila\respaldo-<fecha>`.
+- **Antes de pisar archivos:** respaldar lo reemplazado en `Paila\respaldo-<fecha>`. Desde el 10-dic hay git: basta con trabajar en una rama.
+- **Reglas fijas de Deivis:**
+  - No cambiar fórmulas sin hacerlo igual en TS y Rust.
+  - No instalar ni actualizar dependencias.
+  - No tocar `motor/`, `src-tauri/`, `public/motor`, `lib/motor-rust` ni `package.json` sin que lo pida.
+
+## Hecho el 10-dic (Claude)
+- **Git:** el repo está en `Paila/`. Ramas:
+  - `main`: estado inicial (lotes 1 a 4 del paso global).
+  - `qa/claude-2026-12-10`: QA (banco de 50 recetas, +30 pruebas).
+  - `feat/buscador-distrines`: sale de la de QA; commit `16ce6ab`. **Es la rama de trabajo actual.** Ninguna está unida a `main` todavía; Deivis no ha decidido el remoto (GitHub o Bitbucket).
+- **QA:** reporte en `docs/qa-2026-12-10/reporte.md` (calificación, hallazgos por impacto, 50 recetas WASM = TS). `scripts/qa/navegador.mjs` recorre la app en Edge (360 y 1280 px); hoy da 75/75.
+- **Buscador de maltas y lúpulos** (reemplaza los `<select>` de «Agregar» en la receta):
+  - Lógica: `lib/brewing/buscar-insumos.ts` (sinónimos español/inglés, errores de tecleo, número = color °L/EBC o % alfa). UI: `components/bitacora/buscador-insumo.tsx`. Pruebas: `pruebas/buscar-insumos.test.ts`.
+  - Si no encuentra, ofrece «Buscar un sustituto» (Alquimista).
+- **Lista de Distrines** (Bogotá, Medellín, Cali; PDF de Deivis): `lib/brewing/precios-distrines.ts`, con tramos por cantidad. 27 maltas, 3 azúcares y 30 lúpulos.
+  - Catálogo: 35 fermentables (antes 19) y 30 lúpulos (antes 8). Los ids viejos se conservan. Precios solo con Colombia/COP (`usaPreciosCatalogo`).
+  - Colores de 13 maltas según las fichas de Bestmalz. `caramelo-60` se dejó en 60 °L porque una prueba lo exige.
+  - **No entraron:** las 16 levaduras (Rust tiene su propia tabla), maltodextrina y lactosa (el modelo de FG las fermentaría), especias.
+  - `motor/datos/fermentables.json` y `lupulos.json` quedaron viejos. No afecta (Rust solo usa las levaduras), pero se regeneran en el lote 5a de la propuesta.
+- **Rust instalado en el PC** (rustup en `%USERPROFILE%\.cargo`, rustc 1.100.1, target `wasm32-unknown-unknown`, `wasm-bindgen-cli` 0.2.130). Visual Studio 2026 con C++ ya estaba. `cargo test` del motor: 18/18. El build a WASM compila. Hay que abrir una terminal nueva para que `cargo` quede en el PATH.
+- **Propuesta de tres niveles (Olla · Planta · Laboratorio):** `docs/PROPUESTA-niveles-2026-12-10.md`. **Esperando aprobación por lotes.** Regla: el nivel cambia lo que se ve, nunca cómo se calcula.
 
 ## Hecho el 25-nov por la noche: lote 4 del paso global, Agua objetivo y ajuste (respaldo en `respaldo-2026-11-25c`)
 - **Decisiones de Deivis (25-nov):**
@@ -163,7 +184,8 @@ Existe `respaldo-2026-11-24` (bitacora-app, calculadora-maceracion, constructor-
 - **Título:** «Macerado y agua» en Pro, igual que la pestaña.
 - **Cabecera:** compacta a 400 px o menos, de 123 a 87 px. Nombre y Sencillo/Pro van en una línea.
 
-## Siguiente paso exacto (actualizado el 25-nov por la noche)
+## Siguiente paso exacto (actualizado el 10-dic)
+0. **Primero:** que Deivis apruebe lotes de `docs/PROPUESTA-niveles-2026-12-10.md`, y que decida si se une `feat/buscador-distrines` a `main` y qué remoto usar. Hallazgos del QA aún abiertos: ver `docs/qa-2026-12-10/reporte.md`.
 1. **Prueba en el celular de los lotes 1 a 4.** Deivis tiene la lista (abajo, en «Pruebas en el celular»). Él manda captura y una frase por cada falla; se corrige, se corre `npm run verificar` y se le dice qué volver a probar.
 2. Al terminar las pruebas, actualizar este traspaso (proyecto y `Paila\docs`).
 3. Luego los lotes 5 (botellas rápidas) y 6 (`lote.json`), y después el módulo Cervecerías (ver el PLAN y `claude/ESTRATEGIA-monetizacion-2026-11-24.md`).
