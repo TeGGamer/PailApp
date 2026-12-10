@@ -1,0 +1,380 @@
+[
+  {
+    "ancho": 360,
+    "prueba": "primera vez: sale «¿Dónde cocinas?»",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: diálogo de región",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "Sencillo carga con receta y cifras",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Sencillo",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Pro · receta",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Pro · maceracion",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Pro · olla",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Pro · zona",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Pro · planta",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Pro · alquimista",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "Agua objetivo ofrece Burton",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
+    "prueba": "Burton: avisa que varía según la fuente y muestra punto dulce",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Agua objetivo con Burton",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "consola sin errores",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 390,
+    "prueba": "primera vez: sale «¿Dónde cocinas?»",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: diálogo de región",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "México: nota sin precios y ejemplo en MXN",
+    "ok": true,
+    "detalle": "Así se ve: $1,234"
+  },
+  {
+    "ancho": 390,
+    "prueba": "pie dice México · MXN",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 390,
+    "prueba": "Sencillo carga con receta y cifras",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Sencillo",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Pro · receta",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Pro · maceracion",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Pro · olla",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Pro · zona",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Pro · planta",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Pro · alquimista",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "GPS en CDMX: ≈ 2.240 m cerca de Ciudad de México",
+    "ok": true,
+    "detalle": "≈ 2,240 m (cerca de Ciudad de México). Tu teléfono no dio la altitud: se tomó la de la ciudad."
+  },
+  {
+    "ancho": 390,
+    "prueba": "GPS sin ciudad cerca: pide escribir los metros",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 390,
+    "prueba": "Agua objetivo ofrece Burton",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 390,
+    "prueba": "Burton: avisa que varía según la fuente y muestra punto dulce",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Agua objetivo con Burton",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "Día de olla: «Empasté» arranca el macerado y lo guarda",
+    "ok": true,
+    "detalle": "{\"visible\":true,\"deshabilitado\":false}"
+  },
+  {
+    "ancho": 390,
+    "prueba": "Día de olla: a los 16 min la franja pide medir el pH",
+    "ok": true,
+    "detalle": "El navegador no dejó sonar el aviso. Toca la pantalla para reactivar el sonido. Mide el pH del empaste (muestra fría) mi"
+  },
+  {
+    "ancho": 390,
+    "prueba": "Día de olla: «Arrancó el hervor» arranca el cronómetro y lo guarda",
+    "ok": true,
+    "detalle": "taphaus_bitacora_hervor_v2"
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: día de olla en marcha",
+    "ok": true,
+    "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "Exportar baja un JSON con la receta y sus cifras",
+    "ok": true,
+    "detalle": "machete-tropical-2026-12-10.json (Machete Tropical · 50 L · hirviendo)"
+  },
+  {
+    "ancho": 390,
+    "prueba": "Importar BeerXML agrega «Hoppy & Bright IPA»",
+    "ok": true,
+    "detalle": "Se importaron 2 recetas. Revisa esto:"
+  },
+  {
+    "ancho": 390,
+    "prueba": "Respaldo de todas: baja un JSON que incluye la importada",
+    "ok": true,
+    "detalle": "bitacora-respaldo-2026-12-10.json"
+  },
+  {
+    "ancho": 390,
+    "prueba": "consola sin errores",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 768,
+    "prueba": "primera vez: sale «¿Dónde cocinas?»",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: diálogo de región",
+    "ok": true,
+    "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "Sencillo carga con receta y cifras",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: Sencillo",
+    "ok": true,
+    "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: Pro · receta",
+    "ok": true,
+    "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: Pro · maceracion",
+    "ok": true,
+    "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: Pro · olla",
+    "ok": true,
+    "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: Pro · zona",
+    "ok": true,
+    "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: Pro · planta",
+    "ok": true,
+    "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: Pro · alquimista",
+    "ok": true,
+    "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "consola sin errores",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 1280,
+    "prueba": "primera vez: sale «¿Dónde cocinas?»",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: diálogo de región",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "Sencillo carga con receta y cifras",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Sencillo",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Pro · receta",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Pro · maceracion",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Pro · olla",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Pro · zona",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Pro · planta",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Pro · alquimista",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "consola sin errores",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 1280,
+    "prueba": "cabecera de la app = motor TS en las 50 recetas (motor activo: rust)",
+    "ok": true,
+    "detalle": "50 iguales"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "consola sin errores con las 50 recetas",
+    "ok": true,
+    "detalle": ""
+  }
+]
