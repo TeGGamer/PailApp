@@ -24,7 +24,7 @@ import {
 } from "@/lib/brewing/tu-agua";
 import type { PerfilIonicoAgua, RecetaCervecera } from "@/lib/brewing/types";
 import { obtenerZonaPorId, PERFILES_AGUA_ORIGEN } from "@/lib/brewing/zonas-colombia";
-import type { ModoBitacora } from "./bitacora-app";
+import { esPlanta, type ModoBitacora } from "./niveles";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 import { useRegion } from "./region";
 
@@ -357,7 +357,7 @@ export function TuAgua({ receta, modo, alCambiarReceta }: PropsTuAgua) {
   const mias = useMisAguas();
   const [formulario, setFormulario] = useState<{ inicial: Borrador; editandoId: string | null } | null>(null);
   const [borrando, setBorrando] = useState(false);
-  const pro = modo === "pro";
+  const pro = esPlanta(modo);
 
   const origen = aguaOrigenDe(receta);
   const zona = obtenerZonaPorId(receta.zonaId);
@@ -476,7 +476,7 @@ export function TuAgua({ receta, modo, alCambiarReceta }: PropsTuAgua) {
       {osmosisPct > 0 && (
         <p className="text-sm font-semibold" data-osmosis-receta>
           Esta receta la mezcla con {osmosisPct} % de ósmosis o destilada
-          {pro ? " (abajo, en «Agua objetivo»)." : ". Se cambia en Pro, «Agua objetivo»."}
+          {pro ? " (abajo, en «Agua objetivo»)." : ". Se cambia en Planta, «Agua objetivo»."}
         </p>
       )}
 

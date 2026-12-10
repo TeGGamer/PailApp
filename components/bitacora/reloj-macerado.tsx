@@ -28,7 +28,7 @@ import { acidezDelGrano, corregirPhMedido, platoDeDensidad } from "@/lib/brewing
 import { litrosDeMezcla, quimicaDeReceta } from "@/lib/brewing/quimica-receta";
 import type { CorreccionLote, RecetaCervecera } from "@/lib/brewing/types";
 import { cancelarAlarmasNativas, programarAlarmasNativas, type AlarmaNativa } from "@/lib/plataforma";
-import type { ModoBitacora } from "./bitacora-app";
+import { esPlanta, type ModoBitacora } from "./niveles";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 import {
   avisarNuevo,
@@ -373,7 +373,7 @@ export function RelojMacerado({ receta, agua, metricas, modo, alCambiarReceta, a
   }, [enMarcha]);
 
   const { quimica, acido, sonSugeridas, osmosisPct, delLote } = quimicaDeReceta(receta, agua);
-  const mostrarSales = modo === "pro" || !sonSugeridas;
+  const mostrarSales = esPlanta(modo) || !sonSugeridas;
   // Lote 4: si la receta lleva ósmosis, se dice cuánta mezclar (también en Sencillo: la fijó el cervecero)
   const mezcla = osmosisPct > 0 ? litrosDeMezcla(agua.aguaTotalLitros, osmosisPct) : null;
   const salesEmpaste = [

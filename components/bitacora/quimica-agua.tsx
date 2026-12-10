@@ -26,7 +26,7 @@ import {
   type IdAcido,
 } from "@/lib/brewing/ph";
 import { fmtDosis } from "@/lib/brewing/dia-olla";
-import type { ModoBitacora } from "./bitacora-app";
+import { esPlanta, type ModoBitacora } from "./niveles";
 import { CampoConEtiqueta, CampoNumero, QueEs } from "./campo-numero";
 
 interface PropsQuimicaAgua {
@@ -138,7 +138,7 @@ function TarjetaReparto({
 }
 
 export function QuimicaAgua({ receta, agua, modo, alCambiarReceta }: PropsQuimicaAgua) {
-  const pro = modo === "pro";
+  const pro = esPlanta(modo);
 
   const cambiarPlanta = (parcial: Partial<AjustesPlanta>) =>
     alCambiarReceta({ planta: { ...receta.planta, ...parcial } });

@@ -45,7 +45,15 @@ Fecha: 23-nov-2026, actualizado el 10-dic (git, QA con 50 recetas, buscador con 
   - **No entraron:** las 16 levaduras (Rust tiene su propia tabla), maltodextrina y lactosa (el modelo de FG las fermentaría), especias.
   - `motor/datos/fermentables.json` y `lupulos.json` quedaron viejos. No afecta (Rust solo usa las levaduras), pero se regeneran en el lote 5a de la propuesta.
 - **Rust instalado en el PC** (rustup en `%USERPROFILE%\.cargo`, rustc 1.100.1, target `wasm32-unknown-unknown`, `wasm-bindgen-cli` 0.2.130). Visual Studio 2026 con C++ ya estaba. `cargo test` del motor: 18/18. El build a WASM compila. Hay que abrir una terminal nueva para que `cargo` quede en el PATH.
-- **Propuesta de tres niveles (Olla · Planta · Laboratorio):** `docs/PROPUESTA-niveles-2026-12-10.md`. **Esperando aprobación por lotes.** Regla: el nivel cambia lo que se ve, nunca cómo se calcula.
+- **Propuesta de tres niveles (Olla · Planta · Laboratorio):** `docs/PROPUESTA-niveles-2026-12-10.md`. Regla: el nivel cambia lo que se ve, nunca cómo se calcula.
+
+## Hecho el 10-dic por la tarde: lotes 5a, 1, 2, 3 y 4 de la propuesta (rama `feat/niveles`, sale de `feat/buscador-distrines`)
+- **5a:** `motor/datos` y vectores regenerados con el catálogo nuevo; Rust 18/18; WASM recompilado (`public/motor/motor_bg.wasm`). `scripts/compilar-motor.mjs` usaba `.pathname` y fallaba con los espacios de la carpeta: ahora `fileURLToPath`. Las 50 recetas: WASM = TS.
+- **1 · Tres niveles:** `components/bitacora/niveles.ts` (`NIVELES`, `esPlanta`, `esLaboratorio`). Los ids internos siguen siendo `sencillo` («/», se ve como **Olla**) y `pro` («/pro/», **Planta**); nuevo `laboratorio` en `app/laboratorio/page.tsx` («/laboratorio/»). Los módulos usan `esPlanta(modo)` en vez de `modo === "pro"`. Cabecera con 3 botones («Lab» a ≤400 px). La pestaña corta «Olla» de Planta pasó a «Hervor». `public/sw.js` v5 guarda las 3 páginas. Al abrir «/», si el último nivel fue Planta o Laboratorio, va allá.
+- **2 · Afinar:** `lib/brewing/afinar.ts` (umbrales, rangos razonables y las fórmulas del motor despejadas) y `components/bitacora/afinar.tsx` (`BloqueAfinar`). Solo en Laboratorio: temperatura del grano (en `calculadora-maceracion.tsx`) y lo que retiene el dry hop (en `constructor-receta.tsx`). Planta dice qué valor se usó («Calculado con el grano a 22 °C…»). Olla lista ambos en «ajustes de Planta o Laboratorio».
+- **3 · Efecto en unidades reales:** cada bloque dice «Sin tu dato… el macerado se corre ±0.6 °C: no se nota» o «Con tu dato: agua de empaste a X → Y °C…», y en el dry hop los litros envasados.
+- **4 · Curiosidades:** `components/bitacora/curiosidades.tsx`, pestaña solo del Laboratorio: °Plato, alcohol Hall frente a la fórmula corta y ABW, atenuación aparente y real, extracto real, IBU en altura y a nivel del mar, BU:GU frente al estilo, MCU/SRM/EBC, calorías, hervor, presión, CO₂ residual y Terrill cúbica frente a lineal (si hay °Brix). Sin campos ni cálculos nuevos.
+- **Pruebas:** `pruebas/niveles.test.ts` (10, mide los umbrales con las 50 recetas) y `paginas.test.ts` actualizado. Total 289 TS, 18 Rust. Navegador (`scripts/qa/navegador.mjs`): 97/97, con capturas `*-09-lab-afinar` y `*-10-lab-curiosidades`.
 
 ## Hecho el 25-nov por la noche: lote 4 del paso global, Agua objetivo y ajuste (respaldo en `respaldo-2026-11-25c`)
 - **Decisiones de Deivis (25-nov):**
@@ -185,7 +193,7 @@ Existe `respaldo-2026-11-24` (bitacora-app, calculadora-maceracion, constructor-
 - **Cabecera:** compacta a 400 px o menos, de 123 a 87 px. Nombre y Sencillo/Pro van en una línea.
 
 ## Siguiente paso exacto (actualizado el 10-dic)
-0. **Primero:** que Deivis apruebe lotes de `docs/PROPUESTA-niveles-2026-12-10.md`, y que decida si se une `feat/buscador-distrines` a `main` y qué remoto usar. Hallazgos del QA aún abiertos: ver `docs/qa-2026-12-10/reporte.md`.
+0. **Primero:** Deivis prueba los tres niveles en el celular. Pendientes de aprobar: lotes 5b, 5c, 5d, 6 y 7 de `docs/PROPUESTA-niveles-2026-12-10.md`; unir las ramas a `main` y elegir remoto. Hallazgos del QA aún abiertos: ver `docs/qa-2026-12-10/reporte.md`.
 1. **Prueba en el celular de los lotes 1 a 4.** Deivis tiene la lista (abajo, en «Pruebas en el celular»). Él manda captura y una frase por cada falla; se corrige, se corre `npm run verificar` y se le dice qué volver a probar.
 2. Al terminar las pruebas, actualizar este traspaso (proyecto y `Paila\docs`).
 3. Luego los lotes 5 (botellas rápidas) y 6 (`lote.json`), y después el módulo Cervecerías (ver el PLAN y `claude/ESTRATEGIA-monetizacion-2026-11-24.md`).

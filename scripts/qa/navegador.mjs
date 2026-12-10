@@ -169,15 +169,51 @@ for (const ancho of ANCHOS) {
   }
   await esperar(500);
   const t1 = await p.texto();
-  anotar(ancho, "Sencillo carga con receta y cifras", /OG|Densidad/.test(t1) && /IBU/.test(t1));
-  await sinDesborde(p, ancho, "Sencillo");
+  anotar(ancho, "Olla carga con receta y cifras", /OG|Densidad/.test(t1) && /IBU/.test(t1));
+  await sinDesborde(p, ancho, "Olla");
   await p.captura(`${ancho}-02-sencillo`);
 
-  // Pro: cada pestaña
+  // Niveles: la cabecera tiene Olla · Planta · Laboratorio («Lab» en el celular) y lleva a cada página
+  const botones = await p.evaluar(
+    "return [...document.querySelectorAll('[aria-label=Nivel] button')].map((b) => b.innerText.trim())"
+  );
+  const corto = ancho <= 400 ? "Lab" : "Laboratorio";
+  anotar(ancho, "niveles: Olla, Planta y Laboratorio en la cabecera", botones.join("|") === `Olla|Planta|${corto}`, botones.join(" · "));
+  await p.evaluar("[...document.querySelectorAll('[aria-label=Nivel] button')][1].click(); return true");
+  await esperar(1500);
+  anotar(ancho, "niveles: el botón Planta abre /pro/", (await p.evaluar("return location.pathname")) === "/pro/");
+
+  // Planta: cada pestaña
   for (const pestana of PESTANAS) {
     await p.ir(`/pro/?pestana=${pestana}`);
-    await sinDesborde(p, ancho, `Pro · ${pestana}`);
+    await sinDesborde(p, ancho, `Planta · ${pestana}`);
     if (ancho === 390 || ancho === 1280) await p.captura(`${ancho}-pro-${pestana}`);
+  }
+  const tPlanta = await p.texto();
+  anotar(ancho, "Planta no tiene la pestaña Curiosidades", !tPlanta.includes("Curiosidades"));
+
+  // Laboratorio: bloque «Afinar» del grano y la pestaña Curiosidades
+  if (ancho === 360 || ancho === 1280) {
+    await p.ir("/laboratorio/?pestana=maceracion");
+    const tLab = await p.texto();
+    anotar(
+      ancho,
+      "Laboratorio: «Afinar · Temperatura del grano» dice que no se nota",
+      tLab.includes("Afinar · Temperatura del grano") && /el macerado se corre ±0[.,]\d °C: no se nota/.test(tLab),
+      (tLab.match(/Sin tu dato[^\n]*/)?.[0] ?? "").slice(0, 160)
+    );
+    await sinDesborde(p, ancho, "Laboratorio · macerado");
+    await p.evaluar("document.querySelector('[data-afinar=grano]')?.scrollIntoView({ block: 'center' }); return true");
+    await p.captura(`${ancho}-09-lab-afinar`, false);
+    await p.ir("/laboratorio/?pestana=curiosidades");
+    // Con la receta en blanco pide maltas: se mira con un ejemplo
+    anotar(ancho, "Laboratorio: Curiosidades sin maltas pide agregarlas", (await p.texto()).includes("Agrega maltas a la receta"));
+    await p.tocar("Ver recetas de ejemplo");
+    await esperar(800);
+    const tCur = await p.texto();
+    anotar(ancho, "Laboratorio: Curiosidades con °Plato y atenuación real", tCur.includes("Curiosidades de esta receta") && tCur.includes("°P") && tCur.includes("Real (sin el engaño del alcohol)"));
+    await sinDesborde(p, ancho, "Laboratorio · curiosidades");
+    await p.captura(`${ancho}-10-lab-curiosidades`);
   }
 
   // Lote 2: «Usar mi ubicación» con GPS simulado en Ciudad de México (sin altitud del teléfono)

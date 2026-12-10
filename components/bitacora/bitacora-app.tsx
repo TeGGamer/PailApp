@@ -38,6 +38,7 @@ import {
   type ResultadoFusion,
 } from "@/lib/almacen-recetas";
 import {
+  ABSORCION_DRY_HOP_DEFECTO_LKG,
   calcularFisicaAltitud,
   calcularMetricasReceta,
   calcularTermodinamicaYAgua,
@@ -88,18 +89,25 @@ import { formatearMetros } from "@/lib/regiones/altitud";
 import { obtenerPais } from "@/lib/regiones/paises";
 import { BotonRegion, ProveedorRegion, useRegion } from "./region";
 import { quitarPreciosNuevos, sinPreciosCatalogo, usaPreciosCatalogo } from "@/lib/regiones/region";
+import { esLaboratorio, esModo, esPlanta, NIVELES, type ModoBitacora } from "./niveles";
+import { Curiosidades } from "./curiosidades";
 
-export type ModoBitacora = "sencillo" | "pro";
-type PestanaPro = "receta" | "maceracion" | "olla" | "zona" | "planta" | "alquimista";
+export type { ModoBitacora } from "./niveles";
+type PestanaPro = "receta" | "maceracion" | "olla" | "zona" | "planta" | "alquimista" | "curiosidades";
 
 const PESTANAS_PRO: readonly { id: PestanaPro; label: string; corto: string }[] = [
   { id: "receta", label: "Receta", corto: "Receta" },
   { id: "maceracion", label: "Macerado y agua", corto: "Agua" },
-  { id: "olla", label: "Día de olla: pH y hervor", corto: "Olla" },
+  // «Hervor» y no «Olla»: Olla es el nombre del primer nivel
+  { id: "olla", label: "Día de olla: pH y hervor", corto: "Hervor" },
   { id: "zona", label: "Altitud y clima", corto: "Altitud" },
   { id: "planta", label: "Envasado, refractómetro y costos", corto: "Envasado" },
   { id: "alquimista", label: "Sustituciones y rescate", corto: "Rescate" },
+  { id: "curiosidades", label: "Curiosidades", corto: "Curiosidades" },
 ];
+
+/** Las pestañas de cada nivel: «Curiosidades» es solo del Laboratorio. */
+const pestanasDe = (modo: ModoBitacora) => PESTANAS_PRO.filter((t) => t.id !== "curiosidades" || esLaboratorio(modo));
 
 const ANCLAS_SENCILLO: readonly { id: string; label: string }[] = [
   { id: "seccion-receta", label: "Receta" },
@@ -431,7 +439,7 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, { error: Er
   }
 }
 
-/** Ajustes hechos en Pro que no se ven en Sencillo pero cambian sus números o se guardan con la receta. */
+/** Ajustes de Planta y Laboratorio que no se ven en Olla pero cambian sus números o se guardan con la receta. */
 function ajustesProActivos(r: RecetaCervecera): string[] {
   const p = r.planta ?? {};
   const s = p.sales;
@@ -442,13 +450,15 @@ function ajustesProActivos(r: RecetaCervecera): string[] {
   const deLupulos = r.lupulos.reduce((m, l) => (l.uso === "whirlpool" && l.gramos > 0 ? Math.max(m, l.minutos) : m), 0);
   if ((r.minutosWhirlpool ?? 0) > deLupulos) lista.push("whirlpool");
   if (r.tempGranoPersonalizadaC !== null && r.tempGranoPersonalizadaC !== undefined) lista.push("temperatura del grano");
+  if (r.absorcionDryHopLkg !== undefined && r.absorcionDryHopLkg !== ABSORCION_DRY_HOP_DEFECTO_LKG) lista.push("lo que retiene el dry hop");
   if (p.litrosEmbotellar != null || p.precioPintaPublicoCop != null || p.precioBotellaPublicoCop != null) lista.push("envasado y precios");
   return lista;
 }
 
 /**
- * Sencillo y Pro son dos páginas: «/» y «/pro/». Comparten las recetas (todo queda en este
- * dispositivo) y lo que se ajusta en Pro se sigue aplicando en Sencillo aunque no se vea.
+ * Los tres niveles son tres páginas: Olla «/», Planta «/pro/» y Laboratorio «/laboratorio/» (ver
+ * niveles.ts). Comparten las recetas (todo queda en este dispositivo) y lo que se ajusta en un nivel
+ * se sigue aplicando en los otros aunque no se vea.
  */
 export function BitacoraApp({ modo }: { modo: ModoBitacora }) {
   return (
@@ -494,9 +504,9 @@ function parametroUrl(clave: string): string | null {
   return new URLSearchParams(window.location.search).get(clave);
 }
 
-/** Dirección de cada página, con datos opcionales para abrir Pro en una pestaña y un campo. */
+/** Dirección de cada nivel, con datos opcionales para abrir Planta en una pestaña y un campo. */
 function urlDeModo(modo: ModoBitacora, datos: Record<string, string> = {}): string {
-  const url = new URL(modo === "pro" ? "/pro/" : "/", window.location.href);
+  const url = new URL(NIVELES.find((n) => n.id === modo)?.ruta ?? "/", window.location.href);
   for (const [k, v] of Object.entries(datos)) if (v) url.searchParams.set(k, v);
   return url.href;
 }
@@ -538,7 +548,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
   // Pro abre en la pestaña pedida por la dirección o, si no, en la última de esta sesión del
   // navegador (en el celular la página se recarga sola y no debe sacarlo de «Olla»)
   const [pestana, setPestanaEstado] = useState<PestanaPro>(() => {
-    if (modo !== "pro") return "receta";
+    if (!esPlanta(modo)) return "receta";
     let guardada: string | null = null;
     try {
       guardada = typeof window === "undefined" ? null : window.sessionStorage.getItem(CLAVE_PESTANA_SESION);
@@ -546,7 +556,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       guardada = null;
     }
     const p = parametroUrl("pestana") ?? guardada;
-    return PESTANAS_PRO.find((t) => t.id === p)?.id ?? "receta";
+    return pestanasDe(modo).find((t) => t.id === p)?.id ?? "receta";
   });
   const setPestana = (p: PestanaPro) => {
     setPestanaEstado(p);
@@ -557,7 +567,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
     }
   };
   const [busquedaAlquimista, setBusquedaAlquimista] = useState(() => ({
-    termino: modo === "pro" ? (parametroUrl("buscar") ?? "") : "",
+    termino: esPlanta(modo) ? (parametroUrl("buscar") ?? "") : "",
     turno: 0,
   }));
   const [filtroEstilo, setFiltroEstilo] = useState("");
@@ -1026,7 +1036,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
   };
 
   const irAlquimista = (termino = "") => {
-    if (modo !== "pro") {
+    if (!esPlanta(modo)) {
       cambiarModo("pro", { pestana: "alquimista", buscar: termino });
       return;
     }
@@ -1049,14 +1059,15 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
       const desdeLaApp = document.referrer !== "" && new URL(document.referrer).origin === window.location.origin;
       const abrioDeCero = !desdeLaApp && nav?.type !== "back_forward";
-      if (abrioDeCero && leer(almacen(), CLAVE_STORAGE_MODO) === "pro") {
-        window.location.replace(urlDeModo("pro"));
+      const ultimo = leer(almacen(), CLAVE_STORAGE_MODO);
+      if (abrioDeCero && esModo(ultimo) && ultimo !== "sencillo") {
+        window.location.replace(urlDeModo(ultimo));
         return;
       }
       escribir(almacen(), CLAVE_STORAGE_MODO, "sencillo");
       return;
     }
-    escribir(almacen(), CLAVE_STORAGE_MODO, "pro");
+    escribir(almacen(), CLAVE_STORAGE_MODO, modo);
     const q = new URLSearchParams(window.location.search);
     const foco = q.get("foco");
     if (foco) {
@@ -1071,7 +1082,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
 
   const irAlCronometro = (recetaId: string | null) => {
     if (recetaId && recetasRef.current.some((r) => r.id === recetaId)) seleccionarReceta(recetaId);
-    if (modo === "pro") setPestana("olla");
+    if (esPlanta(modo)) setPestana("olla");
     window.setTimeout(
       () => document.getElementById("cronometro-hervor")?.scrollIntoView({ behavior: "smooth", block: "start" }),
       80
@@ -1081,7 +1092,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
   const irAlMacerado = () => {
     const id = obtenerMaceradoId();
     if (id && recetasRef.current.some((r) => r.id === id)) seleccionarReceta(id);
-    if (modo === "pro") setPestana("olla");
+    if (esPlanta(modo)) setPestana("olla");
     window.setTimeout(() => {
       const destino = document.getElementById("medir-ph") ?? document.getElementById("reloj-macerado");
       destino?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1108,7 +1119,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
 
   /** Antes de hervir: el Rescate de densidad (en Pro, pestaña Rescate). */
   const irAlRescate = () => {
-    if (modo !== "pro") {
+    if (!esPlanta(modo)) {
       irAHerramienta("alquimista", "input-sg-medida");
       return;
     }
@@ -1165,7 +1176,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
   };
   const ver = (p: PestanaPro) => imprimiendo || modo === "sencillo" || pestana === p;
   // Agua y sales, y el corrector de pH, son de Pro (en Sencillo se siguen aplicando si se ajustaron)
-  const verPro = (p: PestanaPro) => imprimiendo || (modo === "pro" && pestana === p);
+  const verPro = (p: PestanaPro) => imprimiendo || (esPlanta(modo) && pestana === p);
   const ajustesPro = ajustesProActivos(recetaActiva);
   const hayHervor = estadoHervor.inicioMs !== null && recetaHervor !== null;
 
@@ -1189,17 +1200,19 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
               </span>
             </div>
 
-            <div className="th-segmento" role="group" aria-label="Nivel de detalle">
-              <button
-                type="button"
-                aria-pressed={modo === "sencillo"}
-                onClick={() => cambiarModo("sencillo")}
-              >
-                Sencillo
-              </button>
-              <button type="button" aria-pressed={modo === "pro"} onClick={() => cambiarModo("pro")}>
-                Pro
-              </button>
+            <div className="th-segmento" role="group" aria-label="Nivel">
+              {NIVELES.map((n) => (
+                <button key={n.id} type="button" aria-pressed={modo === n.id} onClick={() => cambiarModo(n.id)}>
+                  {n.corto === n.nombre ? (
+                    n.nombre
+                  ) : (
+                    <>
+                      <span className="min-[401px]:hidden">{n.corto}</span>
+                      <span className="hidden min-[401px]:inline">{n.nombre}</span>
+                    </>
+                  )}
+                </button>
+              ))}
             </div>
 
             <dl className="w-full sm:w-auto flex items-baseline justify-between sm:justify-end gap-x-4 text-sm tabular-nums">
@@ -1599,7 +1612,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
                     cambiarModo("pro");
                   }}
                 >
-                  modo Pro
+                  nivel Planta
                 </a>
                 .
               </p>
@@ -1614,7 +1627,8 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
               </div>
               {ajustesPro.length > 0 && (
                 <p className="th-ayuda mt-1" data-ajustes-pro>
-                  Esta receta tiene ajustes Pro ({ajustesPro.join(", ")}): se guardan y se siguen aplicando.
+                  Esta receta tiene ajustes de Planta o Laboratorio ({ajustesPro.join(", ")}): se guardan y se siguen
+                  aplicando.
                 </p>
               )}
               <nav aria-label="Ir a" className="mt-3 flex gap-1.5 overflow-x-auto th-solo-pantalla">
@@ -1638,7 +1652,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
                       >
                         {h.label}
                       </button>
-                      <span className="th-ayuda">{h.detalle} (se abre en Pro)</span>
+                      <span className="th-ayuda">{h.detalle} (se abre en Planta)</span>
                     </li>
                   ))}
                 </ul>
@@ -1646,7 +1660,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
             </>
           ) : (
             <nav aria-label="Módulos" className="mt-4 pt-3 th-filete-doble grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
-              {PESTANAS_PRO.map((tab) => (
+              {pestanasDe(modo).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -1691,13 +1705,17 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
           </div>
         )}
 
-        {modo === "pro" && pestana === "zona" && !imprimiendo && (
+        {esPlanta(modo) && pestana === "zona" && !imprimiendo && (
           <SelectorZona key={recetaActiva.id} receta={recetaActiva} fisica={fisica} alCambiarReceta={actualizarRecetaActiva} />
         )}
 
-        {((modo === "pro" && pestana === "planta") || imprimiendo) && <CalculosPlanta key={recetaActiva.id} {...propsModulo} />}
+        {((esPlanta(modo) && pestana === "planta") || imprimiendo) && <CalculosPlanta key={recetaActiva.id} {...propsModulo} />}
 
-        {modo === "pro" && pestana === "alquimista" && !imprimiendo && (
+        {esLaboratorio(modo) && pestana === "curiosidades" && !imprimiendo && (
+          <Curiosidades receta={recetaActiva} fisica={fisica} agua={agua} metricas={metricas} />
+        )}
+
+        {esPlanta(modo) && pestana === "alquimista" && !imprimiendo && (
           <AlquimistaIA
             key={`${recetaActiva.id}-${busquedaAlquimista.turno}`}
             {...propsModulo}

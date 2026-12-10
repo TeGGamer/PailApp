@@ -13,49 +13,97 @@
   },
   {
     "ancho": 360,
-    "prueba": "Sencillo carga con receta y cifras",
+    "prueba": "Olla carga con receta y cifras",
     "ok": true,
     "detalle": ""
   },
   {
     "ancho": 360,
-    "prueba": "sin scroll lateral: Sencillo",
+    "prueba": "sin scroll lateral: Olla",
     "ok": true,
     "detalle": "360 / 360"
   },
   {
     "ancho": 360,
-    "prueba": "sin scroll lateral: Pro · receta",
+    "prueba": "niveles: Olla, Planta y Laboratorio en la cabecera",
+    "ok": true,
+    "detalle": "Olla · Planta · Lab"
+  },
+  {
+    "ancho": 360,
+    "prueba": "niveles: el botón Planta abre /pro/",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Planta · receta",
     "ok": true,
     "detalle": "360 / 360"
   },
   {
     "ancho": 360,
-    "prueba": "sin scroll lateral: Pro · maceracion",
+    "prueba": "sin scroll lateral: Planta · maceracion",
     "ok": true,
     "detalle": "360 / 360"
   },
   {
     "ancho": 360,
-    "prueba": "sin scroll lateral: Pro · olla",
+    "prueba": "sin scroll lateral: Planta · olla",
     "ok": true,
     "detalle": "360 / 360"
   },
   {
     "ancho": 360,
-    "prueba": "sin scroll lateral: Pro · zona",
+    "prueba": "sin scroll lateral: Planta · zona",
     "ok": true,
     "detalle": "360 / 360"
   },
   {
     "ancho": 360,
-    "prueba": "sin scroll lateral: Pro · planta",
+    "prueba": "sin scroll lateral: Planta · planta",
     "ok": true,
     "detalle": "360 / 360"
   },
   {
     "ancho": 360,
-    "prueba": "sin scroll lateral: Pro · alquimista",
+    "prueba": "sin scroll lateral: Planta · alquimista",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "Planta no tiene la pestaña Curiosidades",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
+    "prueba": "Laboratorio: «Afinar · Temperatura del grano» dice que no se nota",
+    "ok": true,
+    "detalle": "Sin tu dato se usa la temperatura de la zona (22 °C). Si tu grano está 5 °C más frío o más caliente, el macerado se corre ±0.6 °C: no se nota (menos de 1 °C)."
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Laboratorio · macerado",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "Laboratorio: Curiosidades sin maltas pide agregarlas",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
+    "prueba": "Laboratorio: Curiosidades con °Plato y atenuación real",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: Laboratorio · curiosidades",
     "ok": true,
     "detalle": "360 / 360"
   },
@@ -93,7 +141,7 @@
     "ancho": 360,
     "prueba": "buscador: Enter agrega la Caramel Munich I a $9.300/kg",
     "ok": true,
-    "detalle": "caramel-munich-i:9300"
+    "detalle": "pale-ale-2row:9800, munich-i:11500, caramunich-ii:13200, caramel-munich-i:9300"
   },
   {
     "ancho": 360,
@@ -105,7 +153,7 @@
     "ancho": 360,
     "prueba": "buscador: un toque agrega el Galaxy",
     "ok": true,
-    "detalle": "galaxy"
+    "detalle": "magnum, citra, mosaic, citra, galaxy"
   },
   {
     "ancho": 360,
@@ -145,51 +193,69 @@
   },
   {
     "ancho": 390,
-    "prueba": "Sencillo carga con receta y cifras",
+    "prueba": "Olla carga con receta y cifras",
     "ok": true,
     "detalle": ""
   },
   {
     "ancho": 390,
-    "prueba": "sin scroll lateral: Sencillo",
+    "prueba": "sin scroll lateral: Olla",
     "ok": true,
     "detalle": "390 / 390"
   },
   {
     "ancho": 390,
-    "prueba": "sin scroll lateral: Pro · receta",
+    "prueba": "niveles: Olla, Planta y Laboratorio en la cabecera",
+    "ok": true,
+    "detalle": "Olla · Planta · Lab"
+  },
+  {
+    "ancho": 390,
+    "prueba": "niveles: el botón Planta abre /pro/",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 390,
+    "prueba": "sin scroll lateral: Planta · receta",
     "ok": true,
     "detalle": "390 / 390"
   },
   {
     "ancho": 390,
-    "prueba": "sin scroll lateral: Pro · maceracion",
+    "prueba": "sin scroll lateral: Planta · maceracion",
     "ok": true,
     "detalle": "390 / 390"
   },
   {
     "ancho": 390,
-    "prueba": "sin scroll lateral: Pro · olla",
+    "prueba": "sin scroll lateral: Planta · olla",
     "ok": true,
     "detalle": "390 / 390"
   },
   {
     "ancho": 390,
-    "prueba": "sin scroll lateral: Pro · zona",
+    "prueba": "sin scroll lateral: Planta · zona",
     "ok": true,
     "detalle": "390 / 390"
   },
   {
     "ancho": 390,
-    "prueba": "sin scroll lateral: Pro · planta",
+    "prueba": "sin scroll lateral: Planta · planta",
     "ok": true,
     "detalle": "390 / 390"
   },
   {
     "ancho": 390,
-    "prueba": "sin scroll lateral: Pro · alquimista",
+    "prueba": "sin scroll lateral: Planta · alquimista",
     "ok": true,
     "detalle": "390 / 390"
+  },
+  {
+    "ancho": 390,
+    "prueba": "Planta no tiene la pestaña Curiosidades",
+    "ok": true,
+    "detalle": ""
   },
   {
     "ancho": 390,
@@ -283,51 +349,69 @@
   },
   {
     "ancho": 768,
-    "prueba": "Sencillo carga con receta y cifras",
+    "prueba": "Olla carga con receta y cifras",
     "ok": true,
     "detalle": ""
   },
   {
     "ancho": 768,
-    "prueba": "sin scroll lateral: Sencillo",
+    "prueba": "sin scroll lateral: Olla",
     "ok": true,
     "detalle": "768 / 768"
   },
   {
     "ancho": 768,
-    "prueba": "sin scroll lateral: Pro · receta",
+    "prueba": "niveles: Olla, Planta y Laboratorio en la cabecera",
+    "ok": true,
+    "detalle": "Olla · Planta · Laboratorio"
+  },
+  {
+    "ancho": 768,
+    "prueba": "niveles: el botón Planta abre /pro/",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 768,
+    "prueba": "sin scroll lateral: Planta · receta",
     "ok": true,
     "detalle": "768 / 768"
   },
   {
     "ancho": 768,
-    "prueba": "sin scroll lateral: Pro · maceracion",
+    "prueba": "sin scroll lateral: Planta · maceracion",
     "ok": true,
     "detalle": "768 / 768"
   },
   {
     "ancho": 768,
-    "prueba": "sin scroll lateral: Pro · olla",
+    "prueba": "sin scroll lateral: Planta · olla",
     "ok": true,
     "detalle": "768 / 768"
   },
   {
     "ancho": 768,
-    "prueba": "sin scroll lateral: Pro · zona",
+    "prueba": "sin scroll lateral: Planta · zona",
     "ok": true,
     "detalle": "768 / 768"
   },
   {
     "ancho": 768,
-    "prueba": "sin scroll lateral: Pro · planta",
+    "prueba": "sin scroll lateral: Planta · planta",
     "ok": true,
     "detalle": "768 / 768"
   },
   {
     "ancho": 768,
-    "prueba": "sin scroll lateral: Pro · alquimista",
+    "prueba": "sin scroll lateral: Planta · alquimista",
     "ok": true,
     "detalle": "768 / 768"
+  },
+  {
+    "ancho": 768,
+    "prueba": "Planta no tiene la pestaña Curiosidades",
+    "ok": true,
+    "detalle": ""
   },
   {
     "ancho": 768,
@@ -349,49 +433,97 @@
   },
   {
     "ancho": 1280,
-    "prueba": "Sencillo carga con receta y cifras",
+    "prueba": "Olla carga con receta y cifras",
     "ok": true,
     "detalle": ""
   },
   {
     "ancho": 1280,
-    "prueba": "sin scroll lateral: Sencillo",
+    "prueba": "sin scroll lateral: Olla",
     "ok": true,
     "detalle": "1265 / 1265"
   },
   {
     "ancho": 1280,
-    "prueba": "sin scroll lateral: Pro · receta",
+    "prueba": "niveles: Olla, Planta y Laboratorio en la cabecera",
+    "ok": true,
+    "detalle": "Olla · Planta · Laboratorio"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "niveles: el botón Planta abre /pro/",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Planta · receta",
     "ok": true,
     "detalle": "1265 / 1265"
   },
   {
     "ancho": 1280,
-    "prueba": "sin scroll lateral: Pro · maceracion",
+    "prueba": "sin scroll lateral: Planta · maceracion",
     "ok": true,
     "detalle": "1265 / 1265"
   },
   {
     "ancho": 1280,
-    "prueba": "sin scroll lateral: Pro · olla",
+    "prueba": "sin scroll lateral: Planta · olla",
     "ok": true,
     "detalle": "1265 / 1265"
   },
   {
     "ancho": 1280,
-    "prueba": "sin scroll lateral: Pro · zona",
+    "prueba": "sin scroll lateral: Planta · zona",
     "ok": true,
     "detalle": "1265 / 1265"
   },
   {
     "ancho": 1280,
-    "prueba": "sin scroll lateral: Pro · planta",
+    "prueba": "sin scroll lateral: Planta · planta",
     "ok": true,
     "detalle": "1265 / 1265"
   },
   {
     "ancho": 1280,
-    "prueba": "sin scroll lateral: Pro · alquimista",
+    "prueba": "sin scroll lateral: Planta · alquimista",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "Planta no tiene la pestaña Curiosidades",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 1280,
+    "prueba": "Laboratorio: «Afinar · Temperatura del grano» dice que no se nota",
+    "ok": true,
+    "detalle": "Sin tu dato se usa la temperatura de la zona (22 °C). Si tu grano está 5 °C más frío o más caliente, el macerado se corre ±0.6 °C: no se nota (menos de 1 °C)."
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Laboratorio · macerado",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "Laboratorio: Curiosidades sin maltas pide agregarlas",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 1280,
+    "prueba": "Laboratorio: Curiosidades con °Plato y atenuación real",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: Laboratorio · curiosidades",
     "ok": true,
     "detalle": "1265 / 1265"
   },
@@ -411,7 +543,7 @@
     "ancho": 1280,
     "prueba": "buscador: Enter agrega la Caramel Munich I a $9.300/kg",
     "ok": true,
-    "detalle": "caramel-munich-i:9300"
+    "detalle": "pale-ale-2row:9800, munich-i:11500, caramunich-ii:13200, caramel-munich-i:9300"
   },
   {
     "ancho": 1280,
@@ -423,7 +555,7 @@
     "ancho": 1280,
     "prueba": "buscador: un toque agrega el Galaxy",
     "ok": true,
-    "detalle": "galaxy"
+    "detalle": "magnum, citra, mosaic, citra, galaxy"
   },
   {
     "ancho": 1280,

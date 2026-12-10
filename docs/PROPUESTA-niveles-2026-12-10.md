@@ -1,6 +1,6 @@
 # Propuesta: tres niveles (Olla · Planta · Laboratorio) y lo que destraba Rust
 
-10-dic-2026. Estado: **esperando que Deivis apruebe por lotes** («sí 1, 2… no 3»). Nada de esto está hecho todavía.
+10-dic-2026. Estado: Deivis aprobó **5a, 1, 2, 3 y 4** y están **hechos** (rama `feat/niveles`). Pendientes sin aprobar: 5b, 5c, 5d, 6 y 7.
 
 ## Regla de oro
 - **El nivel cambia lo que ves y llenas, nunca cómo se calcula.** El motor calcula todo siempre; lo que no llenas toma un valor por defecto sensato (hoy ya pasa así con Sencillo y Pro).
@@ -21,6 +21,12 @@
 - Archivos: `components/bitacora/bitacora-app.tsx` (`ModoBitacora`, `PESTANAS_PRO`), textos de la cabecera.
 
 ### Lote 2 · Ajustes finos que ya existen → bloques «Afinar» (sin tocar el motor)
+**Resultado (medido con `pruebas/niveles.test.ts`, 50 recetas × 3 zonas):** solo 2 pasaron el umbral y se movieron:
+- Temperatura del grano ±5 °C → macerado ±0,8 °C como mucho → **Laboratorio**.
+- Lo que retiene el dry hop 5–15 L/kg → la cerveza es idéntica, solo cambian ≤0,8 L envasados → **Laboratorio**.
+- Se quedan en Planta: masa del macerador y precalentado (1,8–6 °C de macerado), factor del refractómetro (hasta 0,6 % de alcohol) y temperatura tras fermentar (lager: 0,23 vol de CO₂).
+
+Propuesta original:
 Candidatos (campo de la receta → qué afina):
 - `tempGranoPersonalizadaC` → temperatura del empaste (por defecto, el clima de la zona)
 - `masaMaceradorKg` + `maceradorPrecalentado` → calor que absorbe el macerador

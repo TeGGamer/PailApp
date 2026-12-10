@@ -53,7 +53,9 @@ import type {
 import { platoDeDensidad } from "@/lib/brewing/ph";
 import { consejosDeEstilo, maceradoDelEstilo } from "@/lib/brewing/consejos-estilo";
 import { ABSORCION_BIAB_LKG, ABSORCION_LAVADO_LKG, recomendarSobresLevadura } from "@/lib/brewing/receta-nueva";
-import type { ModoBitacora } from "./bitacora-app";
+import { esLaboratorio, esPlanta, type ModoBitacora } from "./niveles";
+import { BloqueAfinar } from "./afinar";
+import { envasableConOtraRetencion, RANGO_RAZONABLE } from "@/lib/brewing/afinar";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 import { useRegion } from "./region";
 import { monedaDe } from "@/lib/regiones/region";
@@ -102,7 +104,20 @@ export function ConstructorReceta({
   alCambiarReceta,
   alIrAlquimista,
 }: PropsConstructorReceta) {
-  const pro = modo === "pro";
+  const pro = esPlanta(modo);
+  const lab = esLaboratorio(modo);
+  // Laboratorio: litros envasados con la retención del cervecero frente a la de por defecto
+  const efectoDryHop = () => {
+    const con = (retencionLkg: number) =>
+      envasableConOtraRetencion({ volumenFinalLitros: receta.volumenFinalLitros, gramosDryHop: agua.gramosDryHop, retencionLkg });
+    const propia = receta.absorcionDryHopLkg;
+    const igual = "La cerveza es la misma: solo cambia cuántos litros envasas.";
+    if (propia !== undefined && propia !== ABSORCION_DRY_HOP_DEFECTO_LKG) {
+      return `Con tu dato: envasas ${agua.volumenEnvasableLitros} L en vez de ${con(ABSORCION_DRY_HOP_DEFECTO_LKG)} L. ${igual}`;
+    }
+    const [poca, mucha] = RANGO_RAZONABLE.dryHopLkg;
+    return `Sin tu dato se usan ${ABSORCION_DRY_HOP_DEFECTO_LKG} L por kg. Entre ${poca} y ${mucha} L/kg envasarías entre ${con(mucha)} y ${con(poca)} L. ${igual}`;
+  };
   // Precios en la moneda elegida (el campo se sigue llamando costoKgCop)
   const { region } = useRegion();
   const moneda = monedaDe(region);
@@ -952,23 +967,27 @@ export function ConstructorReceta({
               fermentador, antes de la merma de envasado.
               {agua.gramosDryHopPorLitro > DRY_HOP_ALTO_G_L &&
                 " Es un dry hop alto: cuenta esa pérdida en el costo por litro."}
+              {pro && !lab && " Lo que retiene se afina en Laboratorio."}
             </p>
-            {pro && (
-              <CampoConEtiqueta
-                etiqueta="Cerveza que retiene el dry hop"
-                ayuda="Pellets: 6–14 L por kg. Mide la tuya y ajústala."
-                className="max-w-xs"
-              >
-                <CampoNumero
-                  etiqueta="Litros que retiene el dry hop por kilo"
-                  valor={receta.absorcionDryHopLkg ?? ABSORCION_DRY_HOP_DEFECTO_LKG}
-                  alCambiar={(absorcionDryHopLkg) => alCambiarReceta({ absorcionDryHopLkg })}
-                  min={0}
-                  max={20}
-                  decimales={1}
-                  unidad="L/kg"
-                />
-              </CampoConEtiqueta>
+            {/* Solo cambia los litros envasados, no la cerveza (lib/brewing/afinar.ts): Laboratorio */}
+            {lab && (
+              <BloqueAfinar id="dry-hop" titulo="Cerveza que retiene el dry hop" efecto={efectoDryHop()}>
+                <CampoConEtiqueta
+                  etiqueta="Cerveza que retiene el dry hop"
+                  ayuda="Pellets: 6–14 L por kg. Mide la tuya y ajústala."
+                  className="max-w-xs"
+                >
+                  <CampoNumero
+                    etiqueta="Litros que retiene el dry hop por kilo"
+                    valor={receta.absorcionDryHopLkg ?? ABSORCION_DRY_HOP_DEFECTO_LKG}
+                    alCambiar={(absorcionDryHopLkg) => alCambiarReceta({ absorcionDryHopLkg })}
+                    min={0}
+                    max={20}
+                    decimales={1}
+                    unidad="L/kg"
+                  />
+                </CampoConEtiqueta>
+              </BloqueAfinar>
             )}
           </div>
         )}

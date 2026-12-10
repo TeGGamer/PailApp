@@ -19,7 +19,7 @@ import {
 } from "@/lib/brewing/ph";
 import { fmtDosis } from "@/lib/brewing/dia-olla";
 import type { RecetaCervecera } from "@/lib/brewing/types";
-import type { ModoBitacora } from "./bitacora-app";
+import { esPlanta, type ModoBitacora } from "./niveles";
 import { CampoConEtiqueta, CampoNumero, QueEs } from "./campo-numero";
 
 interface PropsCorrectorPh {
@@ -132,7 +132,7 @@ function leerEstado(): EstadoCorrector {
 const fmt = fmtDosis;
 
 export function CorrectorPh({ receta, agua, metricas, modo }: PropsCorrectorPh) {
-  const pro = modo === "pro";
+  const pro = esPlanta(modo);
   const [estado, setEstado] = useState<EstadoCorrector>(leerEstado);
 
   // Los kilos, litros, densidad y alcalinidad fijados son de una receta: en otra se toman de la receta

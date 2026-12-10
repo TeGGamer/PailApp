@@ -10,7 +10,15 @@ import {
   type ResultadoTermodinamicaAgua,
 } from "@/lib/brewing/calculos";
 import type { FisicaAltitud, RecetaCervecera, TipoEquipoMacerador } from "@/lib/brewing/types";
-import type { ModoBitacora } from "./bitacora-app";
+import { esLaboratorio, esPlanta, type ModoBitacora } from "./niveles";
+import { BloqueAfinar } from "./afinar";
+import {
+  desvioMaceradoPorGrano,
+  RANGO_RAZONABLE,
+  seNota,
+  strikeConOtroGrano,
+  UMBRAL_PERCEPTIBLE,
+} from "@/lib/brewing/afinar";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 import { ABSORCION_BIAB_LKG } from "@/lib/brewing/receta-nueva";
 
@@ -46,7 +54,8 @@ export function CalculadoraMaceracion({
   modo,
   alCambiarReceta,
 }: PropsCalculadoraMaceracion) {
-  const pro = modo === "pro";
+  const pro = esPlanta(modo);
+  const lab = esLaboratorio(modo);
   const sinLavado = agua.sinLavado;
   const robaCalor = maceradorRobaCalor(receta.equipoMacerador);
   // PP4: a la ebullición local o más, el agua no llega a esa temperatura: no es un dato, es un error de equipo
@@ -57,6 +66,34 @@ export function CalculadoraMaceracion({
   const masaTipica = Number(
     ((MASA_MACERADOR_DEFECTO_KG[receta.equipoMacerador] * Math.max(5, receta.volumenFinalLitros)) / 20).toFixed(1)
   );
+
+  // Laboratorio: qué cambia con la temperatura del grano frente a la de la zona
+  const deltaGrano = agua.tempGranoC - fisica.tempAmbienteGrados;
+  const desvioCon = (delta: number) =>
+    desvioMaceradoPorGrano({
+      relacionLkg: agua.relacionEfectivaLkg,
+      capacidadMaceradorKcalC: agua.capacidadMaceradorKcalC,
+      aguaEmpasteLitros: agua.aguaEmpasteLitros,
+      deltaGranoC: delta,
+    });
+  const veredicto = (desvio: number) =>
+    seNota(desvio, UMBRAL_PERCEPTIBLE.maceradoC) ? "se nota" : "no se nota (menos de 1 °C)";
+  const efectoGrano =
+    receta.tempGranoPersonalizadaC !== null && Math.abs(deltaGrano) >= 0.05 ? (
+      <>
+        Con tu dato: agua de empaste a{" "}
+        {strikeConOtroGrano(agua.tempStrikeWaterC, agua.relacionEfectivaLkg, -deltaGrano).toFixed(1)} →{" "}
+        {agua.tempStrikeWaterC.toFixed(1)} °C. Sin él, el macerado habría quedado a{" "}
+        {(receta.tempMaceracionObjetivoC + desvioCon(deltaGrano)).toFixed(1)} °C en vez de{" "}
+        {receta.tempMaceracionObjetivoC} °C: {veredicto(desvioCon(deltaGrano))}.
+      </>
+    ) : (
+      <>
+        Sin tu dato se usa la temperatura de la zona ({fisica.tempAmbienteGrados} °C). Si tu grano está{" "}
+        {RANGO_RAZONABLE.granoC} °C más frío o más caliente, el macerado se corre ±
+        {Math.abs(desvioCon(RANGO_RAZONABLE.granoC)).toFixed(1)} °C: {veredicto(desvioCon(RANGO_RAZONABLE.granoC))}.
+      </>
+    );
 
   const balance = (
     <table className="th-tabla">
@@ -264,7 +301,8 @@ export function CalculadoraMaceracion({
 
       {/* Entradas: solo Pro (Sencillo usa la temperatura de macerado de la receta, 66 °C por defecto) */}
       {pro && (
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <>
+      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <CampoConEtiqueta etiqueta="Temperatura de macerado">
           <CampoNumero
             id="input-temp-mash"
@@ -315,29 +353,6 @@ export function CalculadoraMaceracion({
           </CampoConEtiqueta>
         )}
 
-        <CampoConEtiqueta etiqueta="Temperatura del grano">
-          <CampoNumero
-            id="input-temp-grano"
-            etiqueta="Temperatura del grano"
-            valor={agua.tempGranoC}
-            alCambiar={(v) => alCambiarReceta({ tempGranoPersonalizadaC: v })}
-            min={2}
-            max={40}
-            pasoBoton={1}
-            decimales={1}
-            unidad="°C"
-          />
-          {receta.tempGranoPersonalizadaC !== null && (
-            <button
-              type="button"
-              onClick={() => alCambiarReceta({ tempGranoPersonalizadaC: null })}
-              className="mt-1 min-h-[44px] text-sm underline font-semibold inline-flex items-center gap-1"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Usar la de la zona ({fisica.tempAmbienteGrados} °C)
-            </button>
-          )}
-        </CampoConEtiqueta>
-
         <CampoConEtiqueta etiqueta="Tiempo de hervor">
           <CampoNumero
             id="input-tiempo-hervor"
@@ -352,7 +367,40 @@ export function CalculadoraMaceracion({
           />
         </CampoConEtiqueta>
       </div>
-
+      {/* La temperatura del grano mueve el macerado menos de 1 °C (lib/brewing/afinar.ts): Laboratorio */}
+      {lab ? (
+        <BloqueAfinar id="grano" titulo="Temperatura del grano" efecto={efectoGrano}>
+          <CampoConEtiqueta etiqueta="Temperatura del grano" className="max-w-xs">
+            <CampoNumero
+              id="input-temp-grano"
+              etiqueta="Temperatura del grano"
+              valor={agua.tempGranoC}
+              alCambiar={(v) => alCambiarReceta({ tempGranoPersonalizadaC: v })}
+              min={2}
+              max={40}
+              pasoBoton={1}
+              decimales={1}
+              unidad="°C"
+            />
+            {receta.tempGranoPersonalizadaC !== null && (
+              <button
+                type="button"
+                onClick={() => alCambiarReceta({ tempGranoPersonalizadaC: null })}
+                className="mt-1 min-h-[44px] text-sm underline font-semibold inline-flex items-center gap-1"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Usar la de la zona ({fisica.tempAmbienteGrados} °C)
+              </button>
+            )}
+          </CampoConEtiqueta>
+        </BloqueAfinar>
+      ) : (
+        <p className="th-ayuda" data-grano-supuesto>
+          Calculado con el grano a {agua.tempGranoC} °C (
+          {receta.tempGranoPersonalizadaC !== null ? "lo pusiste en Laboratorio" : "la temperatura de la zona"}). Se afina en
+          Laboratorio.
+        </p>
+      )}
+      </>
       )}
 
       {/* Resultados clave */}
@@ -497,7 +545,7 @@ export function CalculadoraMaceracion({
       ) : (
         <p className="th-ayuda mt-2">
           Para macerar a {receta.tempMaceracionObjetivoC} °C durante una hora. La temperatura de macerado, el
-          agua por kilo, la del grano y el balance completo se ajustan en Pro.
+          agua por kilo y el balance completo se ajustan en Planta.
         </p>
       )}
     </section>

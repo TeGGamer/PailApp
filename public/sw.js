@@ -13,7 +13,7 @@
  * - Lo demás del mismo sitio (íconos, SVG, datos .txt de Next): copia al instante y se refresca detrás.
  * Solo se registra en producción y fuera de la app Tauri (ver bitacora-app.tsx).
  */
-const VERSION = "bitacora-olla-v4";
+const VERSION = "bitacora-olla-v5";
 const CACHE = `${VERSION}-sitio`;
 const BASE = new URL("./", self.location.href).pathname;
 const ESENCIALES = [
@@ -28,8 +28,8 @@ const ESENCIALES = [
 
 const ESPERA_RED_MS = 4000;
 
-/** Las dos páginas: Sencillo («/») y Pro («/pro/»). Las dos se guardan para abrir sin señal. */
-const PAGINAS = [BASE, `${BASE}pro/`];
+/** Los tres niveles: Olla («/»), Planta («/pro/») y Laboratorio («/laboratorio/»). Se guardan para abrir sin señal. */
+const PAGINAS = [BASE, `${BASE}pro/`, `${BASE}laboratorio/`];
 
 /** Clave de caché de una página: «/pro/index.html» y «/pro» son «/pro/». */
 function clavePagina(pathname) {
@@ -213,7 +213,7 @@ async function responderPagina(evento) {
   try {
     return await (guardada ? conEspera(red, ESPERA_RED_MS) : red);
   } catch {
-    // Sin la página pedida, cualquiera de las dos sirve (las dos abren las mismas recetas)
+    // Sin la página pedida, cualquiera sirve (todas abren las mismas recetas)
     return guardada || (await cache.match(BASE)) || (await cache.match(`${BASE}pro/`)) || Response.error();
   }
 }

@@ -20,7 +20,7 @@ import { AGUAS_FAMOSAS, esAguaFamosa } from "@/lib/brewing/aguas-famosas";
 import { litrosDeMezcla, quimicaDeReceta } from "@/lib/brewing/quimica-receta";
 import type { AjustesPlanta, PerfilIonicoAgua, RecetaCervecera } from "@/lib/brewing/types";
 import { PERFILES_AGUA_OBJETIVO } from "@/lib/brewing/zonas-colombia";
-import type { ModoBitacora } from "./bitacora-app";
+import type { ModoBitacora } from "./niveles";
 import { CampoConEtiqueta, CampoNumero, QueEs } from "./campo-numero";
 
 interface PropsAguaObjetivo {
