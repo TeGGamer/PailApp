@@ -5008,7 +5008,7 @@
     "acido": 0
    },
    "phLavadoObjetivo": 5.6,
-   "acidoEmpasteMeq": 170.07593950945162,
+   "acidoEmpasteMeq": 170.07593950945167,
    "acidoLavadoMeq": 0,
    "lacticoMgL": 221.40234636871511,
    "sinGrano": false,
@@ -25194,7 +25194,7 @@
     "acido": 0
    },
    "phLavadoObjetivo": 5.6,
-   "acidoEmpasteMeq": 82.426547967649,
+   "acidoEmpasteMeq": 82.42654796764901,
    "acidoLavadoMeq": 0,
    "lacticoMgL": null,
    "sinGrano": false,
@@ -40413,14 +40413,14 @@
     "so4": 12,
     "cl": 10,
     "hco3": 42,
-    "phBase": 3.882659159299707
+    "phBase": 3.882659159299706
    },
    "ratioSo4Cl": 1.2,
    "descripcionRatio": "Balanceado (Malta y Lúpulo en equilibrio)",
    "alcalinidadResidual": 22.651932103782066,
    "alcalinidadEmpastePpm": 34.41663798613501,
    "alcalinidadLavadoPpm": 34.41663798613501,
-   "phMaceracionEstimado": 3.882659159299707,
+   "phMaceracionEstimado": 3.882659159299706,
    "phGranoDestilada": 5.7604,
    "alertaPh": "muy-bajo",
    "fraccionEmpaste": 0.5,
@@ -40441,7 +40441,7 @@
     "acido": 0.7401206251324017
    },
    "phLavadoObjetivo": 5.6,
-   "acidoEmpasteMeq": 363.5663393641906,
+   "acidoEmpasteMeq": 363.5663393641902,
    "acidoLavadoMeq": 8.585217174858073,
    "lacticoMgL": 2154.087637849696,
    "sinGrano": false,

@@ -8,8 +8,10 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const raiz = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+// fileURLToPath: la carpeta tiene espacios («Taphaus Proyect») y .pathname los dejaba en %20
+const raiz = fileURLToPath(new URL("..", import.meta.url));
 const correr = (cmd, args) => {
   const r = spawnSync(cmd, args, { cwd: raiz, stdio: "inherit", shell: process.platform === "win32" });
   if (r.status !== 0) {

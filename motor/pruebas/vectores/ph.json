@@ -939,7 +939,7 @@
    ],
    "ph": -2
   },
-  "salida": 0.0000010000009999979997
+  "salida": 0.000001000000999998
  },
  {
   "caso": "pKa 4/4 pH 0",
@@ -951,7 +951,7 @@
    ],
    "ph": 0
   },
-  "salida": 0.00010000999800010001
+  "salida": 0.00010000999800010003
  },
  {
   "caso": "pKa 4/4 pH 2.15",
@@ -963,7 +963,7 @@
    ],
    "ph": 2.15
   },
-  "salida": 0.014319305269147459
+  "salida": 0.01431930526914746
  },
  {
   "caso": "pKa 4/4 pH 3.86",
@@ -975,7 +975,7 @@
    ],
    "ph": 3.86
   },
-  "salida": 0.7887322752814296
+  "salida": 0.7887322752814294
  },
  {
   "caso": "pKa 4/4 pH 4.5",
@@ -987,7 +987,7 @@
    ],
    "ph": 4.5
   },
-  "salida": 1.6354910005268883
+  "salida": 1.635491000526888
  },
  {
   "caso": "pKa 4/4 pH 5.2",
@@ -3751,6 +3751,46 @@
   }
  },
  {
+  "caso": "perfil fuglsang-pilsen",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "fuglsang-pilsen",
+    "insumoId": "fuglsang-pilsen",
+    "nombre": "fuglsang-pilsen",
+    "categoria": "base",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 1.9,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.7581999999999995,
+   "tampon": 38
+  }
+ },
+ {
+  "caso": "perfil fuglsang-pale",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "fuglsang-pale",
+    "insumoId": "fuglsang-pale",
+    "nombre": "fuglsang-pale",
+    "categoria": "base",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 2.8,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.7383999999999995,
+   "tampon": 38
+  }
+ },
+ {
   "caso": "perfil vienna",
   "funcion": "perfilAcidezMalta",
   "entrada": {
@@ -3781,12 +3821,52 @@
     "categoria": "base",
     "kg": 1,
     "ppg": 36,
-    "lovibond": 8.5,
+    "lovibond": 6.4,
     "costoKgCop": 0
    }
   },
   "salida": {
-   "phDI": 5.6129999999999995,
+   "phDI": 5.6592,
+   "tampon": 38
+  }
+ },
+ {
+  "caso": "perfil munich-oscura",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "munich-oscura",
+    "insumoId": "munich-oscura",
+    "nombre": "munich-oscura",
+    "categoria": "base",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 11,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.558,
+   "tampon": 38
+  }
+ },
+ {
+  "caso": "perfil red-x",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "red-x",
+    "insumoId": "red-x",
+    "nombre": "red-x",
+    "categoria": "base",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 11.8,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.5404,
    "tampon": 38
   }
  },
@@ -3811,6 +3891,86 @@
   }
  },
  {
+  "caso": "perfil trigo-oscuro",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "trigo-oscuro",
+    "insumoId": "trigo-oscuro",
+    "nombre": "trigo-oscuro",
+    "categoria": "base",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 6.6,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.6548,
+   "tampon": 38
+  }
+ },
+ {
+  "caso": "perfil centeno",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "centeno",
+    "insumoId": "centeno",
+    "nombre": "centeno",
+    "categoria": "base",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 3,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.734,
+   "tampon": 38
+  }
+ },
+ {
+  "caso": "perfil ahumada",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "ahumada",
+    "insumoId": "ahumada",
+    "nombre": "ahumada",
+    "categoria": "base",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 2.5,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.745,
+   "tampon": 38
+  }
+ },
+ {
+  "caso": "perfil acidulada",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "acidulada",
+    "insumoId": "acidulada",
+    "nombre": "acidulada",
+    "categoria": "base",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 2.3,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.7494,
+   "tampon": 38
+  }
+ },
+ {
   "caso": "perfil avena-hojuelas",
   "funcion": "perfilAcidezMalta",
   "entrada": {
@@ -3831,6 +3991,46 @@
   }
  },
  {
+  "caso": "perfil avena-malteada",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "avena-malteada",
+    "insumoId": "avena-malteada",
+    "nombre": "avena-malteada",
+    "categoria": "adjunto",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 2.4,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.95,
+   "tampon": 25
+  }
+ },
+ {
+  "caso": "perfil carapils",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "carapils",
+    "insumoId": "carapils",
+    "nombre": "carapils",
+    "categoria": "caramelo",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 2,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.52,
+   "tampon": 80
+  }
+ },
+ {
   "caso": "perfil carahell-c15",
   "funcion": "perfilAcidezMalta",
   "entrada": {
@@ -3841,12 +4041,92 @@
     "categoria": "caramelo",
     "kg": 1,
     "ppg": 36,
-    "lovibond": 15,
+    "lovibond": 11.8,
     "costoKgCop": 0
    }
   },
   "salida": {
-   "phDI": 5.1444,
+   "phDI": 5.160527999999999,
+   "tampon": 80
+  }
+ },
+ {
+  "caso": "perfil caramel-aromatic",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "caramel-aromatic",
+    "insumoId": "caramel-aromatic",
+    "nombre": "caramel-aromatic",
+    "categoria": "caramelo",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 19.5,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.12172,
+   "tampon": 80
+  }
+ },
+ {
+  "caso": "perfil melanoidin",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "melanoidin",
+    "insumoId": "melanoidin",
+    "nombre": "melanoidin",
+    "categoria": "caramelo",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 27,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.08392,
+   "tampon": 80
+  }
+ },
+ {
+  "caso": "perfil caramel-amber",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "caramel-amber",
+    "insumoId": "caramel-amber",
+    "nombre": "caramel-amber",
+    "categoria": "caramelo",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 27,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.08392,
+   "tampon": 80
+  }
+ },
+ {
+  "caso": "perfil caramel-munich-i",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "caramel-munich-i",
+    "insumoId": "caramel-munich-i",
+    "nombre": "caramel-munich-i",
+    "categoria": "caramelo",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 34,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 5.04864,
    "tampon": 80
   }
  },
@@ -3901,32 +4181,12 @@
     "categoria": "caramelo",
     "kg": 1,
     "ppg": 36,
-    "lovibond": 130,
+    "lovibond": 132,
     "costoKgCop": 0
    }
   },
   "salida": {
-   "phDI": 4.5648,
-   "tampon": 80
-  }
- },
- {
-  "caso": "perfil melanoidin",
-  "funcion": "perfilAcidezMalta",
-  "entrada": {
-   "item": {
-    "id": "melanoidin",
-    "insumoId": "melanoidin",
-    "nombre": "melanoidin",
-    "categoria": "caramelo",
-    "kg": 1,
-    "ppg": 36,
-    "lovibond": 27,
-    "costoKgCop": 0
-   }
-  },
-  "salida": {
-   "phDI": 5.08392,
+   "phDI": 4.55472,
    "tampon": 80
   }
  },
@@ -3941,53 +4201,13 @@
     "categoria": "tostada",
     "kg": 1,
     "ppg": 36,
-    "lovibond": 23,
+    "lovibond": 19,
     "costoKgCop": 0
    }
   },
   "salida": {
-   "phDI": 5.212,
+   "phDI": 5.236,
    "tampon": 60
-  }
- },
- {
-  "caso": "perfil carapils",
-  "funcion": "perfilAcidezMalta",
-  "entrada": {
-   "item": {
-    "id": "carapils",
-    "insumoId": "carapils",
-    "nombre": "carapils",
-    "categoria": "caramelo",
-    "kg": 1,
-    "ppg": 36,
-    "lovibond": 2,
-    "costoKgCop": 0
-   }
-  },
-  "salida": {
-   "phDI": 5.52,
-   "tampon": 80
-  }
- },
- {
-  "caso": "perfil acidulada",
-  "funcion": "perfilAcidezMalta",
-  "entrada": {
-   "item": {
-    "id": "acidulada",
-    "insumoId": "acidulada",
-    "nombre": "acidulada",
-    "categoria": "base",
-    "kg": 1,
-    "ppg": 36,
-    "lovibond": 2.3,
-    "costoKgCop": 0
-   }
-  },
-  "salida": {
-   "phDI": 5.7494,
-   "tampon": 38
   }
  },
  {
@@ -4001,7 +4221,7 @@
     "categoria": "tostada",
     "kg": 1,
     "ppg": 36,
-    "lovibond": 350,
+    "lovibond": 338,
     "costoKgCop": 0
    }
   },
@@ -4021,7 +4241,27 @@
     "categoria": "tostada",
     "kg": 1,
     "ppg": 36,
-    "lovibond": 480,
+    "lovibond": 488,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 4.7,
+   "tampon": 110
+  }
+ },
+ {
+  "caso": "perfil negra-extra",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "negra-extra",
+    "insumoId": "negra-extra",
+    "nombre": "negra-extra",
+    "categoria": "tostada",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 506,
     "costoKgCop": 0
    }
   },
@@ -4082,6 +4322,66 @@
     "kg": 1,
     "ppg": 36,
     "lovibond": 14,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 7,
+   "tampon": 0
+  }
+ },
+ {
+  "caso": "perfil dextrosa",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "dextrosa",
+    "insumoId": "dextrosa",
+    "nombre": "dextrosa",
+    "categoria": "azucar",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 0,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 7,
+   "tampon": 0
+  }
+ },
+ {
+  "caso": "perfil candi-clara",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "candi-clara",
+    "insumoId": "candi-clara",
+    "nombre": "candi-clara",
+    "categoria": "azucar",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 1,
+    "costoKgCop": 0
+   }
+  },
+  "salida": {
+   "phDI": 7,
+   "tampon": 0
+  }
+ },
+ {
+  "caso": "perfil candi-oscura",
+  "funcion": "perfilAcidezMalta",
+  "entrada": {
+   "item": {
+    "id": "candi-oscura",
+    "insumoId": "candi-oscura",
+    "nombre": "candi-oscura",
+    "categoria": "azucar",
+    "kg": 1,
+    "ppg": 36,
+    "lovibond": 275,
     "costoKgCop": 0
    }
   },
@@ -5903,7 +6203,7 @@
     "cantidadAcidoEmpaste": 5000
    }
   },
-  "salida": 0.38479608053525893
+  "salida": 0.38479608053525904
  },
  {
   "caso": "vacío RA 5000 18 L lactico-80 0",
@@ -6141,7 +6441,7 @@
     "cantidadAcidoEmpaste": 5000
    }
   },
-  "salida": 0.38479608053525893
+  "salida": 0.38479608053525904
  },
  {
   "caso": "solo azúcar RA 5000 18 L lactico-80 0",
@@ -6617,7 +6917,7 @@
     "cantidadAcidoEmpaste": 5000
    }
   },
-  "salida": 1.9795419153669025
+  "salida": 1.979541915366903
  },
  {
   "caso": "con acidulada RA 5000 18 L lactico-80 0",
@@ -6855,7 +7155,7 @@
     "cantidadAcidoEmpaste": 5000
    }
   },
-  "salida": 0.38479608053525893
+  "salida": 0.38479608053525904
  },
  {
   "caso": "todo ceros RA 5000 18 L lactico-80 0",

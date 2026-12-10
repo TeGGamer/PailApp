@@ -5,7 +5,7 @@
   "alfaAcidos": 12.8,
   "origen": "EE. UU. · Yakima",
   "perfil": "Maracuyá, mango maduro, lima y toronja intensa.",
-  "costoKgCop": 245000,
+  "costoKgCop": 240000,
   "rol": "aroma"
  },
  {
@@ -23,7 +23,7 @@
   "alfaAcidos": 6.2,
   "origen": "EE. UU. / Patagonia",
   "perfil": "Toronja rosada clásica, floral y especiado cítrico.",
-  "costoKgCop": 185000,
+  "costoKgCop": 170000,
   "rol": "aroma"
  },
  {
@@ -32,7 +32,7 @@
   "alfaAcidos": 10,
   "origen": "EE. UU.",
   "perfil": "Cítrico limpio, pino noble y amargor redondo («Super Cascade»).",
-  "costoKgCop": 195000,
+  "costoKgCop": 180000,
   "rol": "doble"
  },
  {
@@ -41,8 +41,117 @@
   "alfaAcidos": 14.5,
   "origen": "EE. UU.",
   "perfil": "Piña dulce, durazno, sandía y caramelo frutal.",
+  "costoKgCop": 200000,
+  "rol": "aroma"
+ },
+ {
+  "id": "amarillo",
+  "nombre": "Amarillo (Pellets T-90)",
+  "alfaAcidos": 9,
+  "origen": "EE. UU.",
+  "perfil": "Naranja, mandarina, toronja y floral.",
   "costoKgCop": 230000,
   "rol": "aroma"
+ },
+ {
+  "id": "simcoe",
+  "nombre": "Simcoe (Pellets T-90)",
+  "alfaAcidos": 13,
+  "origen": "EE. UU.",
+  "perfil": "Maracuyá, pino, fruta de hueso y un fondo resinoso (dank).",
+  "costoKgCop": 250000,
+  "rol": "doble"
+ },
+ {
+  "id": "idaho-7",
+  "nombre": "Idaho 7 (Pellets T-90)",
+  "alfaAcidos": 13,
+  "origen": "EE. UU.",
+  "perfil": "Fruta tropical, albaricoque, pino y té negro.",
+  "costoKgCop": 220000,
+  "rol": "aroma"
+ },
+ {
+  "id": "sabro",
+  "nombre": "Sabro (Pellets T-90)",
+  "alfaAcidos": 14,
+  "origen": "EE. UU.",
+  "perfil": "Coco, mandarina, fruta tropical y cedro.",
+  "costoKgCop": 250000,
+  "rol": "aroma"
+ },
+ {
+  "id": "elani",
+  "nombre": "Elani (Pellets T-90)",
+  "alfaAcidos": 12.5,
+  "origen": "EE. UU.",
+  "perfil": "Fruta tropical, cítricos y fruta de hueso.",
+  "costoKgCop": 190000,
+  "rol": "aroma"
+ },
+ {
+  "id": "chinook",
+  "nombre": "Chinook (Pellets T-90)",
+  "alfaAcidos": 13,
+  "origen": "EE. UU.",
+  "perfil": "Pino, resina, toronja y especia.",
+  "costoKgCop": 180000,
+  "rol": "doble"
+ },
+ {
+  "id": "willamette",
+  "nombre": "Willamette (Pellets T-90)",
+  "alfaAcidos": 5,
+  "origen": "EE. UU.",
+  "perfil": "Floral, especia suave y fruta ligera: el Fuggle americano.",
+  "costoKgCop": 200000,
+  "rol": "aroma"
+ },
+ {
+  "id": "ctz",
+  "nombre": "CTZ · Columbus (Pellets T-90)",
+  "alfaAcidos": 15.5,
+  "origen": "EE. UU.",
+  "perfil": "Amargor firme; resina, pimienta y cítrico (dank).",
+  "costoKgCop": 160000,
+  "rol": "amargor",
+  "alias": "columbus tomahawk zeus"
+ },
+ {
+  "id": "summit",
+  "nombre": "Summit (Pellets T-90)",
+  "alfaAcidos": 16.5,
+  "origen": "EE. UU.",
+  "perfil": "Amargor alto; mandarina y toronja, a veces cebolla si va tarde.",
+  "costoKgCop": 170000,
+  "rol": "amargor"
+ },
+ {
+  "id": "warrior",
+  "nombre": "Warrior (Pellets T-90)",
+  "alfaAcidos": 16,
+  "origen": "EE. UU.",
+  "perfil": "Amargor muy limpio y suave.",
+  "costoKgCop": 180000,
+  "rol": "amargor"
+ },
+ {
+  "id": "bravo",
+  "nombre": "Bravo (Pellets T-90)",
+  "alfaAcidos": 15.5,
+  "origen": "EE. UU.",
+  "perfil": "Amargor limpio con algo de fruta (manzana, ciruela).",
+  "costoKgCop": 180000,
+  "rol": "amargor"
+ },
+ {
+  "id": "nugget",
+  "nombre": "Nugget (Pellets T-90)",
+  "alfaAcidos": 13,
+  "origen": "EE. UU.",
+  "perfil": "Amargor firme; hierba, especia y resina.",
+  "costoKgCop": 160000,
+  "rol": "amargor"
  },
  {
   "id": "magnum",
@@ -50,8 +159,54 @@
   "alfaAcidos": 13.5,
   "origen": "Alemania · Hallertau",
   "perfil": "Amargor neutro, limpio y muy eficiente para base de hervor.",
-  "costoKgCop": 165000,
+  "costoKgCop": 170000,
   "rol": "amargor"
+ },
+ {
+  "id": "herkules",
+  "nombre": "Herkules (Pellets T-90)",
+  "alfaAcidos": 15.5,
+  "origen": "Alemania",
+  "perfil": "Amargor alto; especia, pimienta y pino.",
+  "costoKgCop": 200000,
+  "rol": "amargor"
+ },
+ {
+  "id": "hallertau-tradition",
+  "nombre": "Hallertau Tradition (Pellets T-90)",
+  "alfaAcidos": 6,
+  "origen": "Alemania",
+  "perfil": "Noble: floral, hierba y especia fina. Para Helles, Pils y Weissbier.",
+  "costoKgCop": 170000,
+  "rol": "aroma",
+  "alias": "hallertauer noble"
+ },
+ {
+  "id": "perle",
+  "nombre": "Perle (Pellets T-90)",
+  "alfaAcidos": 7.5,
+  "origen": "Alemania",
+  "perfil": "Menta suave, especia y floral.",
+  "costoKgCop": 180000,
+  "rol": "doble"
+ },
+ {
+  "id": "northern-brewer",
+  "nombre": "Northern Brewer (Pellets T-90)",
+  "alfaAcidos": 8.5,
+  "origen": "Alemania",
+  "perfil": "Madera, menta y resina: la de la California Common.",
+  "costoKgCop": 180000,
+  "rol": "doble"
+ },
+ {
+  "id": "mandarina-bavaria",
+  "nombre": "Mandarina Bavaria (Pellets T-90)",
+  "alfaAcidos": 8.5,
+  "origen": "Alemania",
+  "perfil": "Mandarina y cítrico dulce.",
+  "costoKgCop": 160000,
+  "rol": "aroma"
  },
  {
   "id": "saaz",
@@ -59,8 +214,9 @@
   "alfaAcidos": 3.6,
   "origen": "República Checa",
   "perfil": "Herbal noble, tierra húmeda, manzanilla y especia fina.",
-  "costoKgCop": 210000,
-  "rol": "aroma"
+  "costoKgCop": 200000,
+  "rol": "aroma",
+  "alias": "zatec noble"
  },
  {
   "id": "east-kent-goldings",
@@ -68,7 +224,53 @@
   "alfaAcidos": 5.2,
   "origen": "Reino Unido",
   "perfil": "Miel de brezo, lavanda, té negro y tierra inglesa.",
-  "costoKgCop": 205000,
+  "costoKgCop": 250000,
+  "rol": "aroma",
+  "alias": "golding"
+ },
+ {
+  "id": "fuggle",
+  "nombre": "Fuggle (Pellets T-90)",
+  "alfaAcidos": 4.5,
+  "origen": "Reino Unido",
+  "perfil": "Terroso, madera y hierba: la clásica inglesa.",
+  "costoKgCop": 260000,
   "rol": "aroma"
+ },
+ {
+  "id": "galaxy",
+  "nombre": "Galaxy (Pellets T-90)",
+  "alfaAcidos": 14,
+  "origen": "Australia",
+  "perfil": "Maracuyá, durazno y cítrico intenso.",
+  "costoKgCop": 270000,
+  "rol": "aroma"
+ },
+ {
+  "id": "nelson-sauvin",
+  "nombre": "Nelson Sauvin (Pellets T-90)",
+  "alfaAcidos": 12,
+  "origen": "Nueva Zelanda",
+  "perfil": "Uva blanca (Sauvignon Blanc), grosella y maracuyá.",
+  "costoKgCop": 180000,
+  "rol": "aroma"
+ },
+ {
+  "id": "motueka",
+  "nombre": "Motueka (Pellets T-90)",
+  "alfaAcidos": 7,
+  "origen": "Nueva Zelanda",
+  "perfil": "Lima, limón y fruta tropical.",
+  "costoKgCop": 170000,
+  "rol": "aroma"
+ },
+ {
+  "id": "rakau",
+  "nombre": "Rakau (Pellets T-90)",
+  "alfaAcidos": 10.5,
+  "origen": "Nueva Zelanda",
+  "perfil": "Albaricoque, durazno, maracuyá y pino.",
+  "costoKgCop": 200000,
+  "rol": "doble"
  }
 ]
