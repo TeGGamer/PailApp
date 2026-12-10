@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 560 560">
+  <!--
+    G · Estampa (spec 004). Patrón botánico propio y repetible que funde D y E: guirnaldas de
+    lúpulo y hojas grabadas a línea (D), puestas a medio salto como un papel de imprenta, con
+    espigas cruzadas, malta a tinta plana y cruces de registro (E). Fondo transparente: el verde
+    base lo pone el token `fondo`.
+    El trazo más claro es el token `tinta-fondo` de lib/brand/direcciones.ts; el relleno de las
+    brácteas es el propio `fondo`.
+  -->
+  <style>
+    .t{fill:none;stroke:oklch(0.47 0.05 150);stroke-width:.7;stroke-linecap:round;stroke-linejoin:round}
+    .b{fill:oklch(0.155 0.03 160);stroke:oklch(0.47 0.05 150);stroke-width:.7;stroke-linejoin:round}
+    .r{fill:none;stroke:oklch(0.47 0.05 150);stroke-width:.35;stroke-linecap:round;opacity:.75}
+    .h{fill:oklch(0.21 0.04 155);stroke:oklch(0.38 0.05 150);stroke-width:.9;stroke-linejoin:round}
+    .n{fill:none;stroke:oklch(0.38 0.05 150);stroke-width:.6;stroke-linecap:round}
+    .v{fill:none;stroke:oklch(0.33 0.045 150);stroke-width:1.5;stroke-linecap:round}
+    .z{fill:none;stroke:oklch(0.33 0.045 150);stroke-width:.9;stroke-linecap:round}
+    .f{fill:oklch(0.27 0.04 150)}
+    .s{fill:none;stroke:oklch(0.155 0.03 160);stroke-width:1.1;stroke-linecap:round}
+    .m{fill:none;stroke:oklch(0.38 0.05 150);stroke-width:.8;stroke-linecap:square}
+  </style>
+  <defs>
+    <g id="br">
+      <path class="b" d="M0 0C-6 2-8 11 0 19 8 11 6 2 0 0Z"/>
+      <path class="r" d="M0 4v11M-2.6 5.5c-1 4-.4 7.5 1.4 10M2.6 5.5c1 4 .4 7.5-1.4 10"/>
+    </g>
+    <!-- Cono de lúpulo: origen en el tallo, punta hacia abajo (48 × 64). -->
+    <g id="cono">
+      <g transform="translate(-24 -1)">
+        <path class="t" d="M24 6V1"/>
+        <use href="#br" transform="translate(24 45)"/>
+        <use href="#br" transform="translate(18 39) rotate(14)"/>
+        <use href="#br" transform="translate(30 39) rotate(-14)"/>
+        <use href="#br" transform="translate(12 32) rotate(24)"/>
+        <use href="#br" transform="translate(24 34)"/>
+        <use href="#br" transform="translate(36 32) rotate(-24)"/>
+        <use href="#br" transform="translate(11 24) rotate(26)"/>
+        <use href="#br" transform="translate(19 26) rotate(8)"/>
+        <use href="#br" transform="translate(29 26) rotate(-8)"/>
+        <use href="#br" transform="translate(37 24) rotate(-26)"/>
+        <use href="#br" transform="translate(13 17) rotate(24)"/>
+        <use href="#br" transform="translate(24 19)"/>
+        <use href="#br" transform="translate(35 17) rotate(-24)"/>
+        <use href="#br" transform="translate(18 11) rotate(14)"/>
+        <use href="#br" transform="translate(30 11) rotate(-14)"/>
+        <use href="#br" transform="translate(24 6) scale(.8)"/>
+      </g>
+    </g>
+    <!-- Hoja de lúpulo de tres lóbulos: origen en la base, punta hacia arriba (76 × 74). -->
+    <g id="hoja">
+      <path class="n" d="M0 0c1 6 0 10-3 14"/>
+      <path class="h" d="M0 0-8-6-20-6-30-12-26-14-38-22-30-24-34-32-24-30-18-36-16-46-20-52-12-52-10-62-4-60 0-74 4-60 10-62 12-52 20-52 16-46 18-36 24-30 34-32 30-24 38-22 26-14 30-12 20-6 8-6Z"/>
+      <path class="n" d="M0 0V-70M0-10-34-22M0-10 34-22M0-30-13-48M0-30 13-48M-16-15.6-28-13M16-15.6 28-13M0-48-7-58M0-48 7-58"/>
+      <path class="n" d="M-5-15-20-20M-5-21-18-25M-4-37-10-44M-4-55-7-59M-22-17-30-19" opacity=".7"/>
+    </g>
+    <g id="ge"><path class="b" d="M0 0C-3.5-3-3.5-10 0-14 3.5-10 3.5-3 0 0Z"/></g>
+    <!-- Espiga de cebada: origen en la base del tallo (44 × 110). -->
+    <g id="espiga">
+      <g transform="translate(-22 -110)">
+        <path class="t" d="M22 110V44M28.6 71.6 35.5 45.9M28.6 60.6 35.5 34.9M28.6 49.6 35.5 23.9M28.6 38.6 35.5 12.9M15.4 71.6 8.5 45.9M15.4 60.6 8.5 34.9M15.4 49.6 8.5 23.9M15.4 38.6 8.5 12.9M22 28V2"/>
+        <g transform="translate(22 84)"><use href="#ge" transform="rotate(-28)"/><use href="#ge" transform="rotate(28)"/></g>
+        <g transform="translate(22 73)"><use href="#ge" transform="rotate(-28)"/><use href="#ge" transform="rotate(28)"/></g>
+        <g transform="translate(22 62)"><use href="#ge" transform="rotate(-28)"/><use href="#ge" transform="rotate(28)"/></g>
+        <g transform="translate(22 51)"><use href="#ge" transform="rotate(-28)"/><use href="#ge" transform="rotate(28)"/></g>
+        <use href="#ge" transform="translate(22 42)"/>
+      </g>
+    </g>
+    <!-- Grano de malta a tinta plana, con el surco en reserva: origen en el centro (12 × 24). -->
+    <g id="malta">
+      <path class="f" d="M0-12C-5-8-6 3 0 12 6 3 5-8 0-12Z"/>
+      <path class="s" d="M0-8c1.6 5 1.6 11 0 16"/>
+    </g>
+    <path id="cruz" class="m" d="M-5 0h10M0-5v10"/>
+    <!-- Guirnalda de lúpulo (D): guía, zarcillos, una hoja y tres conos. Ocupa unos 280 × 320. -->
+    <g id="guirnalda">
+      <path class="v" d="M60 70C84 32 168 22 210 60S262 150 230 190"/>
+      <path class="v" d="M230 190C262 176 292 184 310 204"/>
+      <path class="z" d="M132 33c2-16 20-18 22-5 1 9-12 10-12 2"/>
+      <path class="z" d="M247 104c15-6 26 6 18 15-6 6-15-2-10-8"/>
+      <use href="#hoja" transform="translate(140 44) rotate(168) scale(1.15)"/>
+      <use href="#hoja" transform="translate(310 204) rotate(-28) scale(.95)"/>
+      <use href="#cono" transform="translate(60 70) rotate(12) scale(2.1)"/>
+      <use href="#cono" transform="translate(210 60) rotate(-14) scale(1.7)"/>
+      <use href="#cono" transform="translate(230 190) rotate(7) scale(2.3)"/>
+    </g>
+    <!-- Espigas cruzadas (E): origen en el cruce de los tallos. -->
+    <g id="cruzadas">
+      <use href="#espiga" transform="translate(-20 0) rotate(-20) scale(1.1)"/>
+      <use href="#espiga" transform="translate(20 0) rotate(20) scale(1.1)"/>
+    </g>
+  </defs>
+
+  <!-- Hojas sueltas, por debajo de los conos -->
+  <use href="#hoja" transform="translate(52 312) rotate(18) scale(1.2)"/>
+  <use href="#hoja" transform="translate(262 418) rotate(172) scale(1.05)"/>
+
+  <!--
+    Medio salto: la segunda guirnalda baja media baldosa. Su cono inferior cruza el borde de
+    abajo y su hoja, el de la derecha: por eso se repite a -560 px en cada eje.
+  -->
+  <use href="#guirnalda"/>
+  <use href="#guirnalda" transform="translate(270 282)"/>
+  <use href="#guirnalda" transform="translate(270 -278)"/>
+  <use href="#guirnalda" transform="translate(-290 282)"/>
+
+  <!-- Espigas cruzadas, también a medio salto -->
+  <use href="#cruzadas" transform="translate(424 262)"/>
+  <use href="#cruzadas" transform="translate(140 540)"/>
+
+  <!-- Malta a tinta plana -->
+  <use href="#malta" transform="translate(330 96) rotate(35)"/>
+  <use href="#malta" transform="translate(122 250) rotate(-25)"/>
+  <use href="#malta" transform="translate(40 524) rotate(60)"/>
+  <use href="#malta" transform="translate(532 150) rotate(-40)"/>
+  <use href="#malta" transform="translate(412 524) rotate(15)"/>
+  <use href="#malta" transform="translate(222 374) rotate(75)"/>
+  <use href="#malta" transform="translate(504 302) rotate(-65)"/>
+  <use href="#malta" transform="translate(20 236) rotate(48)"/>
+
+  <!-- Cruces de registro -->
+  <use href="#cruz" transform="translate(316 40)"/>
+  <use href="#cruz" transform="translate(36 404)"/>
+  <use href="#cruz" transform="translate(296 532)"/>
+  <use href="#cruz" transform="translate(538 228)"/>
+</svg>

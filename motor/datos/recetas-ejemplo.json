@@ -1,0 +1,396 @@
+[
+ {
+  "id": "machete-tropical-ipa",
+  "nombre": "Machete Tropical",
+  "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+  "estiloId": "american-ipa",
+  "estiloNombre": "American IPA",
+  "zonaId": "medellin",
+  "altitudManualM": 1495,
+  "tempAmbienteManualC": 22,
+  "volumenFinalLitros": 50,
+  "eficienciaBrewhousePct": 74,
+  "tiempoHervorMin": 60,
+  "minutosWhirlpool": 20,
+  "tempWhirlpoolC": 85,
+  "relacionEmpasteLkg": 3,
+  "tempMaceracionObjetivoC": 65.5,
+  "tempGranoPersonalizadaC": null,
+  "equipoMacerador": "olla-acero",
+  "absorcionGranoLkg": 0.95,
+  "espacioMuertoLitros": 2,
+  "tasaEvaporacionBaseLh": 4.5,
+  "perdidaTrubLitros": 3,
+  "fermentables": [
+   {
+    "id": "f-1",
+    "insumoId": "pale-ale-2row",
+    "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+    "categoria": "base",
+    "kg": 11.2,
+    "ppg": 37.5,
+    "lovibond": 3,
+    "costoKgCop": 9800
+   },
+   {
+    "id": "f-2",
+    "insumoId": "munich-i",
+    "nombre": "Munich I (Light) · Bestmalz",
+    "categoria": "base",
+    "kg": 1.2,
+    "ppg": 36,
+    "lovibond": 8.5,
+    "costoKgCop": 11500
+   },
+   {
+    "id": "f-3",
+    "insumoId": "caramunich-ii",
+    "nombre": "Caramunich II / Crystal 45L",
+    "categoria": "caramelo",
+    "kg": 0.55,
+    "ppg": 34,
+    "lovibond": 46,
+    "costoKgCop": 13200
+   }
+  ],
+  "lupulos": [
+   {
+    "id": "l-1",
+    "insumoId": "magnum",
+    "nombre": "Magnum (Pellets T-90)",
+    "gramos": 55,
+    "alfaAcidos": 13.5,
+    "minutos": 60,
+    "uso": "hervor",
+    "costoKgCop": 165000
+   },
+   {
+    "id": "l-2",
+    "insumoId": "citra",
+    "nombre": "Citra (Pellets T-90)",
+    "gramos": 80,
+    "alfaAcidos": 12.8,
+    "minutos": 15,
+    "uso": "hervor",
+    "costoKgCop": 245000
+   },
+   {
+    "id": "l-3",
+    "insumoId": "mosaic",
+    "nombre": "Mosaic (Pellets T-90)",
+    "gramos": 110,
+    "alfaAcidos": 11.8,
+    "minutos": 20,
+    "uso": "whirlpool",
+    "costoKgCop": 240000
+   },
+   {
+    "id": "l-4",
+    "insumoId": "citra",
+    "nombre": "Citra (Dry Hop Día 4)",
+    "gramos": 150,
+    "alfaAcidos": 12.8,
+    "minutos": 0,
+    "uso": "dryhop",
+    "costoKgCop": 245000
+   }
+  ],
+  "levaduraId": "us-05",
+  "sobresLevadura": 3,
+  "formaVasoOverride": "auto",
+  "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+  "actualizadaEn": "2026-11-13"
+ },
+ {
+  "id": "socavon-nocturno-stout",
+  "nombre": "Socavón Nocturno",
+  "subtitulo": "Oatmeal Stout Cafetera · Oriente Antioqueño",
+  "estiloId": "oatmeal-stout",
+  "estiloNombre": "Oatmeal Stout",
+  "zonaId": "oriente",
+  "altitudManualM": 2125,
+  "tempAmbienteManualC": 17,
+  "volumenFinalLitros": 50,
+  "eficienciaBrewhousePct": 72,
+  "tiempoHervorMin": 60,
+  "relacionEmpasteLkg": 2.9,
+  "tempMaceracionObjetivoC": 67.5,
+  "tempGranoPersonalizadaC": null,
+  "equipoMacerador": "nevera-aislada",
+  "absorcionGranoLkg": 0.98,
+  "espacioMuertoLitros": 1.5,
+  "tasaEvaporacionBaseLh": 4.2,
+  "perdidaTrubLitros": 2.5,
+  "fermentables": [
+   {
+    "id": "f-201",
+    "insumoId": "pale-ale-2row",
+    "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+    "categoria": "base",
+    "kg": 9.2,
+    "ppg": 37.5,
+    "lovibond": 3,
+    "costoKgCop": 9800
+   },
+   {
+    "id": "f-202",
+    "insumoId": "avena-hojuelas",
+    "nombre": "Avena en Hojuelas (Flaked Oats)",
+    "categoria": "adjunto",
+    "kg": 1.4,
+    "ppg": 33,
+    "lovibond": 1.5,
+    "costoKgCop": 6500
+   },
+   {
+    "id": "f-203",
+    "insumoId": "caraaroma-c120",
+    "nombre": "Caraaroma / Crystal 120L",
+    "categoria": "caramelo",
+    "kg": 0.65,
+    "ppg": 33,
+    "lovibond": 130,
+    "costoKgCop": 13800
+   },
+   {
+    "id": "f-204",
+    "insumoId": "chocolate-malt",
+    "nombre": "Chocolate Malt (900 EBC)",
+    "categoria": "tostada",
+    "kg": 0.55,
+    "ppg": 29,
+    "lovibond": 350,
+    "costoKgCop": 14500
+   },
+   {
+    "id": "f-205",
+    "insumoId": "cebada-tostada",
+    "nombre": "Cebada Tostada (Roasted Barley)",
+    "categoria": "tostada",
+    "kg": 0.45,
+    "ppg": 26,
+    "lovibond": 480,
+    "costoKgCop": 14200
+   }
+  ],
+  "lupulos": [
+   {
+    "id": "l-201",
+    "insumoId": "magnum",
+    "nombre": "Magnum (Pellets T-90)",
+    "gramos": 55,
+    "alfaAcidos": 13.5,
+    "minutos": 60,
+    "uso": "hervor",
+    "costoKgCop": 165000
+   },
+   {
+    "id": "l-202",
+    "insumoId": "east-kent-goldings",
+    "nombre": "East Kent Goldings (EKG)",
+    "gramos": 55,
+    "alfaAcidos": 5.2,
+    "minutos": 15,
+    "uso": "hervor",
+    "costoKgCop": 205000
+   }
+  ],
+  "levaduraId": "s-04",
+  "sobresLevadura": 3,
+  "formaVasoOverride": "nonic",
+  "notasCervecero": "Maceración alta a 67.5 °C para cuerpo sedoso. En Rionegro (2.125 m) el grano está a 17 °C; el agua de empaste debe subir a ~76 °C.",
+  "actualizadaEn": "2026-11-13"
+ },
+ {
+  "id": "bruma-santa-elena-hazy",
+  "nombre": "Bruma de Santa Elena",
+  "subtitulo": "Hazy Pale Ale de Páramo · 2.500 m s. n. m.",
+  "estiloId": "hazy-pale",
+  "estiloNombre": "Hazy Pale Ale / NEIPA",
+  "zonaId": "santa-elena",
+  "altitudManualM": 2500,
+  "tempAmbienteManualC": 14,
+  "volumenFinalLitros": 25,
+  "eficienciaBrewhousePct": 73,
+  "tiempoHervorMin": 60,
+  "minutosWhirlpool": 25,
+  "tempWhirlpoolC": 85,
+  "relacionEmpasteLkg": 3.2,
+  "tempMaceracionObjetivoC": 66.5,
+  "tempGranoPersonalizadaC": null,
+  "equipoMacerador": "all-in-one",
+  "absorcionGranoLkg": 0.85,
+  "espacioMuertoLitros": 1,
+  "tasaEvaporacionBaseLh": 3.2,
+  "perdidaTrubLitros": 2,
+  "fermentables": [
+   {
+    "id": "f-301",
+    "insumoId": "pilsner-alemana",
+    "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+    "categoria": "base",
+    "kg": 4.1,
+    "ppg": 37.8,
+    "lovibond": 1.8,
+    "costoKgCop": 10200
+   },
+   {
+    "id": "f-302",
+    "insumoId": "trigo-malteado",
+    "nombre": "Trigo Malteado Claro (Wheat Malt)",
+    "categoria": "base",
+    "kg": 0.85,
+    "ppg": 38,
+    "lovibond": 2.2,
+    "costoKgCop": 10800
+   },
+   {
+    "id": "f-303",
+    "insumoId": "avena-hojuelas",
+    "nombre": "Avena en Hojuelas (Flaked Oats)",
+    "categoria": "adjunto",
+    "kg": 0.75,
+    "ppg": 33,
+    "lovibond": 1.5,
+    "costoKgCop": 6500
+   },
+   {
+    "id": "f-304",
+    "insumoId": "carahell-c15",
+    "nombre": "Carahell / Crystal 15L",
+    "categoria": "caramelo",
+    "kg": 0.25,
+    "ppg": 34,
+    "lovibond": 15,
+    "costoKgCop": 12900
+   }
+  ],
+  "lupulos": [
+   {
+    "id": "l-301",
+    "insumoId": "cascade",
+    "nombre": "Cascade (First Wort Hop)",
+    "gramos": 15,
+    "alfaAcidos": 6.2,
+    "minutos": 60,
+    "uso": "fwh",
+    "costoKgCop": 185000
+   },
+   {
+    "id": "l-302",
+    "insumoId": "el-dorado",
+    "nombre": "El Dorado (Whirlpool 85 °C)",
+    "gramos": 50,
+    "alfaAcidos": 14.5,
+    "minutos": 25,
+    "uso": "whirlpool",
+    "costoKgCop": 230000
+   },
+   {
+    "id": "l-303",
+    "insumoId": "citra",
+    "nombre": "Citra (Whirlpool 85 °C)",
+    "gramos": 50,
+    "alfaAcidos": 12.8,
+    "minutos": 25,
+    "uso": "whirlpool",
+    "costoKgCop": 245000
+   },
+   {
+    "id": "l-304",
+    "insumoId": "mosaic",
+    "nombre": "Mosaic (Biotransformación Dry Hop)",
+    "gramos": 150,
+    "alfaAcidos": 11.8,
+    "minutos": 0,
+    "uso": "dryhop",
+    "costoKgCop": 240000
+   }
+  ],
+  "levaduraId": "verdant-ipa",
+  "sobresLevadura": 2,
+  "formaVasoOverride": "pinta",
+  "notasCervecero": "Relación Cloruro:Sulfato 2:1 con Cloruro de Calcio para textura jugosa. En Santa Elena el hervor ocurre a 91.7 °C; el amargor sale casi todo del whirlpool.",
+  "actualizadaEn": "2026-11-13"
+ },
+ {
+  "id": "rubia-aburra-lager",
+  "nombre": "Rubia del Aburrá",
+  "subtitulo": "India Pale Lager · Lúpulos Nobles & Citra",
+  "estiloId": "hoppy-pils",
+  "estiloNombre": "India Pale Lager / Hoppy Pils",
+  "zonaId": "medellin",
+  "altitudManualM": 1495,
+  "tempAmbienteManualC": 22,
+  "volumenFinalLitros": 50,
+  "eficienciaBrewhousePct": 75,
+  "tiempoHervorMin": 75,
+  "relacionEmpasteLkg": 3.1,
+  "tempMaceracionObjetivoC": 65,
+  "tempGranoPersonalizadaC": null,
+  "equipoMacerador": "keggle",
+  "absorcionGranoLkg": 0.92,
+  "espacioMuertoLitros": 1.8,
+  "tasaEvaporacionBaseLh": 4.5,
+  "perdidaTrubLitros": 2.5,
+  "fermentables": [
+   {
+    "id": "f-401",
+    "insumoId": "pilsner-alemana",
+    "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+    "categoria": "base",
+    "kg": 9.6,
+    "ppg": 37.8,
+    "lovibond": 1.8,
+    "costoKgCop": 10200
+   },
+   {
+    "id": "f-402",
+    "insumoId": "carahell-c15",
+    "nombre": "Carahell / Crystal 15L",
+    "categoria": "caramelo",
+    "kg": 0.5,
+    "ppg": 34,
+    "lovibond": 15,
+    "costoKgCop": 12900
+   }
+  ],
+  "lupulos": [
+   {
+    "id": "l-401",
+    "insumoId": "magnum",
+    "nombre": "Magnum (Pellets T-90)",
+    "gramos": 50,
+    "alfaAcidos": 13.5,
+    "minutos": 60,
+    "uso": "hervor",
+    "costoKgCop": 165000
+   },
+   {
+    "id": "l-402",
+    "insumoId": "saaz",
+    "nombre": "Saaz (Pellets T-90)",
+    "gramos": 85,
+    "alfaAcidos": 3.6,
+    "minutos": 15,
+    "uso": "hervor",
+    "costoKgCop": 210000
+   },
+   {
+    "id": "l-403",
+    "insumoId": "citra",
+    "nombre": "Citra (Cold Dry Hop)",
+    "gramos": 60,
+    "alfaAcidos": 12.8,
+    "minutos": 0,
+    "uso": "dryhop",
+    "costoKgCop": 245000
+   }
+  ],
+  "levaduraId": "w-34-70",
+  "sobresLevadura": 4,
+  "formaVasoOverride": "pilsner",
+  "notasCervecero": "Hervor de 75 min para eliminar precursores DMS de la malta Pilsner a 95 °C.",
+  "actualizadaEn": "2026-11-13"
+ }
+]

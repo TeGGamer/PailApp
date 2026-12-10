@@ -1,0 +1,60 @@
+[
+ {
+  "id": "galaxy-aus",
+  "nombreBuscado": "Galaxy (Australia)",
+  "aliases": [
+   "galaxy",
+   "australiano",
+   "maracuya"
+  ],
+  "origenOriginal": "Australia · HPA",
+  "alfaOriginal": 14.2,
+  "perfilOriginal": "Maracuyá explosivo, durazno maduro y cítrico limpio.",
+  "reemplazoColombia": {
+   "insumoCatalogoId": "citra",
+   "nombre": "70 % Citra + 30 % El Dorado (Stock Medellín)",
+   "alfaColombia": 13.3,
+   "fidelidadPct": 94,
+   "explicacion": "Citra aporta los tioles de maracuyá/lima y El Dorado completa los ésteres de durazno y piña madura."
+  }
+ },
+ {
+  "id": "simcoe-us",
+  "nombreBuscado": "Simcoe (Yakima)",
+  "aliases": [
+   "simcoe",
+   "pino",
+   "west coast"
+  ],
+  "origenOriginal": "EE. UU.",
+  "alfaOriginal": 13,
+  "perfilOriginal": "Pino resinoso, maracuyá, tierra de bosque y pomelo.",
+  "reemplazoColombia": {
+   "insumoCatalogoId": "mosaic",
+   "nombre": "Mosaic (Pellets T-90 · Hija directa de Simcoe)",
+   "alfaColombia": 11.8,
+   "fidelidadPct": 93,
+   "explicacion": "Mosaic es descendiente directo de Simcoe; ajusta la masa ×1.10 para conservar exactamente las unidades de alfa-ácido."
+  }
+ },
+ {
+  "id": "hallertau-mittelfruh",
+  "nombreBuscado": "Hallertauer Mittelfrüh / Tettnang",
+  "aliases": [
+   "hallertau",
+   "mittelfruh",
+   "tettnang",
+   "noble"
+  ],
+  "origenOriginal": "Alemania",
+  "alfaOriginal": 4.2,
+  "perfilOriginal": "Floral noble, herbal delicado y especia bávara.",
+  "reemplazoColombia": {
+   "insumoCatalogoId": "saaz",
+   "nombre": "Saaz Checo (Pellets T-90)",
+   "alfaColombia": 3.6,
+   "fidelidadPct": 92,
+   "explicacion": "Mismo perfil de sesquiterpenos nobles para Pilsners, Helles y Kölsch; multiplica el peso por 1.16."
+  }
+ }
+]

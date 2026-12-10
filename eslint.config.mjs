@@ -1,0 +1,22 @@
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    ".cache/**",
+    "next-env.d.ts",
+    // Generado por wasm-bindgen (npm run motor:wasm)
+    "lib/motor-rust/**",
+    "motor/target/**",
+    "src-tauri/target/**",
+    "src-tauri/gen/**",
+  ]),
+]);
+
+export default eslintConfig;

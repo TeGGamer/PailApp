@@ -1,0 +1,192 @@
+[
+ {
+  "id": "pale-ale-2row",
+  "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+  "proveedor": "Bodega Medellín / Importada",
+  "categoria": "base",
+  "ppg": 37.5,
+  "lovibond": 3,
+  "costoKgCop": 9800,
+  "notaSensorial": "Base limpia a corteza de pan suave y galleta ligera."
+ },
+ {
+  "id": "pilsner-alemana",
+  "nombre": "Pilsner Alemana · Weyermann / Bestmalz",
+  "proveedor": "Bodega Medellín / Importada",
+  "categoria": "base",
+  "ppg": 37.8,
+  "lovibond": 1.8,
+  "costoKgCop": 10200,
+  "notaSensorial": "Grano dulce, miel pálida y final muy seco."
+ },
+ {
+  "id": "vienna",
+  "nombre": "Vienna Malt · Weyermann",
+  "proveedor": "Bodega Medellín",
+  "categoria": "base",
+  "ppg": 36.5,
+  "lovibond": 3.8,
+  "costoKgCop": 11200,
+  "notaSensorial": "Pan tostado dorado, nuez sutil y color ámbar pálido."
+ },
+ {
+  "id": "munich-i",
+  "nombre": "Munich I (Light) · Bestmalz",
+  "proveedor": "Bodega Medellín",
+  "categoria": "base",
+  "ppg": 36,
+  "lovibond": 8.5,
+  "costoKgCop": 11500,
+  "notaSensorial": "Maltosidad rica a corteza de pan horneado y melanoidinas."
+ },
+ {
+  "id": "trigo-malteado",
+  "nombre": "Trigo Malteado Claro (Wheat Malt)",
+  "proveedor": "Bodega Medellín",
+  "categoria": "base",
+  "ppg": 38,
+  "lovibond": 2.2,
+  "costoKgCop": 10800,
+  "notaSensorial": "Espuma densa persistente, turbidez sedosa y toque cítrico."
+ },
+ {
+  "id": "avena-hojuelas",
+  "nombre": "Avena en Hojuelas (Flaked Oats)",
+  "proveedor": "Nacional Colombia",
+  "categoria": "adjunto",
+  "ppg": 33,
+  "lovibond": 1.5,
+  "costoKgCop": 6500,
+  "notaSensorial": "Cuerpo cremoso y sedosidad en boca para Stouts y Hazy IPAs."
+ },
+ {
+  "id": "carahell-c15",
+  "nombre": "Carahell / Crystal 15L",
+  "proveedor": "Bodega Medellín",
+  "categoria": "caramelo",
+  "ppg": 34,
+  "lovibond": 15,
+  "costoKgCop": 12900,
+  "notaSensorial": "Miel suave, estabilidad de espuma y dorado cálido."
+ },
+ {
+  "id": "caramunich-ii",
+  "nombre": "Caramunich II / Crystal 45L",
+  "proveedor": "Bodega Medellín",
+  "categoria": "caramelo",
+  "ppg": 34,
+  "lovibond": 46,
+  "costoKgCop": 13200,
+  "notaSensorial": "Caramelo intenso, toffee y color cobrizo."
+ },
+ {
+  "id": "caramelo-60",
+  "nombre": "Caramelo 60L / Crystal 60L (genérica)",
+  "proveedor": "Bodega Medellín / Importada",
+  "categoria": "caramelo",
+  "ppg": 34,
+  "lovibond": 60,
+  "costoKgCop": 13200,
+  "notaSensorial": "Caramelo medio, toffee y color ámbar: la clásica de una Pale Ale o una Amber."
+ },
+ {
+  "id": "caraaroma-c120",
+  "nombre": "Caraaroma / Crystal 120L",
+  "proveedor": "Bodega Medellín",
+  "categoria": "caramelo",
+  "ppg": 33,
+  "lovibond": 130,
+  "costoKgCop": 13800,
+  "notaSensorial": "Frutos secos oscuros, ciruela pasa, caramelo quemado y tono rubí."
+ },
+ {
+  "id": "melanoidin",
+  "nombre": "Melanoidin (Melanoidina)",
+  "proveedor": "Bodega Medellín",
+  "categoria": "caramelo",
+  "ppg": 35,
+  "lovibond": 27,
+  "costoKgCop": 13600,
+  "notaSensorial": "Maltosidad intensa y dulce, miel y corteza de pan (simula decocción)."
+ },
+ {
+  "id": "biscuit",
+  "nombre": "Biscuit / Amber (Tostada seca)",
+  "proveedor": "Bodega Medellín",
+  "categoria": "tostada",
+  "ppg": 35,
+  "lovibond": 23,
+  "costoKgCop": 13600,
+  "notaSensorial": "Galleta recién horneada y tostado seco, sin dulzor acaramelado."
+ },
+ {
+  "id": "carapils",
+  "nombre": "Carapils / Dextrina",
+  "proveedor": "Bodega Medellín",
+  "categoria": "caramelo",
+  "ppg": 33,
+  "lovibond": 2,
+  "costoKgCop": 12900,
+  "notaSensorial": "Cuerpo y retención de espuma sin aportar color ni dulzor."
+ },
+ {
+  "id": "acidulada",
+  "nombre": "Malta Acidulada (Sauermalz)",
+  "proveedor": "Bodega Medellín",
+  "categoria": "base",
+  "ppg": 27,
+  "lovibond": 2.3,
+  "costoKgCop": 13600,
+  "notaSensorial": "Baja el pH del empaste (~0.1 por cada 1 % del grist). Ya se cuenta en el pH estimado."
+ },
+ {
+  "id": "chocolate-malt",
+  "nombre": "Chocolate Malt (900 EBC)",
+  "proveedor": "Bodega Medellín",
+  "categoria": "tostada",
+  "ppg": 29,
+  "lovibond": 350,
+  "costoKgCop": 14500,
+  "notaSensorial": "Cacao amargo, café moka y color caoba oscuro sin astringencia áspera."
+ },
+ {
+  "id": "cebada-tostada",
+  "nombre": "Cebada Tostada (Roasted Barley)",
+  "proveedor": "Bodega Medellín",
+  "categoria": "tostada",
+  "ppg": 26,
+  "lovibond": 480,
+  "costoKgCop": 14200,
+  "notaSensorial": "Espresso seco característico de Irish Dry Stout y espuma marfil."
+ },
+ {
+  "id": "carafa-special-iii",
+  "nombre": "Carafa Special III (Descascarillada)",
+  "proveedor": "Weyermann · Medellín",
+  "categoria": "tostada",
+  "ppg": 31,
+  "lovibond": 525,
+  "costoKgCop": 15800,
+  "notaSensorial": "Color negro profundo y notas suaves de café sin amargor de cáscara."
+ },
+ {
+  "id": "extracto-seco",
+  "nombre": "Extracto Seco de Malta (DME claro)",
+  "proveedor": "Importado",
+  "categoria": "azucar",
+  "ppg": 44,
+  "lovibond": 4,
+  "costoKgCop": 32000,
+  "notaSensorial": "Corrige densidad en hervor sin secar la cerveza como el azúcar simple."
+ },
+ {
+  "id": "panela-antioquena",
+  "nombre": "Panela Orgánica Pulverizada (Antioquia)",
+  "proveedor": "Trapiche Yolombó / San Roque",
+  "categoria": "azucar",
+  "ppg": 41,
+  "lovibond": 14,
+  "costoKgCop": 7200,
+  "notaSensorial": "Casi toda fermentable; seca el final y deja notas sutiles de miel de caña."
+ }
+]

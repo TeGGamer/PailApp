@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--th-fuente-texto);
+  --font-mono: var(--th-fuente-texto);
+  --font-heading: var(--th-fuente-display);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Materiales del kit de piezas; espejo de TOKENS_ESTAMPA. */
+  --th-acero-1: #303f49;
+  --th-acero-2: #657984;
+  --th-acero-3: #a1b0ba;
+  --th-acero-4: #d1dde2;
+  --th-acero-5: #f4f8fa;
+  --th-caucho: #1b2328;
+  --th-luz-nevera: #e7f5ff;
+  --th-nevera-fondo: #0c171e;
+  --th-nevera-costado: #354854;
+  --th-nevera-escarcha: #d5e7ec;
+  --th-cinta: #e8dcba;
+  --th-cinta-tinta: #252b2c;
+  --th-vidrio-reflejo: #fffdf4;
+  --th-condensacion: #f3fbfc;
+  --th-vidrio-espuma: #f4ead5;
+  --th-vidrio-ambar-1: #170d06;
+  --th-vidrio-ambar-2: #38210d;
+  --th-vidrio-ambar-3: #62421a;
+  --th-vidrio-ambar-4: #b18a43;
+  --th-vidrio-verde-1: #081d10;
+  --th-vidrio-verde-2: #1b4524;
+  --th-vidrio-verde-3: #40713c;
+  --th-vidrio-verde-4: #8dba72;
+  --th-vidrio-transparente-1: #172c25;
+  --th-vidrio-transparente-2: #708c80;
+  --th-vidrio-transparente-3: #e0e6d1;
+  --th-vidrio-transparente-4: #eff3e5;
+  --th-aluminio-1: #424e54;
+  --th-aluminio-2: #818e94;
+  --th-aluminio-3: #b9c4c9;
+  --th-aluminio-4: #e5ecef;
+  --th-aluminio-5: #fcfdfd;
+  --th-cromo-1: #101c1c;
+  --th-cromo-2: #485c59;
+  --th-cromo-3: #9caaa4;
+  --th-cromo-4: #d3ded8;
+  --th-cromo-5: #fffefa;
+  --th-carton: #b58a54;
+  --th-carton-sombra: #6c492c;
+  --th-carton-luz: #d4b17c;
+  --th-carton-fibra: #ead3ac;
+  --th-tinta-marca: var(--th-tinta-marca-verde);
+  color-scheme: dark;
+  --background: var(--th-fondo);
+  --foreground: var(--th-texto);
+  --card: var(--th-superficie);
+  --card-foreground: var(--th-texto);
+  --popover: var(--th-superficie);
+  --popover-foreground: var(--th-texto);
+  --primary: var(--th-acento);
+  --primary-foreground: var(--th-texto-sobre-acento);
+  --secondary: var(--th-superficie);
+  --secondary-foreground: var(--th-texto);
+  --muted: var(--th-superficie);
+  --muted-foreground: var(--th-texto-tenue);
+  --accent: var(--th-superficie);
+  --accent-foreground: var(--th-texto);
+  --destructive: var(--th-acento);
+  --border: var(--th-borde-glass);
+  --input: var(--th-borde-glass);
+  --ring: var(--th-acento);
+  --radius: var(--th-radio-control);
+
+  --th-velo-superficie: var(--th-velo);
+  --th-brillo-opacidad: 0.32;
+  --th-filete-papel: color-mix(in oklch, var(--th-tinta-verde) 16%, transparent);
+  --th-luz-papel: color-mix(in oklch, var(--th-papel) 45%, white);
+  --th-sombra: color-mix(in oklch, var(--th-fondo) 30%, black);
+  --th-vidrio-fondo: oklch(0.155 0.03 160 / 0.68);
+  --th-vidrio-tinta: oklch(0.22 0.012 65 / 0.84);
+  --th-vidrio-borde: oklch(0.95 0.028 100 / 0.16);
+  --th-vidrio-desenfoque: blur(14px) saturate(1.4);
+  --th-sombra-reposo:
+    0 1px 2px color-mix(in oklch, var(--th-sombra) 55%, transparent),
+    0 10px 22px -12px color-mix(in oklch, var(--th-sombra) 80%, transparent);
+  --th-sombra-alzada:
+    0 6px 10px -4px color-mix(in oklch, var(--th-sombra) 60%, transparent),
+    0 26px 40px -16px var(--th-sombra);
+  --th-relieve-carton: color-mix(in oklch, var(--th-papel-hundido) 72%, var(--th-tinta-negra));
+  --th-relieve-reposo:
+    inset 0 1px 0 var(--th-luz-papel),
+    inset 0 0 0 1px var(--th-filete-papel),
+    0 2px 0 var(--th-relieve-carton),
+    0 4px 0 var(--th-relieve-carton),
+    3px 14px 18px -8px var(--th-sombra);
+  --th-salida: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Escala Estampa */
+  --th-texto-12: 0.75rem;
+  --th-texto-14: 0.875rem;
+  --th-texto-16: 1rem;
+  --th-texto-17: 1.0625rem;
+  --th-texto-18: 1.125rem;
+  --th-display-20: 1.25rem;
+  --th-display-25: 1.5625rem;
+  --th-display-31: 1.9375rem;
+  --th-display-39: 2.4375rem;
+  --th-display-49: 3.0625rem;
+  --th-espacio-4: 0.25rem;
+  --th-espacio-8: 0.5rem;
+  --th-espacio-12: 0.75rem;
+  --th-espacio-14: 0.875rem;
+  --th-espacio-16: 1rem;
+  --th-espacio-20: 1.25rem;
+  --th-espacio-24: 1.5rem;
+  --th-espacio-28: 1.75rem;
+  --th-espacio-32: 2rem;
+  --th-espacio-40: 2.5rem;
+  --th-control-alto: 3rem;
+  --th-enlace-alto: 2.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scrollbar-color: var(--th-texto-tenue) var(--th-fondo);
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+    caret-color: var(--th-acento);
+    overflow-wrap: break-word;
+  }
+  :focus-visible {
+    outline: 2px solid var(--th-acento-papel);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--th-acento);
+    color: var(--th-texto-sobre-acento);
+  }
+}

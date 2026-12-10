@@ -1,0 +1,24 @@
+import fs from "fs";
+import path from "path";
+import type { NextConfig } from "next";
+
+// En el PC de desarrollo node_modules es un enlace simbólico a la carpeta superior:
+// Turbopack necesita ver esa carpeta. En un servidor de despliegue no hace falta.
+const nodeModulesEsEnlace = (() => {
+  try {
+    return fs.lstatSync(path.join(__dirname, "node_modules")).isSymbolicLink();
+  } catch {
+    return false;
+  }
+})();
+
+// Sitio 100 % estático: `npm run build` genera la carpeta out/ y no hay servidor en runtime.
+const nextConfig: NextConfig = {
+  output: "export",
+  images: { unoptimized: true },
+  trailingSlash: true,
+  allowedDevOrigins: ["192.168.40.27", "127.0.0.1"],
+  ...(nodeModulesEsEnlace ? { turbopack: { root: path.resolve(__dirname, "..") } } : {}),
+};
+
+export default nextConfig;

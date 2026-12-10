@@ -1,0 +1,28 @@
+[package]
+name = "bitacora-de-olla"
+version = "0.3.0"
+description = "Bitácora de Olla · calculadora cervecera de TapHaus"
+authors = ["TapHaus"]
+edition = "2021"
+
+[lib]
+# staticlib/cdylib los necesita Tauri para Android e iOS
+name = "bitacora_de_olla_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-notification = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+# App pequeña: optimiza por tamaño y quita símbolos
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

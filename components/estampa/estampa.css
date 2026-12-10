@@ -1,0 +1,952 @@
+/* Estampa: superficies, posavasos, botánica y almanaque para Bitácora de Olla */
+
+.estampa-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--th-fondo);
+}
+.estampa-fondo-imagen {
+  position: absolute;
+  inset: calc(var(--th-fondo-desenfoque) * -3);
+  background: var(--th-fondo-ilustrado) 50% 0 / var(--th-fondo-tamano)
+    var(--th-fondo-repetir);
+  filter: blur(var(--th-fondo-desenfoque));
+}
+.estampa-fondo-velo {
+  position: absolute;
+  inset: 0;
+  background-color: var(--th-velo-superficie);
+}
+@media (max-width: 767px) {
+  .estampa-fondo-imagen {
+    background-size: var(--th-fondo-tamano-movil);
+  }
+}
+
+.th-nombre,
+.th-titular {
+  font-family: var(--th-fuente-display), ui-sans-serif, system-ui, sans-serif;
+}
+
+.th-titular {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.th-tenue {
+  color: var(--th-texto-tenue);
+}
+
+.th-destacado {
+  color: var(--th-acento);
+  font-style: normal;
+}
+
+/* Superficie de papel crema con mota de cartón */
+.th-papel {
+  background-color: var(--th-papel);
+  background-image:
+    radial-gradient(
+      color-mix(in oklch, var(--th-tinta-verde) 9%, transparent) 0.5px,
+      transparent 0.8px
+    ),
+    radial-gradient(
+      color-mix(in oklch, var(--th-tinta-verde) 6%, transparent) 0.5px,
+      transparent 0.8px
+    );
+  background-position:
+    0 0,
+    3px 5px;
+  background-size:
+    7px 7px,
+    11px 11px;
+  color: var(--th-texto-papel);
+}
+.th-papel .th-tenue {
+  color: var(--th-texto-tenue-papel);
+}
+.th-papel .th-destacado {
+  color: var(--th-acento-papel);
+}
+.th-papel :focus-visible {
+  outline-color: var(--th-acento-papel);
+}
+.th-papel ::selection {
+  background-color: var(--th-texto-papel);
+  color: var(--th-papel);
+}
+
+/* Hoja de papel con canto físico de cartón */
+.th-hoja {
+  position: relative;
+  border-radius: var(--th-radio);
+  box-shadow: var(--th-relieve-reposo);
+}
+
+/* Pozo hundido sobre el papel (para insumos, tablas y vitrinas) */
+.th-pozo-papel {
+  background-color: var(--th-papel-hundido);
+  border-radius: var(--th-radio-control);
+  box-shadow:
+    inset 0 2px 5px -1px color-mix(in oklch, var(--th-tinta-verde) 22%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--th-tinta-verde) 14%, transparent),
+    0 1px 0 var(--th-luz-papel);
+}
+
+/* Faja impresa en tinta negra */
+.th-faja {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--th-espacio-8) var(--th-espacio-12);
+  padding: var(--th-espacio-12) var(--th-espacio-16);
+  border-radius: var(--th-espacio-8);
+  background-color: var(--th-texto-papel);
+  color: var(--th-papel);
+}
+.th-faja::before {
+  content: "";
+  position: absolute;
+  inset: 3px 0 auto;
+  border-top: 1px solid color-mix(in oklch, var(--th-papel) 50%, transparent);
+  pointer-events: none;
+}
+
+/* Capas fijas: el navegador no deja el foco ni un ancla bajo la cabecera, la alarma o la barra del hervor.
+   Las alturas las publica cronometro-hervor.tsx (ResizeObserver) en variables de <html>. */
+html {
+  scroll-padding-top: calc(max(var(--th-alto-cabecera, 0px), var(--th-alto-alarma, 0px)) + 0.5rem);
+  scroll-padding-bottom: calc(var(--th-alto-abajo, 0px) + 0.5rem);
+}
+
+/* Cabecera con vidrio esmerilado y barra opaca interior */
+.estampa-cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding-block: 0.625rem;
+  background-color: var(--th-velo);
+  box-shadow: inset 0 -1px 0 var(--th-vidrio-borde);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .estampa-cabecera {
+    background-color: var(--th-vidrio-fondo);
+    -webkit-backdrop-filter: var(--th-vidrio-desenfoque);
+    backdrop-filter: var(--th-vidrio-desenfoque);
+  }
+}
+/* Texto grande: las cifras de la cabecera bajan de línea en vez de salirse de la pantalla */
+.estampa-cabecera dl {
+  flex-wrap: wrap;
+  row-gap: 0.125rem;
+}
+/* Celular angosto (≤ 400 px): la cabecera ocupaba ~20 % de la pantalla. Menos aire, mismas cifras y
+   los botones Sencillo/Pro siguen de 44 px para el dedo. */
+@media (max-width: 25em) {
+  .estampa-cabecera {
+    padding-block: 0.25rem;
+  }
+  .estampa-cabecera .th-papel {
+    padding-block: 0.25rem;
+    row-gap: 0.25rem;
+  }
+  .estampa-cabecera .th-papel {
+    column-gap: 0.5rem;
+  }
+  .estampa-cabecera .th-nombre {
+    font-size: 0.9375rem;
+  }
+  /* Nombre y Sencillo/Pro en una sola línea: botones con menos relleno, igual de altos */
+  .estampa-cabecera .th-segmento button {
+    padding: 0 0.55rem;
+    font-size: 0.8125rem;
+  }
+  .estampa-cabecera dd {
+    font-size: 0.875rem;
+  }
+}
+/* Ventana baja (zoom, teléfono acostado o texto grande): la cabecera no se queda fija tapando media pantalla */
+@media (max-height: 32em) {
+  .estampa-cabecera {
+    position: static;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .estampa-cabecera {
+    background-color: var(--th-velo);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.estampa-sitio {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 100dvh;
+}
+.estampa-contenedor {
+  width: min(100% - 1.5rem, 80rem);
+  margin-inline: auto;
+}
+@media (min-width: 768px) {
+  .estampa-contenedor {
+    width: min(100% - 2.5rem, 80rem);
+  }
+}
+
+/* Sello tipográfico */
+.estampa-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  font-size: var(--th-texto-12);
+  font-weight: 700;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.estampa-sello-verde {
+  color: var(--th-tinta-verde);
+  background-color: color-mix(in oklch, var(--th-tinta-marca-verde) 12%, var(--th-papel));
+}
+.estampa-sello-rojo {
+  color: var(--th-acento-papel);
+  background-color: color-mix(in oklch, var(--th-acento-papel) 10%, var(--th-papel));
+}
+.estampa-sello-ocre {
+  color: var(--th-tinta-marca-ocre);
+  background-color: color-mix(in oklch, var(--th-tinta-marca-ocre) 12%, var(--th-papel));
+}
+
+/* Botones táctiles de planta (>= 48 px de alto, acción primaria en rojo de sello) */
+.th-btn-primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--th-radio-control);
+  background-color: var(--th-acento-papel);
+  color: var(--th-papel);
+  font-weight: 700;
+  font-size: var(--th-texto-14);
+  border: 1.5px solid var(--th-acento-papel);
+  box-shadow: 0 2px 0 color-mix(in oklch, var(--th-acento-papel) 65%, var(--th-tinta-negra));
+  cursor: pointer;
+  transition: transform 180ms var(--th-salida), opacity 180ms ease-out;
+}
+.th-btn-primario:hover {
+  background-color: color-mix(in oklch, var(--th-acento-papel) 88%, var(--th-tinta-negra));
+}
+.th-btn-primario:active {
+  transform: translateY(1px);
+}
+
+.th-btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.625rem 1rem;
+  border-radius: var(--th-radio-control);
+  background-color: var(--th-papel);
+  color: var(--th-texto-papel);
+  font-weight: 600;
+  font-size: var(--th-texto-14);
+  border: 1.5px solid color-mix(in oklch, var(--th-texto-papel) 28%, transparent);
+  box-shadow: 0 2px 0 var(--th-relieve-carton);
+  cursor: pointer;
+  transition: transform 180ms var(--th-salida), opacity 180ms ease-out;
+}
+.th-btn-secundario:hover {
+  background-color: var(--th-papel-hundido);
+  border-color: var(--th-texto-papel);
+}
+.th-btn-secundario:active {
+  transform: translateY(1px);
+}
+.th-btn-secundario[aria-pressed="true"],
+.th-btn-secundario[data-activo="true"] {
+  background-color: var(--th-texto-papel);
+  color: var(--th-papel);
+  border-color: var(--th-texto-papel);
+}
+
+/* Controles de formulario en planta (>= 48 px de alto) */
+.th-input {
+  min-height: 48px;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--th-radio-control);
+  background-color: var(--th-papel);
+  color: var(--th-texto-papel);
+  /* Borde a >= 3:1 contra el papel: se ve dónde se escribe aun al sol */
+  border: 1.5px solid color-mix(in oklch, var(--th-texto-papel) 60%, transparent);
+  font-size: var(--th-texto-16);
+  font-variant-numeric: tabular-nums;
+}
+.th-input:focus {
+  border-color: var(--th-acento-papel);
+  outline: 2px solid var(--th-acento-papel);
+  outline-offset: 1px;
+}
+
+.th-select {
+  min-height: 48px;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--th-radio-control);
+  background-color: var(--th-papel);
+  color: var(--th-texto-papel);
+  border: 1.5px solid color-mix(in oklch, var(--th-texto-papel) 60%, transparent);
+  font-size: var(--th-texto-14);
+  font-weight: 600;
+  cursor: pointer;
+  /* Flecha propia: el control nativo se ve oscuro e ilegible en WebKit/Android con tema oscuro */
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: light;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232b2622' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 0.75rem;
+}
+.th-select:focus {
+  border-color: var(--th-acento-papel);
+  outline: 2px solid var(--th-acento-papel);
+  outline-offset: 1px;
+}
+
+/* Botón paso rápido (+ / - para una sola mano en planta) */
+.th-btn-paso {
+  display: inline-grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding-inline: 0.5rem;
+  border-radius: var(--th-radio-control);
+  background-color: var(--th-papel);
+  color: var(--th-texto-papel);
+  border: 1.5px solid color-mix(in oklch, var(--th-texto-papel) 25%, transparent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 150ms var(--th-salida);
+}
+.th-btn-paso:hover {
+  background-color: var(--th-papel-hundido);
+  border-color: var(--th-texto-papel);
+}
+.th-btn-paso:active {
+  transform: scale(0.97);
+}
+
+/* Filete doble estilo almanaque */
+.th-filete-doble {
+  border-top: 3px double color-mix(in oklch, var(--th-texto-papel) 28%, transparent);
+}
+
+/* Vitrina del vaso en vivo */
+.th-vitrina-mosto {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--th-radio-control);
+  color: var(--th-texto);
+  background:
+    radial-gradient(ellipse 68% 95% at 50% -10%, color-mix(in oklch, var(--th-papel) 18%, transparent), transparent 72%),
+    linear-gradient(to bottom, color-mix(in oklch, var(--th-tinta-marca) 36%, var(--th-fondo)), var(--th-fondo) 84%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--th-tinta-marca) 70%, var(--th-fondo)),
+    inset 0 -18px 28px -18px var(--th-sombra);
+}
+
+/* Animación de entrada de panel */
+.th-panel-entrar {
+  animation: th-entrar 220ms var(--th-salida);
+}
+@keyframes th-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th-btn-primario,
+  .th-btn-secundario,
+  .th-btn-paso,
+  .th-panel-entrar {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}
+
+/* ───────── Controles compactos de trabajo (modo Sencillo / Pro) ───────── */
+.th-campo {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.th-input-con-unidad {
+  padding-right: 2.25rem;
+}
+.th-unidad {
+  position: absolute;
+  right: 0.625rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--th-texto-12);
+  font-weight: 700;
+  color: var(--th-texto-tenue-papel);
+  pointer-events: none;
+}
+.th-etiqueta {
+  font-size: var(--th-texto-14);
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+.th-ayuda {
+  font-size: var(--th-texto-14);
+  color: var(--th-texto-tenue-papel);
+  margin-top: 0.25rem;
+}
+.th-btn-paso:disabled,
+.th-btn-secundario:disabled,
+.th-btn-primario:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.th-btn-paso {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+/* Conmutador Sencillo / Pro */
+.th-segmento {
+  display: inline-flex;
+  border: 1.5px solid var(--th-texto-papel);
+  border-radius: var(--th-radio-control);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+/* Con texto grande los segmentos bajan de línea en vez de salirse de la pantalla */
+.th-segmento {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.th-segmento button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  font-size: var(--th-texto-14);
+  font-weight: 700;
+  background-color: var(--th-papel);
+  color: var(--th-texto-papel);
+  cursor: pointer;
+}
+.th-segmento button[aria-pressed="true"] {
+  background-color: var(--th-texto-papel);
+  color: var(--th-papel);
+}
+
+/* Dato de resultado: etiqueta pequeña, número grande */
+.th-dato {
+  background-color: var(--th-papel-hundido);
+  border-radius: var(--th-radio-control);
+  padding: 0.625rem 0.75rem;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-tinta-verde) 14%, transparent);
+  min-width: 0;
+}
+.th-dato-etiqueta {
+  font-size: var(--th-texto-14);
+  font-weight: 600;
+  color: var(--th-texto-tenue-papel);
+}
+.th-dato-valor {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.th-dato-nota {
+  font-size: var(--th-texto-14);
+  color: var(--th-texto-tenue-papel);
+  font-variant-numeric: tabular-nums;
+}
+.th-dato[data-estado="fuera"] {
+  box-shadow: inset 0 0 0 2px var(--th-tinta-marca-ocre);
+}
+.th-dato[data-estado="alerta"] {
+  box-shadow: inset 0 0 0 2px var(--th-acento-papel);
+}
+
+/* Grupos de atajos (65 °C / 68 °C…): bajan de línea con texto grande. Las pestañas Pro (nav) se desplazan */
+div.flex:has(> button.th-btn-secundario[aria-pressed]) {
+  flex-wrap: wrap;
+}
+
+/* Fila compacta de insumo */
+.th-fila {
+  background-color: var(--th-papel-hundido);
+  border-radius: var(--th-radio-control);
+  padding: 0.5rem 0.625rem;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-tinta-verde) 14%, transparent);
+}
+.th-fila .th-input,
+.th-fila .th-select {
+  min-height: 44px;
+  padding-block: 0.25rem;
+}
+.th-fila .th-input {
+  padding-left: 0.25rem;
+}
+.th-fila .th-input:not(.th-input-con-unidad) {
+  padding-right: 0.25rem;
+}
+.th-fila .th-select {
+  padding-left: 0.5rem;
+  /* Deja sitio a la flecha: con texto grande no pisa la palabra */
+  padding-right: 1.75rem;
+  background-position: right 0.5rem center;
+}
+/* Gramos · % alfa · uso · minutos: el selector de uso necesita más ancho en móvil */
+.th-rejilla-lupulo {
+  display: grid;
+  grid-template-columns: 0.9fr 0.9fr 1.7fr 0.8fr;
+  gap: 0.375rem;
+}
+/* En em: con la fuente del sistema más grande, el corte llega antes (texto al 200 % en 390 px) */
+@media (min-width: 40em) {
+  .th-rejilla-lupulo {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+/* Pantalla angosta para el tamaño de letra (320 px, o texto grande): gramos y alfa arriba, uso a lo ancho */
+@media (max-width: 21em) {
+  .th-rejilla-lupulo {
+    grid-template-columns: 1fr 1fr;
+  }
+  .th-rejilla-lupulo > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+.th-btn-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--th-radio-control);
+  color: var(--th-texto-papel);
+  cursor: pointer;
+}
+.th-btn-icono:hover {
+  background-color: var(--th-papel);
+}
+.th-btn-icono:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Tabla de balance */
+.th-tabla {
+  width: 100%;
+  font-size: var(--th-texto-14);
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+.th-tabla td {
+  padding: 0.375rem 0.25rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--th-texto-papel) 12%, transparent);
+}
+.th-tabla td:last-child {
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.th-tabla tr[data-total] td {
+  font-weight: 800;
+  border-bottom: 2px solid color-mix(in oklch, var(--th-texto-papel) 40%, transparent);
+}
+
+/* Agua objetivo: tu agua | objetivo | diferencia | queda (cabe en 360 px) */
+.th-tabla-agua th,
+.th-tabla-agua td {
+  padding: 0.3rem 0.25rem;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid color-mix(in oklch, var(--th-texto-papel) 12%, transparent);
+}
+.th-tabla-agua thead th {
+  font-size: var(--th-texto-12);
+  font-weight: 700;
+  color: var(--th-texto-tenue-papel);
+}
+.th-tabla-agua th[scope="row"],
+.th-tabla-agua thead th:first-child {
+  text-align: left;
+  font-weight: 700;
+}
+.th-tabla-agua td:last-child {
+  font-weight: 800;
+}
+.th-tabla-agua abbr {
+  text-decoration: none;
+}
+.th-tabla-agua td[data-bajar] {
+  font-weight: 800;
+  color: var(--th-acento-papel);
+}
+
+.th-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--th-radio-control);
+  border: 2px solid var(--th-acento-papel);
+  font-size: var(--th-texto-14);
+}
+.th-aviso[data-tono="ok"] {
+  border-color: var(--th-tinta-verde);
+}
+
+.th-titulo-seccion {
+  font-family: var(--th-fuente-display), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+details.th-plegable > summary {
+  cursor: pointer;
+  font-size: var(--th-texto-14);
+  font-weight: 700;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* Cronómetro: pasos ya confirmados (atenuados, pero con texto a >= 4.5:1) */
+.th-fila[data-hecho] {
+  opacity: 0.8;
+}
+
+/* Alarma del hervor: borde real (no sombra) para que se vea también en alto contraste */
+.th-alarma-borde {
+  border: 3px solid var(--th-acento-papel);
+}
+
+/* Anillo de foco claro sobre las fajas oscuras (el rojo daba 2.15:1) */
+.th-faja :focus-visible {
+  outline-color: var(--th-papel);
+}
+
+/* «¿Qué es…?» de una línea para la jerga */
+details.th-que-es {
+  margin-top: 0.25rem;
+  font-size: var(--th-texto-14);
+}
+details.th-que-es > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--th-texto-papel);
+}
+details.th-que-es > p {
+  color: var(--th-texto-tenue-papel);
+  max-width: 60ch;
+}
+
+/* Solo en papel */
+.th-solo-impresion,
+.th-casilla-impresa {
+  display: none !important;
+}
+
+/* Alto contraste (Windows): el estado elegido no puede depender del color de fondo */
+@media (forced-colors: active) {
+  .th-btn-secundario[aria-pressed="true"],
+  .th-btn-secundario[data-activo="true"],
+  .th-segmento button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+    border: 3px solid CanvasText;
+  }
+  .th-btn-secundario[aria-pressed="true"]::before,
+  .th-btn-secundario[data-activo="true"]::before,
+  .th-segmento button[aria-pressed="true"]::before {
+    content: "✓ ";
+  }
+  .th-alarma-borde {
+    border: 3px solid CanvasText;
+  }
+  .th-faja,
+  .th-dato[data-estado="alerta"],
+  .th-dato[data-estado="fuera"] {
+    border: 2px solid CanvasText;
+  }
+}
+
+/* Hoja impresa para el día de olla: compacta, en negro, sin formularios ni botones */
+@media print {
+  @page {
+    size: letter;
+    margin: 11mm;
+  }
+  html {
+    font-size: 10px;
+    scroll-padding: 0;
+  }
+  .estampa-fondo,
+  nav,
+  button,
+  footer,
+  svg,
+  .th-segmento,
+  .th-solo-pantalla,
+  .th-que-es,
+  .th-ayuda:not(.th-imprimir),
+  details.th-plegable > summary,
+  label:has(> input[type="checkbox"]),
+  input[type="checkbox"],
+  input[type="file"],
+  div:has(> #select-receta-activa),
+  section[aria-labelledby="titulo-calculos-planta"] {
+    display: none !important;
+  }
+  .th-solo-impresion {
+    display: block !important;
+  }
+  span.th-solo-impresion {
+    display: inline !important;
+  }
+  /* El balance de agua plegado también sale en papel */
+  details.th-plegable::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+  .estampa-sitio,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+  .estampa-contenedor {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  .estampa-cabecera {
+    position: static !important;
+    padding: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  main {
+    margin-top: 0.4rem !important;
+  }
+  main > *,
+  main > div > * {
+    margin-block: 0 0.6rem !important;
+  }
+  /* Sin fondos: papel blanco, cifras en negro. La sección puede partirse; sus filas no */
+  .th-papel {
+    background: none !important;
+    box-shadow: none !important;
+    padding: 0.4rem 0 0 !important;
+    border-radius: 0 !important;
+    break-inside: auto;
+  }
+  main section.th-papel {
+    border-top: 2px solid #000;
+  }
+  .estampa-cabecera .th-papel {
+    border: 2px solid #000;
+    padding: 0.3rem 0.6rem !important;
+  }
+  .th-papel,
+  .th-papel *,
+  .th-faja,
+  .th-faja * {
+    color: #000 !important;
+    opacity: 1 !important;
+  }
+  .th-faja {
+    background: none !important;
+    border: 2px solid #000;
+    padding: 0.3rem 0.6rem;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .th-faja::before {
+    display: none;
+  }
+  .th-dato,
+  .th-pozo-papel {
+    background: none !important;
+    box-shadow: none !important;
+    border: 1px solid #000;
+    padding: 0.25rem 0.4rem;
+    break-inside: avoid;
+  }
+  .th-fila {
+    background: none !important;
+    box-shadow: none !important;
+    border-radius: 0;
+    border-bottom: 1px solid #888;
+    padding: 0.15rem 0;
+    break-inside: avoid;
+  }
+  .th-input,
+  .th-select {
+    min-height: 0 !important;
+    padding: 0 0.15rem !important;
+    border: none !important;
+    background: none !important;
+    appearance: none;
+    font-weight: 700;
+  }
+  /* Número y unidad juntos, alineados a la izquierda bajo su etiqueta */
+  .th-campo .th-input {
+    width: 6.5ch !important;
+    text-align: left !important;
+  }
+  .th-campo > .relative {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+  }
+  .th-unidad {
+    position: static;
+    transform: none;
+    margin-left: 0.1rem;
+  }
+  .th-campo {
+    gap: 0;
+  }
+  /* La opción elegida de cada grupo sí se imprime, como texto */
+  main .th-btn-secundario[aria-pressed="true"] {
+    display: inline-flex !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: none !important;
+    box-shadow: none !important;
+    align-items: flex-start;
+    text-align: left;
+  }
+  main .th-btn-secundario[aria-pressed="true"] ~ .th-btn-secundario[aria-pressed="false"] {
+    display: none !important;
+  }
+  #cronometro-hervor .th-btn-secundario[aria-pressed="true"] {
+    display: none !important;
+  }
+  .th-titulo-seccion {
+    font-size: 1.3rem;
+    break-after: avoid;
+  }
+  h3 {
+    break-after: avoid;
+  }
+  .text-4xl,
+  .text-5xl {
+    font-size: 1.8rem !important;
+    line-height: 1.15 !important;
+  }
+  .th-dato-valor {
+    font-size: 1.3rem;
+  }
+  .th-tabla td {
+    padding: 0.1rem 0.2rem;
+    border-color: #888;
+  }
+  tr,
+  li {
+    break-inside: avoid;
+  }
+  .th-aviso {
+    border: 1.5px solid #000;
+    padding: 0.25rem 0.4rem;
+  }
+  .th-casilla-impresa {
+    display: inline-block !important;
+    width: 0.9rem;
+    height: 0.9rem;
+    flex-shrink: 0;
+    border: 1.5px solid #000;
+  }
+  .th-linea-anotar span {
+    display: inline-block;
+    width: 7em;
+    border-bottom: 1px solid #000;
+  }
+  .th-anotaciones {
+    margin-top: 0.6rem;
+    break-inside: avoid;
+  }
+  .th-anotaciones h3 {
+    font-weight: 800;
+    font-size: 1.1rem;
+  }
+  .th-anotaciones table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .th-anotaciones td {
+    padding: 0.55rem 0.3rem 0.1rem;
+    border-bottom: 1px solid #000;
+    white-space: nowrap;
+  }
+  .th-anotaciones td:nth-child(even) {
+    width: 22%;
+  }
+  .th-anotaciones-notas {
+    height: 3.2rem;
+    padding-top: 0.3rem;
+    border-bottom: 1px solid #000;
+  }
+}
+
+/* Casillas sobre papel: el documento usa color-scheme oscuro y la casilla vacía se veía gris
+   oscura en escritorio, como si estuviera marcada (QA 27). Sobre papel van con el esquema claro. */
+.th-papel input[type="checkbox"],
+.th-papel input[type="radio"] {
+  color-scheme: light;
+}

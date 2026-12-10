@@ -1,0 +1,68 @@
+[
+ {
+  "id": "us-05",
+  "nombre": "SafAle US-05 · American Ale",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 81,
+  "tempMinC": 18,
+  "tempMaxC": 23,
+  "floculacion": "Media",
+  "perfil": "Perfil neutro y limpio que resalta el lúpulo y el carácter del grano.",
+  "costoSobreCop": 19500
+ },
+ {
+  "id": "s-04",
+  "nombre": "SafAle S-04 · English Ale",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 75,
+  "tempMinC": 17,
+  "tempMaxC": 22,
+  "floculacion": "Alta",
+  "perfil": "Fermentación rápida, sedimentación compacta y ésteres frutales ingleses.",
+  "costoSobreCop": 18900
+ },
+ {
+  "id": "verdant-ipa",
+  "nombre": "LalBrew Verdant IPA",
+  "laboratorio": "Lallemand",
+  "atenuacionPct": 78,
+  "tempMinC": 18,
+  "tempMaxC": 23,
+  "floculacion": "Media",
+  "perfil": "Biotransformación alta con notas de albaricoque y cuerpo sedoso (NEIPA / Pale).",
+  "costoSobreCop": 23500
+ },
+ {
+  "id": "w-34-70",
+  "nombre": "SafLager W-34/70 · Weihenstephan",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 82,
+  "tempMinC": 11,
+  "tempMaxC": 16,
+  "floculacion": "Alta",
+  "perfil": "Crispness clásico alemán; tolera fermentación presurizada hasta 18 °C.",
+  "costoSobreCop": 25500
+ },
+ {
+  "id": "voss-kveik",
+  "nombre": "LalBrew Voss Kveik",
+  "laboratorio": "Lallemand",
+  "atenuacionPct": 79,
+  "tempMinC": 25,
+  "tempMaxC": 39,
+  "floculacion": "Muy alta",
+  "perfil": "Ideal sin frío controlado en clima cálido; notas de cáscara de naranja.",
+  "costoSobreCop": 24800
+ },
+ {
+  "id": "be-256",
+  "nombre": "SafAle BE-256 · Abbey",
+  "laboratorio": "Fermentis",
+  "atenuacionPct": 83,
+  "tempMinC": 18,
+  "tempMaxC": 24,
+  "floculacion": "Alta",
+  "perfil": "Ésteres complejos de ciruela, banano maduro y tolerancia alcohólica.",
+  "costoSobreCop": 21500
+ }
+]

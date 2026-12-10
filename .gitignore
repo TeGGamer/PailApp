@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.env*
+respaldo-*
+motor/target
+src-tauri/target
+src-tauri/gen/schemas
+
+# Generados o copias viejas
+direccion-celular.txt
+Claude outputs/
+Boveda TapHaus/.obsidian/workspace*.json

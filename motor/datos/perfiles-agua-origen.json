@@ -1,0 +1,74 @@
+[
+ {
+  "id": "epm-medellin",
+  "nombre": "EPM Medellín (Valle de Aburrá)",
+  "descripcion": "Agua andina muy blanda y noble; lienzo casi en blanco para cualquier estilo.",
+  "ca": 14,
+  "mg": 3,
+  "na": 6,
+  "so4": 12,
+  "cl": 10,
+  "hco3": 42,
+  "phBase": 7.2
+ },
+ {
+  "id": "oriente-antioqueno",
+  "nombre": "Oriente Antioqueño (Rionegro / La Ceja)",
+  "descripcion": "Baja mineralización con alcalinidad suave; excelente para Lagers y Pale Ales.",
+  "ca": 10,
+  "mg": 2,
+  "na": 5,
+  "so4": 8,
+  "cl": 8,
+  "hco3": 35,
+  "phBase": 7
+ },
+ {
+  "id": "santa-elena-manantial",
+  "nombre": "Manantial Alta Montaña (Santa Elena)",
+  "descripcion": "Agua cristalina de páramo y bosque de niebla, bajísima en sodio y sulfatos.",
+  "ca": 8,
+  "mg": 2,
+  "na": 3,
+  "so4": 6,
+  "cl": 5,
+  "hco3": 28,
+  "phBase": 6.9
+ },
+ {
+  "id": "eaab-bogota",
+  "nombre": "EAAB Bogotá (Sistema Chingaza)",
+  "descripcion": "Agua extremadamente blanda; exige calcio suplementario para buena floculación.",
+  "ca": 9,
+  "mg": 2,
+  "na": 3,
+  "so4": 7,
+  "cl": 6,
+  "hco3": 25,
+  "phBase": 6.9
+ },
+ {
+  "id": "osmosis-inversa",
+  "nombre": "Ósmosis Inversa (RO) / Agua Cero",
+  "descripcion": "Agua desmineralizada al 100 % para construir el perfil desde cero.",
+  "ca": 1,
+  "mg": 0,
+  "na": 1,
+  "so4": 1,
+  "cl": 1,
+  "hco3": 4,
+  "phBase": 7
+ },
+ {
+  "id": "no-se",
+  "nombre": "No sé (agua de llave moderada)",
+  "descripcion": "Agua típica, ni blanda ni dura. El pH del macerado sale aproximado: con el reporte de tu acueducto es exacto.",
+  "ca": 50,
+  "mg": 10,
+  "na": 15,
+  "so4": 40,
+  "cl": 30,
+  "hco3": 140,
+  "phBase": 7.5
+ }
+]

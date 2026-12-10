@@ -1,0 +1,261 @@
+[
+ {
+  "id": "maris-otter",
+  "nombreBuscado": "Maris Otter (Crisp / Simpsons UK)",
+  "aliases": [
+   "maris",
+   "otter",
+   "pale inglesa",
+   "marris",
+   "uk pale"
+  ],
+  "origenOriginal": "Reino Unido · Norfolk",
+  "ppgOriginal": 37.8,
+  "lovibondOriginal": 3.2,
+  "perfilOriginal": "Corteza de pan rica, nuez tostada sutil y bizcocho inglés.",
+  "recomendada": "ensamble",
+  "reemplazoDirecto": {
+   "insumoCatalogoId": "pale-ale-2row",
+   "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+   "fidelidadPct": 84,
+   "nota": "Igual poder diastásico, pero menos profundidad a nuez y corteza."
+  },
+  "ensamblePrecision": {
+   "fidelidadPct": 97,
+   "explicacionAlquimista": "88 % de Pale Ale 2-Row con 12 % de Munich I suma el fondo de galleta y nuez que le falta a la Pale sola. Queda algo más oscura (3.7 °L frente a ~3.2 °L).",
+   "componentes": [
+    {
+     "insumoCatalogoId": "pale-ale-2row",
+     "nombreColombia": "Pale Ale (2-Row) · Bestmalz",
+     "porcentaje": 88,
+     "ppg": 37.5,
+     "lovibond": 3,
+     "costoKgCop": 9800
+    },
+    {
+     "insumoCatalogoId": "munich-i",
+     "nombreColombia": "Munich I (Light) · Bestmalz",
+     "porcentaje": 12,
+     "ppg": 36,
+     "lovibond": 8.5,
+     "costoKgCop": 11500
+    }
+   ]
+  }
+ },
+ {
+  "id": "golden-promise",
+  "nombreBuscado": "Golden Promise (Simpsons Escocia)",
+  "aliases": [
+   "golden promise",
+   "escocesa",
+   "neipa base",
+   "simpsons"
+  ],
+  "origenOriginal": "Escocia · Reino Unido",
+  "ppgOriginal": 37.5,
+  "lovibondOriginal": 2.6,
+  "perfilOriginal": "Dulzor limpio de grano maduro, boca sedosa ideal para NEIPA y Scottish Ale.",
+  "recomendada": "ensamble",
+  "reemplazoDirecto": {
+   "insumoCatalogoId": "pilsner-alemana",
+   "nombre": "Pilsner Alemana · Weyermann",
+   "fidelidadPct": 83,
+   "nota": "Color similar pero perfil más seco y herbáceo."
+  },
+  "ensamblePrecision": {
+   "fidelidadPct": 96,
+   "explicacionAlquimista": "78 % Pilsner Alemana + 22 % Vienna Malt aportan el dulzor limpio y la redondez en boca para Hazy IPAs. Queda en 2.2 °L (original ~2.6 °L).",
+   "componentes": [
+    {
+     "insumoCatalogoId": "pilsner-alemana",
+     "nombreColombia": "Pilsner Alemana · Weyermann",
+     "porcentaje": 78,
+     "ppg": 37.8,
+     "lovibond": 1.8,
+     "costoKgCop": 10200
+    },
+    {
+     "insumoCatalogoId": "vienna",
+     "nombreColombia": "Vienna Malt · Weyermann",
+     "porcentaje": 22,
+     "ppg": 36.5,
+     "lovibond": 3.8,
+     "costoKgCop": 11200
+    }
+   ]
+  }
+ },
+ {
+  "id": "victory-biscuit",
+  "nombreBuscado": "Victory Malt (Briess) / Biscuit (Dingemans)",
+  "aliases": [
+   "victory",
+   "biscuit",
+   "amber malt",
+   "galleta"
+  ],
+  "origenOriginal": "EE. UU. / Bélgica",
+  "ppgOriginal": 34.5,
+  "lovibondOriginal": 25,
+  "perfilOriginal": "Galleta recién horneada, corteza tostada seca sin dulzor acaramelado.",
+  "recomendada": "directa",
+  "reemplazoDirecto": {
+   "insumoCatalogoId": "biscuit",
+   "nombre": "Biscuit / Amber (Tostada seca)",
+   "fidelidadPct": 95,
+   "nota": "Es el mismo tipo de malta: tostado seco de galleta. Mismo peso. No uses Melanoidin sola: es dulce, no tostada."
+  },
+  "ensamblePrecision": {
+   "fidelidadPct": 85,
+   "explicacionAlquimista": "80 % Biscuit + 20 % Melanoidin solo si buscas un fondo más maltoso que el original. La opción directa ya es equivalente.",
+   "componentes": [
+    {
+     "insumoCatalogoId": "biscuit",
+     "nombreColombia": "Biscuit / Amber (Tostada seca)",
+     "porcentaje": 80,
+     "ppg": 35,
+     "lovibond": 23,
+     "costoKgCop": 13600
+    },
+    {
+     "insumoCatalogoId": "melanoidin",
+     "nombreColombia": "Melanoidin (Melanoidina)",
+     "porcentaje": 20,
+     "ppg": 35,
+     "lovibond": 27,
+     "costoKgCop": 13600
+    }
+   ]
+  }
+ },
+ {
+  "id": "special-b",
+  "nombreBuscado": "Special B (Dingemans / Castle Bélgica)",
+  "aliases": [
+   "special b",
+   "special-b",
+   "dubbel",
+   "ciruela",
+   "pasas"
+  ],
+  "origenOriginal": "Bélgica",
+  "ppgOriginal": 31,
+  "lovibondOriginal": 145,
+  "perfilOriginal": "Ciruela pasa intensa, uvas pasas, azúcar candi oscuro y pan negro.",
+  "recomendada": "directa",
+  "reemplazoDirecto": {
+   "insumoCatalogoId": "caraaroma-c120",
+   "nombre": "Caraaroma / Crystal 120L",
+   "fidelidadPct": 92,
+   "nota": "Es el sustituto más cercano: frutos secos oscuros y rubí profundo, sin tostado. Mismo peso."
+  },
+  "ensamblePrecision": {
+   "fidelidadPct": 80,
+   "explicacionAlquimista": "92 % Caraaroma + 8 % Chocolate igualan el color (147 °L), pero el Chocolate añade un tostado que Special B no tiene. Úsalo solo en Porters o Stouts.",
+   "componentes": [
+    {
+     "insumoCatalogoId": "caraaroma-c120",
+     "nombreColombia": "Caraaroma / Crystal 120L",
+     "porcentaje": 92,
+     "ppg": 33,
+     "lovibond": 130,
+     "costoKgCop": 13800
+    },
+    {
+     "insumoCatalogoId": "chocolate-malt",
+     "nombreColombia": "Chocolate Malt (900 EBC)",
+     "porcentaje": 8,
+     "ppg": 29,
+     "lovibond": 350,
+     "costoKgCop": 14500
+    }
+   ]
+  }
+ },
+ {
+  "id": "honey-malt",
+  "nombreBuscado": "Honey Malt (Gambrinus Canadá) / Brumalt",
+  "aliases": [
+   "honey malt",
+   "brumalt",
+   "miel"
+  ],
+  "origenOriginal": "Canadá",
+  "ppgOriginal": 36,
+  "lovibondOriginal": 22.5,
+  "perfilOriginal": "Miel floral intensa y dulzor maltoso concentrado.",
+  "recomendada": "ensamble",
+  "reemplazoDirecto": {
+   "insumoCatalogoId": "melanoidin",
+   "nombre": "Melanoidin (Melanoidina)",
+   "fidelidadPct": 86,
+   "nota": "Aporta las melanoidinas intensas, aunque con nota más panificada."
+  },
+  "ensamblePrecision": {
+   "fidelidadPct": 95,
+   "explicacionAlquimista": "55 % Melanoidin + 45 % Carahell (15 °L) combinan el dulzor de miel fresca con el fondo cálido de malta. Queda en 21.6 °L (original ~22.5 °L).",
+   "componentes": [
+    {
+     "insumoCatalogoId": "melanoidin",
+     "nombreColombia": "Melanoidin (Melanoidina)",
+     "porcentaje": 55,
+     "ppg": 35,
+     "lovibond": 27,
+     "costoKgCop": 13600
+    },
+    {
+     "insumoCatalogoId": "carahell-c15",
+     "nombreColombia": "Carahell / Crystal 15L",
+     "porcentaje": 45,
+     "ppg": 34,
+     "lovibond": 15,
+     "costoKgCop": 12900
+    }
+   ]
+  }
+ },
+ {
+  "id": "pale-chocolate",
+  "nombreBuscado": "Pale Chocolate Malt (Crisp / Fawcett 600 EBC)",
+  "aliases": [
+   "pale chocolate",
+   "chocolate clara",
+   "600 ebc"
+  ],
+  "origenOriginal": "Reino Unido",
+  "ppgOriginal": 31,
+  "lovibondOriginal": 220,
+  "perfilOriginal": "Chocolate con leche, avellana tostada y café suave.",
+  "recomendada": "directa",
+  "reemplazoDirecto": {
+   "insumoCatalogoId": "chocolate-malt",
+   "nombre": "Chocolate Malt (usar 70 % del peso)",
+   "fidelidadPct": 88,
+   "nota": "La Chocolate estándar es más oscura (350 °L vs 220 °L): con 70 % del peso igualas el tostado sin añadir dulzor.",
+   "factorPeso": 0.7
+  },
+  "ensamblePrecision": {
+   "fidelidadPct": 75,
+   "explicacionAlquimista": "50 % Chocolate + 50 % Caraaroma se acercan en color (240 °L), pero el caramelo añade dulzor y fruta oscura que la Pale Chocolate no tiene.",
+   "componentes": [
+    {
+     "insumoCatalogoId": "chocolate-malt",
+     "nombreColombia": "Chocolate Malt (900 EBC)",
+     "porcentaje": 50,
+     "ppg": 29,
+     "lovibond": 350,
+     "costoKgCop": 14500
+    },
+    {
+     "insumoCatalogoId": "caraaroma-c120",
+     "nombreColombia": "Caraaroma / Crystal 120L",
+     "porcentaje": 50,
+     "ppg": 33,
+     "lovibond": 130,
+     "costoKgCop": 13800
+    }
+   ]
+  }
+ }
+]

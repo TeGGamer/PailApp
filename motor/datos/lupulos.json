@@ -1,0 +1,74 @@
+[
+ {
+  "id": "citra",
+  "nombre": "Citra (Pellets T-90)",
+  "alfaAcidos": 12.8,
+  "origen": "EE. UU. · Yakima",
+  "perfil": "Maracuyá, mango maduro, lima y toronja intensa.",
+  "costoKgCop": 245000,
+  "rol": "aroma"
+ },
+ {
+  "id": "mosaic",
+  "nombre": "Mosaic (Pellets T-90)",
+  "alfaAcidos": 11.8,
+  "origen": "EE. UU. · Yakima",
+  "perfil": "Arándano, mandarina, pino resinoso y fruta tropical.",
+  "costoKgCop": 240000,
+  "rol": "doble"
+ },
+ {
+  "id": "cascade",
+  "nombre": "Cascade (Pellets T-90)",
+  "alfaAcidos": 6.2,
+  "origen": "EE. UU. / Patagonia",
+  "perfil": "Toronja rosada clásica, floral y especiado cítrico.",
+  "costoKgCop": 185000,
+  "rol": "aroma"
+ },
+ {
+  "id": "centennial",
+  "nombre": "Centennial (Pellets T-90)",
+  "alfaAcidos": 10,
+  "origen": "EE. UU.",
+  "perfil": "Cítrico limpio, pino noble y amargor redondo («Super Cascade»).",
+  "costoKgCop": 195000,
+  "rol": "doble"
+ },
+ {
+  "id": "el-dorado",
+  "nombre": "El Dorado (Pellets T-90)",
+  "alfaAcidos": 14.5,
+  "origen": "EE. UU.",
+  "perfil": "Piña dulce, durazno, sandía y caramelo frutal.",
+  "costoKgCop": 230000,
+  "rol": "aroma"
+ },
+ {
+  "id": "magnum",
+  "nombre": "Magnum (Pellets T-90)",
+  "alfaAcidos": 13.5,
+  "origen": "Alemania · Hallertau",
+  "perfil": "Amargor neutro, limpio y muy eficiente para base de hervor.",
+  "costoKgCop": 165000,
+  "rol": "amargor"
+ },
+ {
+  "id": "saaz",
+  "nombre": "Saaz (Pellets T-90)",
+  "alfaAcidos": 3.6,
+  "origen": "República Checa",
+  "perfil": "Herbal noble, tierra húmeda, manzanilla y especia fina.",
+  "costoKgCop": 210000,
+  "rol": "aroma"
+ },
+ {
+  "id": "east-kent-goldings",
+  "nombre": "East Kent Goldings (EKG)",
+  "alfaAcidos": 5.2,
+  "origen": "Reino Unido",
+  "perfil": "Miel de brezo, lavanda, té negro y tierra inglesa.",
+  "costoKgCop": 205000,
+  "rol": "aroma"
+ }
+]

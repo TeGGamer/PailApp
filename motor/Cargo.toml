@@ -1,0 +1,26 @@
+[package]
+name = "motor-cervecero"
+version = "0.3.0"
+edition = "2021"
+description = "Motor de cálculo de Bitácora de Olla (TapHaus): receta, altura, agua, pH, envasado y costos"
+license = "UNLICENSED"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+# Expone el motor a JavaScript (web y app Tauri) con wasm-bindgen
+wasm = ["dep:wasm-bindgen"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = { version = "0.2.130", optional = true }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

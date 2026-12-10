@@ -1,0 +1,56 @@
+[
+ {
+  "id": "medellin",
+  "nombre": "Medellín · Valle de Aburrá",
+  "region": "Antioquia (1.495 m s. n. m.)",
+  "altitudMetros": 1495,
+  "tempAmbienteGrados": 22,
+  "perfilAguaId": "epm-medellin",
+  "notaTermica": "El agua hierve a ~95.0 °C. Una carga de amargor de 60 min rinde ~13 % menos que a nivel del mar (pide ~15 % más lúpulo) y el grano en bodega reposa a ~22 °C."
+ },
+ {
+  "id": "oriente",
+  "nombre": "Oriente Antioqueño · Rionegro",
+  "region": "Altiplano Oriental (2.125 m s. n. m.)",
+  "altitudMetros": 2125,
+  "tempAmbienteGrados": 17,
+  "perfilAguaId": "oriente-antioqueno",
+  "notaTermica": "Hervor a ~92.9 °C. El grano más frío (17 °C) exige agua de empaste más caliente, y la carga de amargor rinde ~20 % menos (pide ~25 % más lúpulo)."
+ },
+ {
+  "id": "santa-elena",
+  "nombre": "Santa Elena · Alta Montaña",
+  "region": "Corregimiento de Medellín (2.500 m s. n. m.)",
+  "altitudMetros": 2500,
+  "tempAmbienteGrados": 14,
+  "perfilAguaId": "santa-elena-manantial",
+  "notaTermica": "Ebullición a ~91.7 °C y presión de 10.8 PSI. Cuidado al hacer mash-out: el agua de lavado a 76 °C está a menos de 16 °C de hervir."
+ },
+ {
+  "id": "bogota",
+  "nombre": "Bogotá · Sabana Andina",
+  "region": "Cundinamarca (2.600 m s. n. m.)",
+  "altitudMetros": 2600,
+  "tempAmbienteGrados": 14,
+  "perfilAguaId": "eaab-bogota",
+  "notaTermica": "Ebullición a ~91.4 °C. La carga de amargor rinde ~25 % menos: requiere ~34 % más lúpulo para igualar los IBU de una receta formulada a nivel del mar."
+ },
+ {
+  "id": "nivel-mar",
+  "nombre": "Nivel del mar · Costa Caribe",
+  "region": "Referencia BJCP / Estándar (0 m)",
+  "altitudMetros": 0,
+  "tempAmbienteGrados": 28,
+  "perfilAguaId": "osmosis-inversa",
+  "notaTermica": "Ebullición estándar a 100.0 °C (14.7 PSI abs). Útil para comparar recetas internacionales sin corrección barométrica."
+ },
+ {
+  "id": "manual",
+  "nombre": "Altitud y clima a mano",
+  "region": "Calibración personalizada de planta",
+  "altitudMetros": 1800,
+  "tempAmbienteGrados": 19,
+  "perfilAguaId": "no-se",
+  "notaTermica": "Ingresa la altitud exacta de tu bodega y la temperatura medida con termómetro en el bulto de malta."
+ }
+]

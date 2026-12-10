@@ -1,0 +1,62 @@
+[
+ {
+  "id": "ipa-west-coast",
+  "nombre": "IPA de Montaña / West Coast (Seca & Firme)",
+  "descripcion": "Sulfato alto (SO₄:Cl ≈ 3:1) para corte seco y amargor definido sin astringencia.",
+  "ca": 110,
+  "mg": 14,
+  "na": 12,
+  "so4": 240,
+  "cl": 75,
+  "hco3": 35,
+  "phBase": 5.32
+ },
+ {
+  "id": "neipa-hazy",
+  "nombre": "Hazy IPA / NEIPA (Sedosa & Jugosa)",
+  "descripcion": "Cloruro dominante (SO₄:Cl ≈ 1:2) para cuerpo redondo y sensación aterciopelada.",
+  "ca": 95,
+  "mg": 10,
+  "na": 15,
+  "so4": 85,
+  "cl": 175,
+  "hco3": 40,
+  "phBase": 5.38
+ },
+ {
+  "id": "pale-balanceada",
+  "nombre": "Pale Ale / Amber Equilibrada",
+  "descripcion": "Balance moderado de sulfatos y cloruros que acompaña tanto malta como lúpulo.",
+  "ca": 85,
+  "mg": 10,
+  "na": 10,
+  "so4": 130,
+  "cl": 95,
+  "hco3": 45,
+  "phBase": 5.35
+ },
+ {
+  "id": "stout-oscura",
+  "nombre": "Stout / Porter Cafetera",
+  "descripcion": "Alcalinidad amortiguada y cloruro firme para suavizar la acidez de maltas tostadas.",
+  "ca": 80,
+  "mg": 12,
+  "na": 30,
+  "so4": 75,
+  "cl": 110,
+  "hco3": 115,
+  "phBase": 5.45
+ },
+ {
+  "id": "lager-pils",
+  "nombre": "Pilsner / Hoppy Lager Cristalina",
+  "descripcion": "Mineralización delicada con calcio suficiente para proteger enzimas y levadura.",
+  "ca": 55,
+  "mg": 6,
+  "na": 6,
+  "so4": 65,
+  "cl": 50,
+  "hco3": 25,
+  "phBase": 5.3
+ }
+]
