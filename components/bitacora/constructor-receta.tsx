@@ -7,13 +7,13 @@ import {
   ChevronDown,
   FlaskConical,
   Hop,
-  Plus,
   Trash2,
   Undo2,
   Wheat,
 } from "lucide-react";
 import { Vaso } from "@/components/estampa/vaso";
 import { EditorAdiciones } from "./adiciones-hervor";
+import { BuscadorInsumo } from "./buscador-insumo";
 import { AyudaEficiencia } from "./mediciones-lote";
 import { cambioDeMetodo } from "@/lib/brewing/eficiencia";
 import { colorMuestraMalta, descripcionColorSrm } from "@/lib/carta/color";
@@ -106,8 +106,6 @@ export function ConstructorReceta({
   // Precios en la moneda elegida (el campo se sigue llamando costoKgCop)
   const { region } = useRegion();
   const moneda = monedaDe(region);
-  const [nuevoFermentableId, setNuevoFermentableId] = useState(CATALOGO_FERMENTABLES[0].id);
-  const [nuevoLupuloId, setNuevoLupuloId] = useState(CATALOGO_LUPULOS[0].id);
   const [escalarInsumos, setEscalarInsumos] = useState(true);
   // PP6: ajustar el lote dentro de la misma casa de cocción es lo común; el equipo no cambia
   const [escalarEquipo, setEscalarEquipo] = useState(false);
@@ -229,9 +227,8 @@ export function ConstructorReceta({
       fermentables: receta.fermentables.map((f) => (f.id === id ? { ...f, ...parcial } : f)),
     });
 
-  const agregarFermentable = () => {
-    const insumo =
-      CATALOGO_FERMENTABLES.find((f) => f.id === nuevoFermentableId) ?? CATALOGO_FERMENTABLES[0];
+  const agregarFermentable = (insumoId: string) => {
+    const insumo = CATALOGO_FERMENTABLES.find((f) => f.id === insumoId) ?? CATALOGO_FERMENTABLES[0];
     const escala = receta.volumenFinalLitros / 20;
     const nuevo: ItemFermentableReceta = {
       id: `ferm-${Date.now()}`,
@@ -253,8 +250,8 @@ export function ConstructorReceta({
       ...(parcial.gramos !== undefined ? sinCompensacionDe(id) : {}),
     });
 
-  const agregarLupulo = () => {
-    const insumo = CATALOGO_LUPULOS.find((l) => l.id === nuevoLupuloId) ?? CATALOGO_LUPULOS[0];
+  const agregarLupulo = (insumoId: string) => {
+    const insumo = CATALOGO_LUPULOS.find((l) => l.id === insumoId) ?? CATALOGO_LUPULOS[0];
     const nuevo: ItemLupuloReceta = {
       id: `lup-${Date.now()}`,
       insumoId: insumo.id,
@@ -747,24 +744,7 @@ export function ConstructorReceta({
           })}
         </div>
 
-        <div className="mt-2 flex flex-col sm:flex-row gap-2 th-solo-pantalla">
-          <select
-            aria-label="Malta o fermentable para agregar"
-            value={nuevoFermentableId}
-            onChange={(e) => setNuevoFermentableId(e.target.value)}
-            className="th-select flex-1"
-          >
-            {CATALOGO_FERMENTABLES.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.nombre} ({f.lovibond} °L)
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={agregarFermentable} className="th-btn-primario">
-            <Plus className="w-4 h-4" />
-            Agregar malta
-          </button>
-        </div>
+        <BuscadorInsumo tipo="fermentable" alElegir={agregarFermentable} alNoEncontrar={alIrAlquimista} />
 
         <button
           type="button"
@@ -903,24 +883,7 @@ export function ConstructorReceta({
           })}
         </div>
 
-        <div className="mt-2 flex flex-col sm:flex-row gap-2 th-solo-pantalla">
-          <select
-            aria-label="Lúpulo para agregar"
-            value={nuevoLupuloId}
-            onChange={(e) => setNuevoLupuloId(e.target.value)}
-            className="th-select flex-1"
-          >
-            {CATALOGO_LUPULOS.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.nombre} ({l.alfaAcidos} % AA)
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={agregarLupulo} className="th-btn-primario">
-            <Plus className="w-4 h-4" />
-            Agregar lúpulo
-          </button>
-        </div>
+        <BuscadorInsumo tipo="lupulo" alElegir={agregarLupulo} alNoEncontrar={alIrAlquimista} />
         <p className="th-ayuda">Escribe el % de alfa-ácidos que trae la bolsa: cambia con cada cosecha.</p>
         <EditorAdiciones receta={receta} alCambiarReceta={alCambiarReceta} />
 

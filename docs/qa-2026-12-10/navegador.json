@@ -79,6 +79,42 @@
   },
   {
     "ancho": 360,
+    "prueba": "buscador: «cara 40» da caramelo cercanas a 40 °L con precio Distrines",
+    "ok": true,
+    "detalle": "Caramel Munich I · Bestmalz (Crystal 35L) Caramelo · 34 °L · Distrines: $ 9.300/kg · 25 kg+: $ 8.800 | Caramel Munich II · Bestmalz (Crystal 45L) Caramelo · 46 "
+  },
+  {
+    "ancho": 360,
+    "prueba": "sin scroll lateral: buscador de maltas abierto",
+    "ok": true,
+    "detalle": "360 / 360"
+  },
+  {
+    "ancho": 360,
+    "prueba": "buscador: Enter agrega la Caramel Munich I a $9.300/kg",
+    "ok": true,
+    "detalle": "caramel-munich-i:9300"
+  },
+  {
+    "ancho": 360,
+    "prueba": "buscador: «maracuyá» encuentra lúpulos por aroma",
+    "ok": true,
+    "detalle": "Citra, Simcoe, Galaxy, Nelson, Rakau"
+  },
+  {
+    "ancho": 360,
+    "prueba": "buscador: un toque agrega el Galaxy",
+    "ok": true,
+    "detalle": "galaxy"
+  },
+  {
+    "ancho": 360,
+    "prueba": "buscador: lo que no hay ofrece buscar sustituto",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "ancho": 360,
     "prueba": "consola sin errores",
     "ok": true,
     "detalle": ""
@@ -358,6 +394,42 @@
     "prueba": "sin scroll lateral: Pro · alquimista",
     "ok": true,
     "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "buscador: «cara 40» da caramelo cercanas a 40 °L con precio Distrines",
+    "ok": true,
+    "detalle": "Caramel Munich I · Bestmalz (Crystal 35L) Caramelo · 34 °L · Distrines: $ 9.300/kg · 25 kg+: $ 8.800 | Caramel Munich II · Bestmalz (Crystal 45L) Caramelo · 46 "
+  },
+  {
+    "ancho": 1280,
+    "prueba": "sin scroll lateral: buscador de maltas abierto",
+    "ok": true,
+    "detalle": "1265 / 1265"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "buscador: Enter agrega la Caramel Munich I a $9.300/kg",
+    "ok": true,
+    "detalle": "caramel-munich-i:9300"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "buscador: «maracuyá» encuentra lúpulos por aroma",
+    "ok": true,
+    "detalle": "Citra, Simcoe, Galaxy, Nelson, Rakau"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "buscador: un toque agrega el Galaxy",
+    "ok": true,
+    "detalle": "galaxy"
+  },
+  {
+    "ancho": 1280,
+    "prueba": "buscador: lo que no hay ofrece buscar sustituto",
+    "ok": true,
+    "detalle": ""
   },
   {
     "ancho": 1280,

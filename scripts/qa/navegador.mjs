@@ -216,6 +216,44 @@ for (const ancho of ANCHOS) {
     await p.captura(`${ancho}-04-agua-burton`);
   }
 
+  // Buscador de maltas y lúpulos con precios de Distrines (Colombia)
+  if (ancho === 360 || ancho === 1280) {
+    await p.evaluar(`localStorage.setItem("taphaus_bitacora_region_v1", JSON.stringify({ pais: "CO", moneda: "COP", vendo: false })); return true`);
+    await p.ir("/pro/?pestana=receta");
+    const escribir = async (placeholder, texto) => {
+      await p.evaluar(`const c = [...document.querySelectorAll('input[role=combobox]')].find((x) => x.placeholder.startsWith(${JSON.stringify(placeholder)}));
+        c.scrollIntoView({ block: "center" }); c.focus(); return true`);
+      await p.s("Input.insertText", { text: texto });
+      await esperar(400);
+      return p.evaluar(`return [...document.querySelectorAll('[role=option]')].map((o) => o.innerText.replace(/\\s+/g, " "))`);
+    };
+    const guardada = () => p.evaluar(`const id = localStorage.getItem("taphaus_bitacora_activa_v1");
+      const r = JSON.parse(localStorage.getItem("taphaus_bitacora_recetas_v1") ?? "[]").find((x) => x.id === id) ?? {};
+      return { maltas: (r.fermentables ?? []).map((f) => f.insumoId + ":" + f.costoKgCop), lupulos: (r.lupulos ?? []).map((l) => l.insumoId) }`);
+
+    const cara = await escribir("munich", "cara 40");
+    anotar(ancho, "buscador: «cara 40» da caramelo cercanas a 40 °L con precio Distrines", /Caramel Munich I /.test(cara[0] ?? "") && cara.every((o) => /Caramelo/.test(o)) && /Distrines: \$/.test(cara[0]), cara.slice(0, 2).join(" | ").slice(0, 160));
+    await sinDesborde(p, ancho, "buscador de maltas abierto");
+    await p.captura(`${ancho}-08-buscador-maltas`, false);
+    await p.s("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    await p.s("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    await esperar(900);
+    const trasEnter = await guardada();
+    anotar(ancho, "buscador: Enter agrega la Caramel Munich I a $9.300/kg", trasEnter.maltas.includes("caramel-munich-i:9300"), trasEnter.maltas.join(", "));
+
+    const lup = await escribir("citra", "maracuyá");
+    anotar(ancho, "buscador: «maracuyá» encuentra lúpulos por aroma", lup.length > 0 && lup.every((o) => /maracuyá/i.test(o)), lup.map((o) => o.split(" ")[0]).join(", "));
+    await p.evaluar(`[...document.querySelectorAll('[role=option]')].find((o) => o.innerText.startsWith("Galaxy")).click(); return true`);
+    await esperar(900);
+    const trasToque = await guardada();
+    anotar(ancho, "buscador: un toque agrega el Galaxy", trasToque.lupulos.includes("galaxy"), trasToque.lupulos.join(", "));
+
+    await escribir("munich", "lactosa");
+    const sinNada = await p.texto();
+    anotar(ancho, "buscador: lo que no hay ofrece buscar sustituto", /«lactosa» no está en el catálogo/.test(sinNada) && /Buscar un sustituto/.test(sinNada));
+    await p.evaluar("document.activeElement?.blur(); return true");
+  }
+
   // Día de olla en Sencillo: arrancar macerado y hervor
   if (ancho === 390) {
     // Con una receta de ejemplo (la receta en blanco no tiene grano)

@@ -56,6 +56,8 @@ export interface InsumoFermentableCatalogo {
   lovibond: number; // Color °L / SRM base
   costoKgCop: number;
   notaSensorial: string;
+  /** Otros nombres con que se busca (en inglés, de otra maltería, del estilo): solo para el buscador. */
+  alias?: string;
 }
 
 export interface ItemFermentableReceta {
@@ -83,6 +85,8 @@ export interface InsumoLupuloCatalogo {
   costoKgCop: number;
   /** De amargor entra al arranque del hervor; de aroma o doble propósito, a 15 min. */
   rol?: RolLupulo;
+  /** Otros nombres con que se busca: solo para el buscador. */
+  alias?: string;
 }
 
 export interface ItemLupuloReceta {

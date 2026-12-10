@@ -50,7 +50,8 @@ test("SRM de Morey: crece con el color y queda entre Daniels y Mosher en las cla
     if (f.mcu < 10) assert.ok(f.srm <= f.srmMosher + 0.1, `${f.estilo}: ${f.srm} > Mosher ${f.srmMosher}`);
   }
   const porMcu = [...filas].sort((a, b) => a.mcu - b.mcu);
-  for (let i = 1; i < porMcu.length; i++) assert.ok(porMcu[i].srm >= porMcu[i - 1].srm);
+  // El MCU del banco va redondeado: dos recetas con el mismo MCU pueden diferir en 0.1 SRM
+  for (let i = 1; i < porMcu.length; i++) assert.ok(porMcu[i].srm >= porMcu[i - 1].srm - 0.1);
 });
 
 test("OG, IBU y ABV dentro del estilo en las recetas bien diseñadas (FG y SRM se reportan aparte)", () => {

@@ -188,7 +188,11 @@ test("escalar no borra los campos del día de olla (el motor Rust no los conoce)
 test("catálogo: el Magnum es de amargor y los de aroma no", () => {
   assert.equal(CATALOGO_LUPULOS.find((l) => l.id === "magnum")?.rol, "amargor");
   assert.ok(CATALOGO_LUPULOS.every((l) => l.rol !== undefined));
-  assert.equal(CATALOGO_LUPULOS.filter((l) => l.rol === "amargor").length, 1);
+  // Los de amargor son de alfa alto: entran al arranque del hervor
+  for (const l of CATALOGO_LUPULOS.filter((x) => x.rol === "amargor")) assert.ok(l.alfaAcidos >= 12, l.id);
+  for (const id of ["citra", "cascade", "saaz", "east-kent-goldings"]) {
+    assert.equal(CATALOGO_LUPULOS.find((l) => l.id === id)?.rol, "aroma", id);
+  }
 });
 
 test("decimales: una sola regla para las dosis y kg sin ceros de sobra", async () => {
