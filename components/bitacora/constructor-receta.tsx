@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Vaso } from "@/components/estampa/vaso";
 import { EditorAdiciones } from "./adiciones-hervor";
-import { BuscadorInsumo } from "./buscador-insumo";
+import { BuscadorInsumo, type NuevoInsumoPropio } from "./buscador-insumo";
 import { AyudaEficiencia } from "./mediciones-lote";
 import { cambioDeMetodo } from "@/lib/brewing/eficiencia";
 import { colorMuestraMalta, descripcionColorSrm } from "@/lib/carta/color";
@@ -41,14 +41,20 @@ import {
   CATALOGO_LEVADURAS,
   CATALOGO_LUPULOS,
   ESTILOS_BJCP,
+  LEVADURA_PROPIA_DEFECTO,
+  levaduraEfectivaDe,
+  RANGO_TEMP_FAMILIA_LEVADURA,
 } from "@/lib/brewing/catalogo-insumos";
-import type {
-  EstiloBjcpReferencia,
-  FisicaAltitud,
-  ItemFermentableReceta,
-  ItemLupuloReceta,
-  RecetaCervecera,
-  UsoLupulo,
+import {
+  ID_LEVADURA_PROPIA,
+  type EstiloBjcpReferencia,
+  type FamiliaLevaduraPropia,
+  type FisicaAltitud,
+  type ItemFermentableReceta,
+  type ItemLupuloReceta,
+  type LevaduraPropia,
+  type RecetaCervecera,
+  type UsoLupulo,
 } from "@/lib/brewing/types";
 import { platoDeDensidad } from "@/lib/brewing/ph";
 import { consejosDeEstilo, maceradoDelEstilo } from "@/lib/brewing/consejos-estilo";
@@ -160,8 +166,9 @@ export function ConstructorReceta({
   const [filaAbierta, setFilaAbierta] = useState<string | null>(null);
 
   const estiloBjcp = ESTILOS_BJCP.find((e) => e.id === receta.estiloId) ?? ESTILOS_BJCP[0];
-  const levaduraActiva =
-    CATALOGO_LEVADURAS.find((l) => l.id === receta.levaduraId) ?? CATALOGO_LEVADURAS[0];
+  const esLevaduraPropia = receta.levaduraId === ID_LEVADURA_PROPIA;
+  const levaduraActiva = levaduraEfectivaDe(receta);
+  const levaduraPropiaActual: LevaduraPropia = receta.levaduraPropia ?? LEVADURA_PROPIA_DEFECTO;
   const formaVasoReal: FormaVaso =
     receta.formaVasoOverride === "auto"
       ? formaVasoPorEstilo(estiloBjcp.nombre)
@@ -258,6 +265,21 @@ export function ConstructorReceta({
     alCambiarReceta({ fermentables: [...receta.fermentables, nuevo] });
   };
 
+  const agregarFermentablePropio = (datos: NuevoInsumoPropio) => {
+    const escala = receta.volumenFinalLitros / 20;
+    const nuevo: ItemFermentableReceta = {
+      id: `ferm-${Date.now()}`,
+      insumoId: "",
+      nombre: datos.nombre,
+      categoria: datos.categoria,
+      kg: Number(((datos.categoria === "base" ? 1 : 0.2) * escala).toFixed(2)),
+      ppg: datos.ppg,
+      lovibond: datos.lovibond,
+      costoKgCop: Math.max(0, datos.costoKgCop),
+    };
+    alCambiarReceta({ fermentables: [...receta.fermentables, nuevo] });
+  };
+
   // ── Lúpulos ──
   const actualizarLupulo = (id: string, parcial: Partial<ItemLupuloReceta>) =>
     alCambiarReceta({
@@ -281,6 +303,27 @@ export function ConstructorReceta({
     alCambiarReceta({ lupulos: [...receta.lupulos, nuevo] });
   };
 
+  const agregarLupuloPropio = (datos: NuevoInsumoPropio) => {
+    const nuevo: ItemLupuloReceta = {
+      id: `lup-${Date.now()}`,
+      insumoId: "",
+      nombre: datos.nombre,
+      gramos: Number(receta.volumenFinalLitros.toFixed(0)),
+      alfaAcidos: datos.alfaAcidos,
+      minutos: 15,
+      uso: "hervor",
+      costoKgCop: Math.max(0, datos.costoKgCop),
+    };
+    alCambiarReceta({ lupulos: [...receta.lupulos, nuevo] });
+  };
+
+  const actualizarLevaduraPropia = (parcial: Partial<LevaduraPropia>) => {
+    alCambiarReceta({
+      levaduraId: ID_LEVADURA_PROPIA,
+      levaduraPropia: { ...levaduraPropiaActual, ...parcial },
+    });
+  };
+
   // ── Compensación por altitud: sube las cargas de amargor hasta el IBU total del nivel del mar, con deshacer ──
   const compensacionActiva = receta.compensacionAltitud ?? null;
   const compensarPorAltitud = () => alCambiarReceta(aplicarCompensacionAltitud(receta, metricas));
@@ -301,8 +344,8 @@ export function ConstructorReceta({
 
   // ── Inoculación: millones de células por ml y por °Plato, con ~15 mil millones de células por g seco ──
   const platoOg = Math.max(1, platoDeDensidad(metricas.og));
-  const esLager = levaduraActiva.tempMaxC <= 16;
-  const esKveik = levaduraActiva.id.includes("kveik");
+  const esLager = esLevaduraPropia ? levaduraPropiaActual.familia === "lager" : levaduraActiva.tempMaxC <= 16;
+  const esKveik = esLevaduraPropia ? levaduraPropiaActual.familia === "kveik" : levaduraActiva.id.includes("kveik");
   const {
     sobres: sobresRecomendados,
     dosisMinimaGhl,
@@ -677,7 +720,10 @@ export function ConstructorReceta({
                     aria-hidden="true"
                   />
                   <div className="flex-1 min-w-[11rem] basis-[11rem]">
-                    <div className="font-bold text-sm sm:text-base leading-snug line-clamp-2 break-words">{item.nombre}</div>
+                    <div className="font-bold text-sm sm:text-base leading-snug line-clamp-2 break-words">
+                      {item.nombre}
+                      {item.insumoId === "" && <span className="ml-1.5 text-xs font-semibold th-tenue">(Propio)</span>}
+                    </div>
                     <div className="text-sm th-tenue tabular-nums whitespace-nowrap">
                       {pct.toFixed(1)} % · {item.lovibond} °L
                     </div>
@@ -693,17 +739,15 @@ export function ConstructorReceta({
                     unidad="kg"
                     className="w-28 shrink-0"
                   />
-                  {pro && (
-                    <button
-                      type="button"
-                      className="th-btn-icono"
-                      aria-expanded={abierta}
-                      aria-label={`Detalle de ${item.nombre}`}
-                      onClick={() => setFilaAbierta(abierta ? null : item.id)}
-                    >
-                      <ChevronDown className={`w-4 h-4 ${abierta ? "rotate-180" : ""}`} />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="th-btn-icono"
+                    aria-expanded={abierta}
+                    aria-label={`Detalle de ${item.nombre}`}
+                    onClick={() => setFilaAbierta(abierta ? null : item.id)}
+                  >
+                    <ChevronDown className={`w-4 h-4 ${abierta ? "rotate-180" : ""}`} />
+                  </button>
                   <button
                     type="button"
                     className="th-btn-icono"
@@ -720,29 +764,33 @@ export function ConstructorReceta({
                   </span>
                 </div>
 
-                {pro && abierta && (
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    <CampoConEtiqueta etiqueta="Extracto (PPG)">
-                      <CampoNumero
-                        etiqueta={`PPG de ${item.nombre}`}
-                        valor={item.ppg}
-                        alCambiar={(ppg) => actualizarFermentable(item.id, { ppg })}
-                        min={0}
-                        max={46}
-                        decimales={1}
-                      />
-                    </CampoConEtiqueta>
-                    <CampoConEtiqueta etiqueta="Color (°L)">
-                      <CampoNumero
-                        etiqueta={`Color de ${item.nombre}`}
-                        valor={item.lovibond}
-                        alCambiar={(lovibond) => actualizarFermentable(item.id, { lovibond })}
-                        min={0}
-                        max={700}
-                        decimales={1}
-                      />
-                    </CampoConEtiqueta>
-                    <CampoConEtiqueta etiqueta={`Precio (${moneda.codigo}/kg)`}>
+                {abierta && (
+                  <div className={`mt-2 grid ${pro ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"} gap-2`}>
+                    {pro && (
+                      <>
+                        <CampoConEtiqueta etiqueta="Extracto (PPG)">
+                          <CampoNumero
+                            etiqueta={`PPG de ${item.nombre}`}
+                            valor={item.ppg}
+                            alCambiar={(ppg) => actualizarFermentable(item.id, { ppg })}
+                            min={0}
+                            max={46}
+                            decimales={1}
+                          />
+                        </CampoConEtiqueta>
+                        <CampoConEtiqueta etiqueta="Color (°L)">
+                          <CampoNumero
+                            etiqueta={`Color de ${item.nombre}`}
+                            valor={item.lovibond}
+                            alCambiar={(lovibond) => actualizarFermentable(item.id, { lovibond })}
+                            min={0}
+                            max={700}
+                            decimales={1}
+                          />
+                        </CampoConEtiqueta>
+                      </>
+                    )}
+                    <CampoConEtiqueta etiqueta={`Precio (${moneda.codigo}/kg) · opcional`}>
                       <CampoNumero
                         etiqueta={`Precio por kilo de ${item.nombre}`}
                         valor={item.costoKgCop}
@@ -752,6 +800,14 @@ export function ConstructorReceta({
                         decimales={moneda.decimales}
                       />
                     </CampoConEtiqueta>
+                    <CampoConEtiqueta etiqueta="Nombre en la receta">
+                      <input
+                        type="text"
+                        value={item.nombre}
+                        onChange={(e) => actualizarFermentable(item.id, { nombre: e.target.value })}
+                        className="th-input"
+                      />
+                    </CampoConEtiqueta>
                   </div>
                 )}
               </div>
@@ -759,7 +815,12 @@ export function ConstructorReceta({
           })}
         </div>
 
-        <BuscadorInsumo tipo="fermentable" alElegir={agregarFermentable} alNoEncontrar={alIrAlquimista} />
+        <BuscadorInsumo
+          tipo="fermentable"
+          alElegir={agregarFermentable}
+          alAgregarPropio={agregarFermentablePropio}
+          alNoEncontrar={alIrAlquimista}
+        />
 
         <button
           type="button"
@@ -795,22 +856,23 @@ export function ConstructorReceta({
               <div key={lup.id} className="th-fila">
                 <div className="flex items-center gap-2">
                   <div className="flex-1 min-w-0">
-                    <div className="font-bold text-sm sm:text-base leading-snug line-clamp-2 break-words">{lup.nombre}</div>
+                    <div className="font-bold text-sm sm:text-base leading-snug line-clamp-2 break-words">
+                      {lup.nombre}
+                      {lup.insumoId === "" && <span className="ml-1.5 text-xs font-semibold th-tenue">(Propio)</span>}
+                    </div>
                   </div>
                   <span className="text-sm font-extrabold tabular-nums whitespace-nowrap">
                     {ibuAdicion.toFixed(1)} IBU
                   </span>
-                  {pro && (
-                    <button
-                      type="button"
-                      className="th-btn-icono"
-                      aria-expanded={abierta}
-                      aria-label={`Detalle de ${lup.nombre}`}
-                      onClick={() => setFilaAbierta(abierta ? null : lup.id)}
-                    >
-                      <ChevronDown className={`w-4 h-4 ${abierta ? "rotate-180" : ""}`} />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="th-btn-icono"
+                    aria-expanded={abierta}
+                    aria-label={`Detalle de ${lup.nombre}`}
+                    onClick={() => setFilaAbierta(abierta ? null : lup.id)}
+                  >
+                    <ChevronDown className={`w-4 h-4 ${abierta ? "rotate-180" : ""}`} />
+                  </button>
                   <button
                     type="button"
                     className="th-btn-icono"
@@ -871,9 +933,12 @@ export function ConstructorReceta({
                   </p>
                 )}
 
-                {pro && abierta && (
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <CampoConEtiqueta etiqueta={`Precio (${moneda.codigo}/kg)`}>
+                {abierta && (
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <CampoConEtiqueta
+                      etiqueta={`Precio (${moneda.codigo}/kg) · opcional`}
+                      ayuda="Déjalo en 0 si aún no quieres medir costos"
+                    >
                       <CampoNumero
                         etiqueta={`Precio por kilo de ${lup.nombre}`}
                         valor={lup.costoKgCop}
@@ -898,7 +963,12 @@ export function ConstructorReceta({
           })}
         </div>
 
-        <BuscadorInsumo tipo="lupulo" alElegir={agregarLupulo} alNoEncontrar={alIrAlquimista} />
+        <BuscadorInsumo
+          tipo="lupulo"
+          alElegir={agregarLupulo}
+          alAgregarPropio={agregarLupuloPropio}
+          alNoEncontrar={alIrAlquimista}
+        />
         <p className="th-ayuda">Escribe el % de alfa-ácidos que trae la bolsa: cambia con cada cosecha.</p>
         <EditorAdiciones receta={receta} alCambiarReceta={alCambiarReceta} />
 
@@ -1004,7 +1074,17 @@ export function ConstructorReceta({
             <select
               id="select-levadura-receta"
               value={receta.levaduraId}
-              onChange={(e) => alCambiarReceta({ levaduraId: e.target.value })}
+              onChange={(e) => {
+                const id = e.target.value;
+                if (id === ID_LEVADURA_PROPIA) {
+                  alCambiarReceta({
+                    levaduraId: ID_LEVADURA_PROPIA,
+                    levaduraPropia: receta.levaduraPropia ?? { ...LEVADURA_PROPIA_DEFECTO },
+                  });
+                } else {
+                  alCambiarReceta({ levaduraId: id });
+                }
+              }}
               className="th-select"
             >
               {CATALOGO_LEVADURAS.map((lev) => (
@@ -1012,6 +1092,9 @@ export function ConstructorReceta({
                   {lev.nombre} ({lev.atenuacionPct} % · {lev.tempMinC}–{lev.tempMaxC} °C)
                 </option>
               ))}
+              <option value={ID_LEVADURA_PROPIA}>
+                Otra levadura (escribir la mía)…
+              </option>
             </select>
           </div>
           <CampoConEtiqueta etiqueta="Sobres de 11.5 g">
@@ -1027,6 +1110,102 @@ export function ConstructorReceta({
             />
           </CampoConEtiqueta>
         </div>
+
+        {!esLevaduraPropia && (
+          <button
+            type="button"
+            className="th-btn-secundario mt-2"
+            onClick={() =>
+              alCambiarReceta({
+                levaduraId: ID_LEVADURA_PROPIA,
+                levaduraPropia: receta.levaduraPropia ?? { ...LEVADURA_PROPIA_DEFECTO },
+              })
+            }
+          >
+            ¿Tu levadura no está en la lista? Escríbela aquí
+          </button>
+        )}
+
+        {esLevaduraPropia && (
+          <div className="th-fila mt-3 space-y-3" data-levadura-propia-panel>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="input-levadura-propia-nombre" className="th-etiqueta block">
+                  Nombre de tu levadura
+                </label>
+                <input
+                  id="input-levadura-propia-nombre"
+                  type="text"
+                  className="th-input"
+                  value={levaduraPropiaActual.nombre}
+                  onChange={(e) => actualizarLevaduraPropia({ nombre: e.target.value })}
+                  placeholder="Ej. Nottingham, Voss Kveik, WLP001…"
+                />
+              </div>
+              <div>
+                <div className="th-etiqueta mb-1">Tipo de fermentación</div>
+                <div className="th-segmento" role="group" aria-label="Tipo de levadura propia">
+                  {(
+                    [
+                      { id: "ale", etiqueta: "Ale (18–22 °C)" },
+                      { id: "lager", etiqueta: "Lager (10–14 °C)" },
+                      { id: "kveik", etiqueta: "Kveik (25–38 °C)" },
+                    ] as const satisfies readonly { id: FamiliaLevaduraPropia; etiqueta: string }[]
+                  ).map((op) => (
+                    <button
+                      key={op.id}
+                      type="button"
+                      aria-pressed={levaduraPropiaActual.familia === op.id}
+                      onClick={() => {
+                        const [tempMinC, tempMaxC] = RANGO_TEMP_FAMILIA_LEVADURA[op.id];
+                        actualizarLevaduraPropia({ familia: op.id, tempMinC, tempMaxC });
+                      }}
+                    >
+                      {op.etiqueta}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <CampoConEtiqueta
+                etiqueta="Atenuación estimada"
+                ayuda="Define la FG esperada (72–78 % habitual en ales, 80–84 % en secas/lagers)"
+              >
+                <CampoNumero
+                  id="input-levadura-propia-atenuacion"
+                  etiqueta="Atenuación estimada de la levadura"
+                  valor={levaduraPropiaActual.atenuacionPct}
+                  alCambiar={(atenuacionPct) => actualizarLevaduraPropia({ atenuacionPct })}
+                  min={50}
+                  max={95}
+                  pasoBoton={1}
+                  decimales={0}
+                  unidad="%"
+                />
+              </CampoConEtiqueta>
+              <CampoConEtiqueta
+                etiqueta={`Precio por sobre o unidad (${moneda.codigo}) · opcional`}
+                ayuda="Opcional. Ponlo si quieres ver tu costo de producción y ganancia"
+              >
+                <CampoNumero
+                  id="input-precio-levadura-propia"
+                  etiqueta={`Precio por sobre en ${moneda.codigo}`}
+                  valor={receta.planta?.precioSobreLevaduraCop ?? 0}
+                  alCambiar={(v) =>
+                    alCambiarReceta({
+                      planta: { ...receta.planta, precioSobreLevaduraCop: v > 0 ? v : null },
+                    })
+                  }
+                  min={0}
+                  max={1000000}
+                  decimales={moneda.decimales}
+                  unidad="$"
+                />
+              </CampoConEtiqueta>
+            </div>
+          </div>
+        )}
         <p className="th-ayuda">
           {sinMaltas
             ? "Agrega las maltas y aquí verás cuántos sobres necesita el lote."

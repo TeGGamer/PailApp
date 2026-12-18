@@ -59,6 +59,19 @@ pub fn ajustes_planta_defecto() -> AjustesPlanta {
         canal_venta: None,
         impuesto_bar_pct: None,
         osmosis_pct: None,
+        costo_empaque_unidad750_cop: None,
+        precio_botella750_publico_cop: None,
+        cierre_barriles20: None,
+        cierre_barriles30: None,
+        cierre_barriles50: None,
+        cierre_barriles60: None,
+        cierre_usados20: None,
+        cierre_usados30: None,
+        cierre_usados50: None,
+        cierre_usados60: None,
+        cierre_formato_estimado: None,
+        cierre_botellas330_reales: None,
+        cierre_botellas750_reales: None,
     }
 }
 
@@ -142,6 +155,19 @@ pub fn ajustes_planta_de(receta: &RecetaCervecera) -> AjustesPlanta {
     tomar(p, "canalVenta", &mut a.canal_venta);
     tomar(p, "impuestoBarPct", &mut a.impuesto_bar_pct);
     tomar(p, "osmosisPct", &mut a.osmosis_pct);
+    tomar(p, "costoEmpaqueUnidad750Cop", &mut a.costo_empaque_unidad750_cop);
+    tomar(p, "precioBotella750PublicoCop", &mut a.precio_botella750_publico_cop);
+    tomar(p, "cierreBarriles20", &mut a.cierre_barriles20);
+    tomar(p, "cierreBarriles30", &mut a.cierre_barriles30);
+    tomar(p, "cierreBarriles50", &mut a.cierre_barriles50);
+    tomar(p, "cierreBarriles60", &mut a.cierre_barriles60);
+    tomar(p, "cierreUsados20", &mut a.cierre_usados20);
+    tomar(p, "cierreUsados30", &mut a.cierre_usados30);
+    tomar(p, "cierreUsados50", &mut a.cierre_usados50);
+    tomar(p, "cierreUsados60", &mut a.cierre_usados60);
+    tomar(p, "cierreFormatoEstimado", &mut a.cierre_formato_estimado);
+    tomar(p, "cierreBotellas330Reales", &mut a.cierre_botellas330_reales);
+    tomar(p, "cierreBotellas750Reales", &mut a.cierre_botellas750_reales);
     a.sales = normalizar_sales(p.get("sales"));
     a.acido_id = p
         .get("acidoId")

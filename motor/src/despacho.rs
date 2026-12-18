@@ -4,7 +4,7 @@
 //! todos los vectores del motor TS. Los nombres de función y de argumentos son los del TS.
 
 use crate::tipos::*;
-use crate::{agua, ajuste_agua, alquimista, planta, ph, receta};
+use crate::{agua, ajuste_agua, alquimista, cierre_lote, ph, planta, receta};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
@@ -209,6 +209,9 @@ pub fn calcular(funcion: &str, e: &Value) -> Resultado {
             let r: RecetaCervecera = arg(e, "receta")?;
             json(planta::calcular_costeo_lote(&r, &arg(e, "parametros")?))
         }
+
+        // ── cierre de lote (cierre-lote.ts) ──
+        "calcularCierreLote" => json(cierre_lote::calcular_cierre_lote(&arg(e, "entrada")?)),
 
         // ── rescates (alquimista-datos.ts) ──
         "calcularRescateDensidadPreHervor" => json(alquimista::calcular_rescate_densidad_pre_hervor(

@@ -36,9 +36,33 @@ pub fn es_no_fermentable(insumo_id: &str) -> bool {
     fermentables().iter().any(|f| f.id == insumo_id && f.no_fermentable)
 }
 
+pub const ID_LEVADURA_PROPIA: &str = "propia";
+
 /// Levadura de la receta o la primera del catálogo.
 pub fn levadura_por_id(id: &str) -> &'static InsumoLevaduraCatalogo {
     levaduras().iter().find(|l| l.id == id).unwrap_or(&levaduras()[0])
+}
+
+/// Atenuación efectiva de la levadura (soporta `levaduraId: "propia"`).
+pub fn atenuacion_levadura_receta(receta: &RecetaCervecera) -> f64 {
+    if receta.levadura_id == ID_LEVADURA_PROPIA {
+        return receta
+            .levadura_propia
+            .as_ref()
+            .map(|l| l.atenuacion_pct)
+            .filter(|x| x.is_finite())
+            .map(|x| crate::util::redondear_js(x).clamp(50.0, 95.0))
+            .unwrap_or(75.0);
+    }
+    levadura_por_id(&receta.levadura_id).atenuacion_pct
+}
+
+/// Costo por sobre de referencia en catálogo (`0` para levadura propia fuera del catálogo).
+pub fn costo_sobre_catalogo_receta(receta: &RecetaCervecera) -> f64 {
+    if receta.levadura_id == ID_LEVADURA_PROPIA {
+        return 0.0;
+    }
+    levadura_por_id(&receta.levadura_id).costo_sobre_cop
 }
 
 #[cfg(test)]

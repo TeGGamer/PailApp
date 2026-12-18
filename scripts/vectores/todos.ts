@@ -6,4 +6,5 @@ import "./ph";
 import "./agua";
 import "./ajuste-agua";
 import "./planta";
+import "./cierre-lote";
 import "./alquimista";

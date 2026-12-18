@@ -6,7 +6,7 @@ use motor_cervecero::despacho;
 fn despacho_cubre_todos_los_vectores() {
     let mut total = 0;
     let mut fallos = Vec::new();
-    for area in ["ajustes", "receta", "ph", "agua", "ajuste-agua", "planta", "alquimista"] {
+    for area in ["ajustes", "receta", "ph", "agua", "ajuste-agua", "planta", "cierre-lote", "alquimista"] {
         for v in comun::cargar(area) {
             // Constantes y tablas se verifican en las pruebas de cada área
             if matches!(v.funcion.as_str(), "constantes" | "sustituciones" | "ajustesPlantaDe" | "aguaOrigenDe" | "aguaObjetivoDe" | "aguaDeLoteDe") {

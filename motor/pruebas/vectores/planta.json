@@ -28282,11 +28282,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -28306,6 +28310,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -28458,11 +28472,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -28482,6 +28500,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 77.50447590696479,
     "margenCop": 1280
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -28632,11 +28660,15 @@
    "costoBarril20LCop": 256545,
    "costoBarril30LCop": 384817,
    "costoBarril50LCop": 641362,
+   "costoBarril60LCop": 769635,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5119,
+   "costoBotella750Cop": 9588,
    "costoPintaCop": 6067,
    "precioSugeridoPintaPublicoCop": 42500,
    "precioSugeridoBotellaPublicoCop": 36000,
+   "precioSugeridoBotella750PublicoCop": 67000,
    "pinta": {
     "precioPublicoCop": 42500,
     "ingresoNetoCop": 25449,
@@ -28656,6 +28688,16 @@
     "costoCop": 5119,
     "pctCostoSobreNeto": 23.74616034924754,
     "margenCop": 16438
+   },
+   "botella750": {
+    "precioPublicoCop": 67000,
+    "ingresoNetoCop": 40120,
+    "impuestoConsumoCop": 19257,
+    "ivaCop": 7623,
+    "impuestoBarCop": 0,
+    "costoCop": 9588,
+    "pctCostoSobreNeto": 23.899653072351125,
+    "margenCop": 30531
    },
    "operativoNoEscala": false
   }
@@ -28808,11 +28850,15 @@
    "costoBarril20LCop": 256545,
    "costoBarril30LCop": 384817,
    "costoBarril50LCop": 641362,
+   "costoBarril60LCop": 769635,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5119,
+   "costoBotella750Cop": 9588,
    "costoPintaCop": 6067,
    "precioSugeridoPintaPublicoCop": 42500,
    "precioSugeridoBotellaPublicoCop": 36000,
+   "precioSugeridoBotella750PublicoCop": 67000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -28832,6 +28878,16 @@
     "costoCop": 5119,
     "pctCostoSobreNeto": 89.98544974451698,
     "margenCop": 570
+   },
+   "botella750": {
+    "precioPublicoCop": 67000,
+    "ingresoNetoCop": 40120,
+    "impuestoConsumoCop": 19257,
+    "ivaCop": 7623,
+    "impuestoBarCop": 0,
+    "costoCop": 9588,
+    "pctCostoSobreNeto": 23.899653072351125,
+    "margenCop": 30531
    },
    "operativoNoEscala": false
   }
@@ -28982,11 +29038,15 @@
    "costoBarril20LCop": 201735,
    "costoBarril30LCop": 302603,
    "costoBarril50LCop": 504339,
+   "costoBarril60LCop": 605206,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4215,
+   "costoBotella750Cop": 7533,
    "costoPintaCop": 4771,
    "precioSugeridoPintaPublicoCop": 33500,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52500,
    "pinta": {
     "precioPublicoCop": 33500,
     "ingresoNetoCop": 20060,
@@ -29006,6 +29066,16 @@
     "costoCop": 4215,
     "pctCostoSobreNeto": 23.85878605186038,
     "margenCop": 13450
+   },
+   "botella750": {
+    "precioPublicoCop": 52500,
+    "ingresoNetoCop": 31437,
+    "impuestoConsumoCop": 15090,
+    "ivaCop": 5973,
+    "impuestoBarCop": 0,
+    "costoCop": 7533,
+    "pctCostoSobreNeto": 23.96251898397754,
+    "margenCop": 23904
    },
    "operativoNoEscala": false
   }
@@ -29158,11 +29228,15 @@
    "costoBarril20LCop": 201735,
    "costoBarril30LCop": 302603,
    "costoBarril50LCop": 504339,
+   "costoBarril60LCop": 605206,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4215,
+   "costoBotella750Cop": 7533,
    "costoPintaCop": 4771,
    "precioSugeridoPintaPublicoCop": 33500,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -29182,6 +29256,16 @@
     "costoCop": 4215,
     "pctCostoSobreNeto": 74.08780931893489,
     "margenCop": 1474
+   },
+   "botella750": {
+    "precioPublicoCop": 52500,
+    "ingresoNetoCop": 31437,
+    "impuestoConsumoCop": 15090,
+    "ivaCop": 5973,
+    "impuestoBarCop": 0,
+    "costoCop": 7533,
+    "pctCostoSobreNeto": 23.96251898397754,
+    "margenCop": 23904
    },
    "operativoNoEscala": false
   }
@@ -29332,11 +29416,15 @@
    "costoBarril20LCop": 244765,
    "costoBarril30LCop": 367148,
    "costoBarril50LCop": 611914,
+   "costoBarril60LCop": 734296,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4925,
+   "costoBotella750Cop": 9147,
    "costoPintaCop": 5789,
    "precioSugeridoPintaPublicoCop": 40500,
    "precioSugeridoBotellaPublicoCop": 34500,
+   "precioSugeridoBotella750PublicoCop": 64000,
    "pinta": {
     "precioPublicoCop": 40500,
     "ingresoNetoCop": 24251,
@@ -29356,6 +29444,16 @@
     "costoCop": 4925,
     "pctCostoSobreNeto": 23.8377808691776,
     "margenCop": 15734
+   },
+   "botella750": {
+    "precioPublicoCop": 64000,
+    "ingresoNetoCop": 38323,
+    "impuestoConsumoCop": 18395,
+    "ivaCop": 7281,
+    "impuestoBarCop": 0,
+    "costoCop": 9147,
+    "pctCostoSobreNeto": 23.867309658616016,
+    "margenCop": 29177
    },
    "operativoNoEscala": false
   }
@@ -29508,11 +29606,15 @@
    "costoBarril20LCop": 244765,
    "costoBarril30LCop": 367148,
    "costoBarril50LCop": 611914,
+   "costoBarril60LCop": 734296,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4925,
+   "costoBotella750Cop": 9147,
    "costoPintaCop": 5789,
    "precioSugeridoPintaPublicoCop": 40500,
    "precioSugeridoBotellaPublicoCop": 34500,
+   "precioSugeridoBotella750PublicoCop": 64000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -29532,6 +29634,16 @@
     "costoCop": 4925,
     "pctCostoSobreNeto": 86.56878315648707,
     "margenCop": 764
+   },
+   "botella750": {
+    "precioPublicoCop": 64000,
+    "ingresoNetoCop": 38323,
+    "impuestoConsumoCop": 18395,
+    "ivaCop": 7281,
+    "impuestoBarCop": 0,
+    "costoCop": 9147,
+    "pctCostoSobreNeto": 23.867309658616016,
+    "margenCop": 29177
    },
    "operativoNoEscala": false
   }
@@ -29682,11 +29794,15 @@
    "costoBarril20LCop": 192921,
    "costoBarril30LCop": 289381,
    "costoBarril50LCop": 482302,
+   "costoBarril60LCop": 578763,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4069,
+   "costoBotella750Cop": 7203,
    "costoPintaCop": 4563,
    "precioSugeridoPintaPublicoCop": 32000,
    "precioSugeridoBotellaPublicoCop": 28500,
+   "precioSugeridoBotella750PublicoCop": 50500,
    "pinta": {
     "precioPublicoCop": 32000,
     "ingresoNetoCop": 19162,
@@ -29706,6 +29822,16 @@
     "costoCop": 4069,
     "pctCostoSobreNeto": 23.843719944799595,
     "margenCop": 12997
+   },
+   "botella750": {
+    "precioPublicoCop": 50500,
+    "ingresoNetoCop": 30240,
+    "impuestoConsumoCop": 14515,
+    "ivaCop": 5746,
+    "impuestoBarCop": 0,
+    "costoCop": 7203,
+    "pctCostoSobreNeto": 23.818452674472923,
+    "margenCop": 23037
    },
    "operativoNoEscala": false
   }
@@ -29858,11 +29984,15 @@
    "costoBarril20LCop": 192921,
    "costoBarril30LCop": 289381,
    "costoBarril50LCop": 482302,
+   "costoBarril60LCop": 578763,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4069,
+   "costoBotella750Cop": 7203,
    "costoPintaCop": 4563,
    "precioSugeridoPintaPublicoCop": 32000,
    "precioSugeridoBotellaPublicoCop": 28500,
+   "precioSugeridoBotella750PublicoCop": 50500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -29882,6 +30012,16 @@
     "costoCop": 4069,
     "pctCostoSobreNeto": 71.53115983439878,
     "margenCop": 1619
+   },
+   "botella750": {
+    "precioPublicoCop": 50500,
+    "ingresoNetoCop": 30240,
+    "impuestoConsumoCop": 14515,
+    "ivaCop": 5746,
+    "impuestoBarCop": 0,
+    "costoCop": 7203,
+    "pctCostoSobreNeto": 23.818452674472923,
+    "margenCop": 23037
    },
    "operativoNoEscala": false
   }
@@ -30032,11 +30172,15 @@
    "costoBarril20LCop": 235951,
    "costoBarril30LCop": 353927,
    "costoBarril50LCop": 589878,
+   "costoBarril60LCop": 707853,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4779,
+   "costoBotella750Cop": 8816,
    "costoPintaCop": 5580,
    "precioSugeridoPintaPublicoCop": 39000,
    "precioSugeridoBotellaPublicoCop": 33500,
+   "precioSugeridoBotella750PublicoCop": 61500,
    "pinta": {
     "precioPublicoCop": 39000,
     "ingresoNetoCop": 23353,
@@ -30056,6 +30200,16 @@
     "costoCop": 4779,
     "pctCostoSobreNeto": 23.824336414433862,
     "margenCop": 15281
+   },
+   "botella750": {
+    "precioPublicoCop": 61500,
+    "ingresoNetoCop": 36826,
+    "impuestoConsumoCop": 17677,
+    "ivaCop": 6997,
+    "impuestoBarCop": 0,
+    "costoCop": 8816,
+    "pctCostoSobreNeto": 23.939958236642063,
+    "margenCop": 28010
    },
    "operativoNoEscala": false
   }
@@ -30208,11 +30362,15 @@
    "costoBarril20LCop": 235951,
    "costoBarril30LCop": 353927,
    "costoBarril50LCop": 589878,
+   "costoBarril60LCop": 707853,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4779,
+   "costoBotella750Cop": 8816,
    "costoPintaCop": 5580,
    "precioSugeridoPintaPublicoCop": 39000,
    "precioSugeridoBotellaPublicoCop": 33500,
+   "precioSugeridoBotella750PublicoCop": 61500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -30232,6 +30390,16 @@
     "costoCop": 4779,
     "pctCostoSobreNeto": 84.01213367195099,
     "margenCop": 909
+   },
+   "botella750": {
+    "precioPublicoCop": 61500,
+    "ingresoNetoCop": 36826,
+    "impuestoConsumoCop": 17677,
+    "ivaCop": 6997,
+    "impuestoBarCop": 0,
+    "costoCop": 8816,
+    "pctCostoSobreNeto": 23.939958236642063,
+    "margenCop": 28010
    },
    "operativoNoEscala": false
   }
@@ -30382,11 +30550,15 @@
    "costoBarril20LCop": 197827,
    "costoBarril30LCop": 296740,
    "costoBarril50LCop": 494567,
+   "costoBarril60LCop": 593481,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4150,
+   "costoBotella750Cop": 7387,
    "costoPintaCop": 4679,
    "precioSugeridoPintaPublicoCop": 33000,
    "precioSugeridoBotellaPublicoCop": 29000,
+   "precioSugeridoBotella750PublicoCop": 51500,
    "pinta": {
     "precioPublicoCop": 33000,
     "ingresoNetoCop": 19760,
@@ -30406,6 +30578,16 @@
     "costoCop": 4150,
     "pctCostoSobreNeto": 23.898763730662996,
     "margenCop": 13215
+   },
+   "botella750": {
+    "precioPublicoCop": 51500,
+    "ingresoNetoCop": 30838,
+    "impuestoConsumoCop": 14802,
+    "ivaCop": 5859,
+    "impuestoBarCop": 0,
+    "costoCop": 7387,
+    "pctCostoSobreNeto": 23.952521985402775,
+    "margenCop": 23452
    },
    "operativoNoEscala": false
   }
@@ -30558,11 +30740,15 @@
    "costoBarril20LCop": 197827,
    "costoBarril30LCop": 296740,
    "costoBarril50LCop": 494567,
+   "costoBarril60LCop": 593481,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4150,
+   "costoBotella750Cop": 7387,
    "costoPintaCop": 4679,
    "precioSugeridoPintaPublicoCop": 33000,
    "precioSugeridoBotellaPublicoCop": 29000,
+   "precioSugeridoBotella750PublicoCop": 51500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -30582,6 +30768,16 @@
     "costoCop": 4150,
     "pctCostoSobreNeto": 72.95412086202388,
     "margenCop": 1539
+   },
+   "botella750": {
+    "precioPublicoCop": 51500,
+    "ingresoNetoCop": 30838,
+    "impuestoConsumoCop": 14802,
+    "ivaCop": 5859,
+    "impuestoBarCop": 0,
+    "costoCop": 7387,
+    "pctCostoSobreNeto": 23.952521985402775,
+    "margenCop": 23452
    },
    "operativoNoEscala": false
   }
@@ -30732,11 +30928,15 @@
    "costoBarril20LCop": 240857,
    "costoBarril30LCop": 361285,
    "costoBarril50LCop": 602142,
+   "costoBarril60LCop": 722571,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4860,
+   "costoBotella750Cop": 9000,
    "costoPintaCop": 5696,
    "precioSugeridoPintaPublicoCop": 40000,
    "precioSugeridoBotellaPublicoCop": 34000,
+   "precioSugeridoBotella750PublicoCop": 63000,
    "pinta": {
     "precioPublicoCop": 40000,
     "ingresoNetoCop": 23952,
@@ -30756,6 +30956,16 @@
     "costoCop": 4860,
     "pctCostoSobreNeto": 23.87157057782273,
     "margenCop": 15499
+   },
+   "botella750": {
+    "precioPublicoCop": 63000,
+    "ingresoNetoCop": 37725,
+    "impuestoConsumoCop": 18108,
+    "ivaCop": 7168,
+    "impuestoBarCop": 0,
+    "costoCop": 9000,
+    "pctCostoSobreNeto": 23.85762624985471,
+    "margenCop": 28724
    },
    "operativoNoEscala": false
   }
@@ -30908,11 +31118,15 @@
    "costoBarril20LCop": 240857,
    "costoBarril30LCop": 361285,
    "costoBarril50LCop": 602142,
+   "costoBarril60LCop": 722571,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4860,
+   "costoBotella750Cop": 9000,
    "costoPintaCop": 5696,
    "precioSugeridoPintaPublicoCop": 40000,
    "precioSugeridoBotellaPublicoCop": 34000,
+   "precioSugeridoBotella750PublicoCop": 63000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -30932,6 +31146,16 @@
     "costoCop": 4860,
     "pctCostoSobreNeto": 85.43509469957607,
     "margenCop": 829
+   },
+   "botella750": {
+    "precioPublicoCop": 63000,
+    "ingresoNetoCop": 37725,
+    "impuestoConsumoCop": 18108,
+    "ivaCop": 7168,
+    "impuestoBarCop": 0,
+    "costoCop": 9000,
+    "pctCostoSobreNeto": 23.85762624985471,
+    "margenCop": 28724
    },
    "operativoNoEscala": false
   }
@@ -31081,11 +31305,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -31105,6 +31333,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -31241,11 +31479,15 @@
    "costoBarril20LCop": 110058,
    "costoBarril30LCop": 165087,
    "costoBarril50LCop": 275145,
+   "costoBarril60LCop": 330174,
    "costoPrimingBotellaCop": 0,
+   "costoPrimingBotella750Cop": 0,
    "costoBotella330Cop": 1816,
+   "costoBotella750Cop": 4127,
    "costoPintaCop": 2603,
    "precioSugeridoPintaPublicoCop": 18500,
    "precioSugeridoBotellaPublicoCop": 13000,
+   "precioSugeridoBotella750PublicoCop": 29000,
    "pinta": {
     "precioPublicoCop": 18500,
     "ingresoNetoCop": 11078,
@@ -31265,6 +31507,16 @@
     "costoCop": 1816,
     "pctCostoSobreNeto": 23.328062999999997,
     "margenCop": 5968
+   },
+   "botella750": {
+    "precioPublicoCop": 29000,
+    "ingresoNetoCop": 17365,
+    "impuestoConsumoCop": 8335,
+    "ivaCop": 3299,
+    "impuestoBarCop": 0,
+    "costoCop": 4127,
+    "pctCostoSobreNeto": 23.76683534482758,
+    "margenCop": 13238
    },
    "operativoNoEscala": false
   }
@@ -31413,11 +31665,15 @@
    "costoBarril20LCop": 173650,
    "costoBarril30LCop": 260475,
    "costoBarril50LCop": 434125,
+   "costoBarril60LCop": 520950,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3751,
+   "costoBotella750Cop": 6480,
    "costoPintaCop": 4107,
    "precioSugeridoPintaPublicoCop": 29000,
    "precioSugeridoBotellaPublicoCop": 26500,
+   "precioSugeridoBotella750PublicoCop": 45500,
    "pinta": {
     "precioPublicoCop": 29000,
     "ingresoNetoCop": 17365,
@@ -31437,6 +31693,16 @@
     "costoCop": 3751,
     "pctCostoSobreNeto": 23.639437280602916,
     "margenCop": 12117
+   },
+   "botella750": {
+    "precioPublicoCop": 45500,
+    "ingresoNetoCop": 27246,
+    "impuestoConsumoCop": 13078,
+    "ivaCop": 5177,
+    "impuestoBarCop": 0,
+    "costoCop": 6480,
+    "pctCostoSobreNeto": 23.783470925872987,
+    "margenCop": 20766
    },
    "operativoNoEscala": false
   }
@@ -31587,11 +31853,15 @@
    "costoBarril20LCop": 173650,
    "costoBarril30LCop": 260475,
    "costoBarril50LCop": 434125,
+   "costoBarril60LCop": 520950,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3751,
+   "costoBotella750Cop": 6480,
    "costoPintaCop": 4107,
    "precioSugeridoPintaPublicoCop": 29000,
    "precioSugeridoBotellaPublicoCop": 26500,
+   "precioSugeridoBotella750PublicoCop": 45500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -31611,6 +31881,16 @@
     "costoCop": 3751,
     "pctCostoSobreNeto": 65.94158820378708,
     "margenCop": 1937
+   },
+   "botella750": {
+    "precioPublicoCop": 45500,
+    "ingresoNetoCop": 27246,
+    "impuestoConsumoCop": 13078,
+    "ivaCop": 5177,
+    "impuestoBarCop": 0,
+    "costoCop": 6480,
+    "pctCostoSobreNeto": 23.783470925872987,
+    "margenCop": 20766
    },
    "operativoNoEscala": false
   }
@@ -31759,11 +32039,15 @@
    "costoBarril20LCop": 215389,
    "costoBarril30LCop": 323084,
    "costoBarril50LCop": 538473,
+   "costoBarril60LCop": 646168,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4440,
+   "costoBotella750Cop": 8045,
    "costoPintaCop": 5094,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 56000,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -31783,6 +32067,16 @@
     "costoCop": 4440,
     "pctCostoSobreNeto": 23.917976188678082,
     "margenCop": 14123
+   },
+   "botella750": {
+    "precioPublicoCop": 56000,
+    "ingresoNetoCop": 33533,
+    "impuestoConsumoCop": 16096,
+    "ivaCop": 6371,
+    "impuestoBarCop": 0,
+    "costoCop": 8045,
+    "pctCostoSobreNeto": 23.99177199062584,
+    "margenCop": 25488
    },
    "operativoNoEscala": false
   }
@@ -31933,11 +32227,15 @@
    "costoBarril20LCop": 215389,
    "costoBarril30LCop": 323084,
    "costoBarril50LCop": 538473,
+   "costoBarril60LCop": 646168,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4440,
+   "costoBotella750Cop": 8045,
    "costoPintaCop": 5094,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 56000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -31957,6 +32255,16 @@
     "costoCop": 4440,
     "pctCostoSobreNeto": 78.04813282621271,
     "margenCop": 1249
+   },
+   "botella750": {
+    "precioPublicoCop": 56000,
+    "ingresoNetoCop": 33533,
+    "impuestoConsumoCop": 16096,
+    "ivaCop": 6371,
+    "impuestoBarCop": 0,
+    "costoCop": 8045,
+    "pctCostoSobreNeto": 23.99177199062584,
+    "margenCop": 25488
    },
    "operativoNoEscala": false
   }
@@ -32105,11 +32413,15 @@
    "costoBarril20LCop": 162876,
    "costoBarril30LCop": 244314,
    "costoBarril50LCop": 407190,
+   "costoBarril60LCop": 488629,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3573,
+   "costoBotella750Cop": 6076,
    "costoPintaCop": 3852,
    "precioSugeridoPintaPublicoCop": 27000,
    "precioSugeridoBotellaPublicoCop": 25000,
+   "precioSugeridoBotella750PublicoCop": 42500,
    "pinta": {
     "precioPublicoCop": 27000,
     "ingresoNetoCop": 16168,
@@ -32129,6 +32441,16 @@
     "costoCop": 3573,
     "pctCostoSobreNeto": 23.870302821786915,
     "margenCop": 11397
+   },
+   "botella750": {
+    "precioPublicoCop": 42500,
+    "ingresoNetoCop": 25449,
+    "impuestoConsumoCop": 12216,
+    "ivaCop": 4835,
+    "impuestoBarCop": 0,
+    "costoCop": 6076,
+    "pctCostoSobreNeto": 23.874736392763253,
+    "margenCop": 19373
    },
    "operativoNoEscala": false
   }
@@ -32279,11 +32601,15 @@
    "costoBarril20LCop": 162876,
    "costoBarril30LCop": 244314,
    "costoBarril50LCop": 407190,
+   "costoBarril60LCop": 488629,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3573,
+   "costoBotella750Cop": 6076,
    "costoPintaCop": 3852,
    "precioSugeridoPintaPublicoCop": 27000,
    "precioSugeridoBotellaPublicoCop": 25000,
+   "precioSugeridoBotella750PublicoCop": 42500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -32303,6 +32629,16 @@
     "costoCop": 3573,
     "pctCostoSobreNeto": 62.816586373123464,
     "margenCop": 2115
+   },
+   "botella750": {
+    "precioPublicoCop": 42500,
+    "ingresoNetoCop": 25449,
+    "impuestoConsumoCop": 12216,
+    "ivaCop": 4835,
+    "impuestoBarCop": 0,
+    "costoCop": 6076,
+    "pctCostoSobreNeto": 23.874736392763253,
+    "margenCop": 19373
    },
    "operativoNoEscala": false
   }
@@ -32451,11 +32787,15 @@
    "costoBarril20LCop": 204615,
    "costoBarril30LCop": 306923,
    "costoBarril50LCop": 511538,
+   "costoBarril60LCop": 613846,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4262,
+   "costoBotella750Cop": 7641,
    "costoPintaCop": 4839,
    "precioSugeridoPintaPublicoCop": 34000,
    "precioSugeridoBotellaPublicoCop": 30000,
+   "precioSugeridoBotella750PublicoCop": 53500,
    "pinta": {
     "precioPublicoCop": 34000,
     "ingresoNetoCop": 20359,
@@ -32475,6 +32815,16 @@
     "costoCop": 4262,
     "pctCostoSobreNeto": 23.725658148590554,
     "margenCop": 13702
+   },
+   "botella750": {
+    "precioPublicoCop": 53500,
+    "ingresoNetoCop": 32036,
+    "impuestoConsumoCop": 15377,
+    "ivaCop": 6087,
+    "impuestoBarCop": 0,
+    "costoCop": 7641,
+    "pctCostoSobreNeto": 23.85173086056569,
+    "margenCop": 24395
    },
    "operativoNoEscala": false
   }
@@ -32625,11 +32975,15 @@
    "costoBarril20LCop": 204615,
    "costoBarril30LCop": 306923,
    "costoBarril50LCop": 511538,
+   "costoBarril60LCop": 613846,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4262,
+   "costoBotella750Cop": 7641,
    "costoPintaCop": 4839,
    "precioSugeridoPintaPublicoCop": 34000,
    "precioSugeridoBotellaPublicoCop": 30000,
+   "precioSugeridoBotella750PublicoCop": 53500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -32649,6 +33003,16 @@
     "costoCop": 4262,
     "pctCostoSobreNeto": 74.9231309955491,
     "margenCop": 1427
+   },
+   "botella750": {
+    "precioPublicoCop": 53500,
+    "ingresoNetoCop": 32036,
+    "impuestoConsumoCop": 15377,
+    "ivaCop": 6087,
+    "impuestoBarCop": 0,
+    "costoCop": 7641,
+    "pctCostoSobreNeto": 23.85173086056569,
+    "margenCop": 24395
    },
    "operativoNoEscala": false
   }
@@ -32797,11 +33161,15 @@
    "costoBarril20LCop": 154326,
    "costoBarril30LCop": 231489,
    "costoBarril50LCop": 385815,
+   "costoBarril60LCop": 462979,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3432,
+   "costoBotella750Cop": 5755,
    "costoPintaCop": 3650,
    "precioSugeridoPintaPublicoCop": 25500,
    "precioSugeridoBotellaPublicoCop": 24000,
+   "precioSugeridoBotella750PublicoCop": 40500,
    "pinta": {
     "precioPublicoCop": 25500,
     "ingresoNetoCop": 15269,
@@ -32821,6 +33189,16 @@
     "costoCop": 3432,
     "pctCostoSobreNeto": 23.883251897694706,
     "margenCop": 10939
+   },
+   "botella750": {
+    "precioPublicoCop": 40500,
+    "ingresoNetoCop": 24251,
+    "impuestoConsumoCop": 11641,
+    "ivaCop": 4608,
+    "impuestoBarCop": 0,
+    "costoCop": 5755,
+    "pctCostoSobreNeto": 23.731652387467612,
+    "margenCop": 18496
    },
    "operativoNoEscala": false
   }
@@ -32971,11 +33349,15 @@
    "costoBarril20LCop": 154326,
    "costoBarril30LCop": 231489,
    "costoBarril50LCop": 385815,
+   "costoBarril60LCop": 462979,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3432,
+   "costoBotella750Cop": 5755,
    "costoPintaCop": 3650,
    "precioSugeridoPintaPublicoCop": 25500,
    "precioSugeridoBotellaPublicoCop": 24000,
+   "precioSugeridoBotella750PublicoCop": 40500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -32995,6 +33377,16 @@
     "costoCop": 3432,
     "pctCostoSobreNeto": 60.33663637312346,
     "margenCop": 2256
+   },
+   "botella750": {
+    "precioPublicoCop": 40500,
+    "ingresoNetoCop": 24251,
+    "impuestoConsumoCop": 11641,
+    "ivaCop": 4608,
+    "impuestoBarCop": 0,
+    "costoCop": 5755,
+    "pctCostoSobreNeto": 23.731652387467612,
+    "margenCop": 18496
    },
    "operativoNoEscala": false
   }
@@ -33143,11 +33535,15 @@
    "costoBarril20LCop": 196065,
    "costoBarril30LCop": 294098,
    "costoBarril50LCop": 490163,
+   "costoBarril60LCop": 588196,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4121,
+   "costoBotella750Cop": 7320,
    "costoPintaCop": 4637,
    "precioSugeridoPintaPublicoCop": 32500,
    "precioSugeridoBotellaPublicoCop": 29000,
+   "precioSugeridoBotella750PublicoCop": 51000,
    "pinta": {
     "precioPublicoCop": 32500,
     "ingresoNetoCop": 19461,
@@ -33167,6 +33563,16 @@
     "costoCop": 4121,
     "pctCostoSobreNeto": 23.73138687785229,
     "margenCop": 13244
+   },
+   "botella750": {
+    "precioPublicoCop": 51000,
+    "ingresoNetoCop": 30539,
+    "impuestoConsumoCop": 14659,
+    "ivaCop": 5802,
+    "impuestoBarCop": 0,
+    "costoCop": 7320,
+    "pctCostoSobreNeto": 23.971043647848326,
+    "margenCop": 23218
    },
    "operativoNoEscala": false
   }
@@ -33317,11 +33723,15 @@
    "costoBarril20LCop": 196065,
    "costoBarril30LCop": 294098,
    "costoBarril50LCop": 490163,
+   "costoBarril60LCop": 588196,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4121,
+   "costoBotella750Cop": 7320,
    "costoPintaCop": 4637,
    "precioSugeridoPintaPublicoCop": 32500,
    "precioSugeridoBotellaPublicoCop": 29000,
+   "precioSugeridoBotella750PublicoCop": 51000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -33341,6 +33751,16 @@
     "costoCop": 4121,
     "pctCostoSobreNeto": 72.4431809955491,
     "margenCop": 1568
+   },
+   "botella750": {
+    "precioPublicoCop": 51000,
+    "ingresoNetoCop": 30539,
+    "impuestoConsumoCop": 14659,
+    "ivaCop": 5802,
+    "impuestoBarCop": 0,
+    "costoCop": 7320,
+    "pctCostoSobreNeto": 23.971043647848326,
+    "margenCop": 23218
    },
    "operativoNoEscala": false
   }
@@ -33489,11 +33909,15 @@
    "costoBarril20LCop": 158867,
    "costoBarril30LCop": 238301,
    "costoBarril50LCop": 397169,
+   "costoBarril60LCop": 476602,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3507,
+   "costoBotella750Cop": 5926,
    "costoPintaCop": 3757,
    "precioSugeridoPintaPublicoCop": 26500,
    "precioSugeridoBotellaPublicoCop": 24500,
+   "precioSugeridoBotella750PublicoCop": 41500,
    "pinta": {
     "precioPublicoCop": 26500,
     "ingresoNetoCop": 15868,
@@ -33513,6 +33937,16 @@
     "costoCop": 3507,
     "pctCostoSobreNeto": 23.906596313269702,
     "margenCop": 11163
+   },
+   "botella750": {
+    "precioPublicoCop": 41500,
+    "ingresoNetoCop": 24850,
+    "impuestoConsumoCop": 11928,
+    "ivaCop": 4722,
+    "impuestoBarCop": 0,
+    "costoCop": 5926,
+    "pctCostoSobreNeto": 23.845104582426487,
+    "margenCop": 18925
    },
    "operativoNoEscala": false
   }
@@ -33663,11 +34097,15 @@
    "costoBarril20LCop": 158867,
    "costoBarril30LCop": 238301,
    "costoBarril50LCop": 397169,
+   "costoBarril60LCop": 476602,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3507,
+   "costoBotella750Cop": 5926,
    "costoPintaCop": 3757,
    "precioSugeridoPintaPublicoCop": 26500,
    "precioSugeridoBotellaPublicoCop": 24500,
+   "precioSugeridoBotella750PublicoCop": 41500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -33687,6 +34125,16 @@
     "costoCop": 3507,
     "pctCostoSobreNeto": 61.653853650011335,
     "margenCop": 2181
+   },
+   "botella750": {
+    "precioPublicoCop": 41500,
+    "ingresoNetoCop": 24850,
+    "impuestoConsumoCop": 11928,
+    "ivaCop": 4722,
+    "impuestoBarCop": 0,
+    "costoCop": 5926,
+    "pctCostoSobreNeto": 23.845104582426487,
+    "margenCop": 18925
    },
    "operativoNoEscala": false
   }
@@ -33835,11 +34283,15 @@
    "costoBarril20LCop": 200607,
    "costoBarril30LCop": 300910,
    "costoBarril50LCop": 501517,
+   "costoBarril60LCop": 601820,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4196,
+   "costoBotella750Cop": 7491,
    "costoPintaCop": 4744,
    "precioSugeridoPintaPublicoCop": 33500,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52500,
    "pinta": {
     "precioPublicoCop": 33500,
     "ingresoNetoCop": 20060,
@@ -33859,6 +34311,16 @@
     "costoCop": 4196,
     "pctCostoSobreNeto": 23.75334859620851,
     "margenCop": 13469
+   },
+   "botella750": {
+    "precioPublicoCop": 52500,
+    "ingresoNetoCop": 31437,
+    "impuestoConsumoCop": 15090,
+    "ivaCop": 5973,
+    "impuestoBarCop": 0,
+    "costoCop": 7491,
+    "pctCostoSobreNeto": 23.827869419400482,
+    "margenCop": 23946
    },
    "operativoNoEscala": false
   }
@@ -34009,11 +34471,15 @@
    "costoBarril20LCop": 200607,
    "costoBarril30LCop": 300910,
    "costoBarril50LCop": 501517,
+   "costoBarril60LCop": 601820,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4196,
+   "costoBotella750Cop": 7491,
    "costoPintaCop": 4744,
    "precioSugeridoPintaPublicoCop": 33500,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -34033,6 +34499,16 @@
     "costoCop": 4196,
     "pctCostoSobreNeto": 73.76039827243697,
     "margenCop": 1493
+   },
+   "botella750": {
+    "precioPublicoCop": 52500,
+    "ingresoNetoCop": 31437,
+    "impuestoConsumoCop": 15090,
+    "ivaCop": 5973,
+    "impuestoBarCop": 0,
+    "costoCop": 7491,
+    "pctCostoSobreNeto": 23.827869419400482,
+    "margenCop": 23946
    },
    "operativoNoEscala": false
   }
@@ -34180,11 +34656,15 @@
    "costoBarril20LCop": 173650,
    "costoBarril30LCop": 260475,
    "costoBarril50LCop": 434125,
+   "costoBarril60LCop": 520950,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3751,
+   "costoBotella750Cop": 6480,
    "costoPintaCop": 4107,
    "precioSugeridoPintaPublicoCop": 29000,
    "precioSugeridoBotellaPublicoCop": 26500,
+   "precioSugeridoBotella750PublicoCop": 45500,
    "pinta": {
     "precioPublicoCop": 29000,
     "ingresoNetoCop": 17365,
@@ -34204,6 +34684,16 @@
     "costoCop": 3751,
     "pctCostoSobreNeto": 23.639437280602916,
     "margenCop": 12117
+   },
+   "botella750": {
+    "precioPublicoCop": 45500,
+    "ingresoNetoCop": 27246,
+    "impuestoConsumoCop": 13078,
+    "ivaCop": 5177,
+    "impuestoBarCop": 0,
+    "costoCop": 6480,
+    "pctCostoSobreNeto": 23.783470925872987,
+    "margenCop": 20766
    },
    "operativoNoEscala": false
   }
@@ -34338,11 +34828,15 @@
    "costoBarril20LCop": 77578,
    "costoBarril30LCop": 116367,
    "costoBarril50LCop": 193945,
+   "costoBarril60LCop": 232734,
    "costoPrimingBotellaCop": 0,
+   "costoPrimingBotella750Cop": 0,
    "costoBotella330Cop": 1280,
+   "costoBotella750Cop": 2909,
    "costoPintaCop": 1835,
    "precioSugeridoPintaPublicoCop": 13000,
    "precioSugeridoBotellaPublicoCop": 9000,
+   "precioSugeridoBotella750PublicoCop": 20500,
    "pinta": {
     "precioPublicoCop": 13000,
     "ingresoNetoCop": 7784,
@@ -34362,6 +34856,16 @@
     "costoCop": 1280,
     "pctCostoSobreNeto": 23.75179766666667,
     "margenCop": 4109
+   },
+   "botella750": {
+    "precioPublicoCop": 20500,
+    "ingresoNetoCop": 12275,
+    "impuestoConsumoCop": 5892,
+    "ivaCop": 2332,
+    "impuestoBarCop": 0,
+    "costoCop": 2909,
+    "pctCostoSobreNeto": 23.699132926829268,
+    "margenCop": 9366
    },
    "operativoNoEscala": false
   }
@@ -34522,11 +35026,15 @@
    "costoBarril20LCop": 276694,
    "costoBarril30LCop": 415042,
    "costoBarril50LCop": 691736,
+   "costoBarril60LCop": 830083,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5451,
+   "costoBotella750Cop": 10344,
    "costoPintaCop": 6544,
    "precioSugeridoPintaPublicoCop": 46000,
    "precioSugeridoBotellaPublicoCop": 38000,
+   "precioSugeridoBotella750PublicoCop": 72000,
    "pinta": {
     "precioPublicoCop": 46000,
     "ingresoNetoCop": 27545,
@@ -34546,6 +35054,16 @@
     "costoCop": 5451,
     "pctCostoSobreNeto": 23.95746207784681,
     "margenCop": 17303
+   },
+   "botella750": {
+    "precioPublicoCop": 72000,
+    "ingresoNetoCop": 43114,
+    "impuestoConsumoCop": 20695,
+    "ivaCop": 8192,
+    "impuestoBarCop": 0,
+    "costoCop": 10344,
+    "pctCostoSobreNeto": 23.992536583275843,
+    "margenCop": 32770
    },
    "operativoNoEscala": false
   }
@@ -34708,11 +35226,15 @@
    "costoBarril20LCop": 276694,
    "costoBarril30LCop": 415042,
    "costoBarril50LCop": 691736,
+   "costoBarril60LCop": 830083,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5451,
+   "costoBotella750Cop": 10344,
    "costoPintaCop": 6544,
    "precioSugeridoPintaPublicoCop": 46000,
    "precioSugeridoBotellaPublicoCop": 38000,
+   "precioSugeridoBotella750PublicoCop": 72000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -34732,6 +35254,16 @@
     "costoCop": 5451,
     "pctCostoSobreNeto": 95.82984831138724,
     "margenCop": 237
+   },
+   "botella750": {
+    "precioPublicoCop": 72000,
+    "ingresoNetoCop": 43114,
+    "impuestoConsumoCop": 20695,
+    "ivaCop": 8192,
+    "impuestoBarCop": 0,
+    "costoCop": 10344,
+    "pctCostoSobreNeto": 23.992536583275843,
+    "margenCop": 32770
    },
    "operativoNoEscala": false
   }
@@ -34892,11 +35424,15 @@
    "costoBarril20LCop": 291495,
    "costoBarril30LCop": 437243,
    "costoBarril50LCop": 728739,
+   "costoBarril60LCop": 874486,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5696,
+   "costoBotella750Cop": 10899,
    "costoPintaCop": 6894,
    "precioSugeridoPintaPublicoCop": 48000,
    "precioSugeridoBotellaPublicoCop": 40000,
+   "precioSugeridoBotella750PublicoCop": 76000,
    "pinta": {
     "precioPublicoCop": 48000,
     "ingresoNetoCop": 28743,
@@ -34916,6 +35452,16 @@
     "costoCop": 5696,
     "pctCostoSobreNeto": 23.779200444814784,
     "margenCop": 18256
+   },
+   "botella750": {
+    "precioPublicoCop": 76000,
+    "ingresoNetoCop": 45509,
+    "impuestoConsumoCop": 21844,
+    "ivaCop": 8647,
+    "impuestoBarCop": 0,
+    "costoCop": 10899,
+    "pctCostoSobreNeto": 23.9494024459507,
+    "margenCop": 34610
    },
    "operativoNoEscala": false
   }
@@ -35078,11 +35624,15 @@
    "costoBarril20LCop": 291495,
    "costoBarril30LCop": 437243,
    "costoBarril50LCop": 728739,
+   "costoBarril60LCop": 874486,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5696,
+   "costoBotella750Cop": 10899,
    "costoPintaCop": 6894,
    "precioSugeridoPintaPublicoCop": 48000,
    "precioSugeridoBotellaPublicoCop": 40000,
+   "precioSugeridoBotella750PublicoCop": 76000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -35102,6 +35652,16 @@
     "costoCop": 5696,
     "pctCostoSobreNeto": 100.12294924132541,
     "margenCop": -7
+   },
+   "botella750": {
+    "precioPublicoCop": 76000,
+    "ingresoNetoCop": 45509,
+    "impuestoConsumoCop": 21844,
+    "ivaCop": 8647,
+    "impuestoBarCop": 0,
+    "costoCop": 10899,
+    "pctCostoSobreNeto": 23.9494024459507,
+    "margenCop": 34610
    },
    "operativoNoEscala": false
   }
@@ -35262,11 +35822,15 @@
    "costoBarril20LCop": 249386,
    "costoBarril30LCop": 374079,
    "costoBarril50LCop": 623466,
+   "costoBarril60LCop": 748159,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5001,
+   "costoBotella750Cop": 9320,
    "costoPintaCop": 5898,
    "precioSugeridoPintaPublicoCop": 41500,
    "precioSugeridoBotellaPublicoCop": 35000,
+   "precioSugeridoBotella750PublicoCop": 65000,
    "pinta": {
     "precioPublicoCop": 41500,
     "ingresoNetoCop": 24850,
@@ -35286,6 +35850,16 @@
     "costoCop": 5001,
     "pctCostoSobreNeto": 23.861035211676786,
     "margenCop": 15957
+   },
+   "botella750": {
+    "precioPublicoCop": 65000,
+    "ingresoNetoCop": 38922,
+    "impuestoConsumoCop": 18683,
+    "ivaCop": 7395,
+    "impuestoBarCop": 0,
+    "costoCop": 9320,
+    "pctCostoSobreNeto": 23.945322811492574,
+    "margenCop": 29602
    },
    "operativoNoEscala": false
   }
@@ -35448,11 +36022,15 @@
    "costoBarril20LCop": 249386,
    "costoBarril30LCop": 374079,
    "costoBarril50LCop": 623466,
+   "costoBarril60LCop": 748159,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5001,
+   "costoBotella750Cop": 9320,
    "costoPintaCop": 5898,
    "precioSugeridoPintaPublicoCop": 41500,
    "precioSugeridoBotellaPublicoCop": 35000,
+   "precioSugeridoBotella750PublicoCop": 65000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -35472,6 +36050,16 @@
     "costoCop": 5001,
     "pctCostoSobreNeto": 87.90907709565133,
     "margenCop": 688
+   },
+   "botella750": {
+    "precioPublicoCop": 65000,
+    "ingresoNetoCop": 38922,
+    "impuestoConsumoCop": 18683,
+    "ivaCop": 7395,
+    "impuestoBarCop": 0,
+    "costoCop": 9320,
+    "pctCostoSobreNeto": 23.945322811492574,
+    "margenCop": 29602
    },
    "operativoNoEscala": false
   }
@@ -35632,11 +36220,15 @@
    "costoBarril20LCop": 264187,
    "costoBarril30LCop": 396281,
    "costoBarril50LCop": 660469,
+   "costoBarril60LCop": 792562,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5245,
+   "costoBotella750Cop": 9875,
    "costoPintaCop": 6248,
    "precioSugeridoPintaPublicoCop": 43500,
    "precioSugeridoBotellaPublicoCop": 36500,
+   "precioSugeridoBotella750PublicoCop": 69000,
    "pinta": {
     "precioPublicoCop": 43500,
     "ingresoNetoCop": 26048,
@@ -35656,6 +36248,16 @@
     "costoCop": 5245,
     "pctCostoSobreNeto": 23.99782715734521,
     "margenCop": 16611
+   },
+   "botella750": {
+    "precioPublicoCop": 69000,
+    "ingresoNetoCop": 41317,
+    "impuestoConsumoCop": 19832,
+    "ivaCop": 7850,
+    "impuestoBarCop": 0,
+    "costoCop": 9875,
+    "pctCostoSobreNeto": 23.900549777440713,
+    "margenCop": 31442
    },
    "operativoNoEscala": false
   }
@@ -35818,11 +36420,15 @@
    "costoBarril20LCop": 264187,
    "costoBarril30LCop": 396281,
    "costoBarril50LCop": 660469,
+   "costoBarril60LCop": 792562,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5245,
+   "costoBotella750Cop": 9875,
    "costoPintaCop": 6248,
    "precioSugeridoPintaPublicoCop": 43500,
    "precioSugeridoBotellaPublicoCop": 36500,
+   "precioSugeridoBotella750PublicoCop": 69000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -35842,6 +36448,16 @@
     "costoCop": 5245,
     "pctCostoSobreNeto": 92.2021780255895,
     "margenCop": 444
+   },
+   "botella750": {
+    "precioPublicoCop": 69000,
+    "ingresoNetoCop": 41317,
+    "impuestoConsumoCop": 19832,
+    "ivaCop": 7850,
+    "impuestoBarCop": 0,
+    "costoCop": 9875,
+    "pctCostoSobreNeto": 23.900549777440713,
+    "margenCop": 31442
    },
    "operativoNoEscala": false
   }
@@ -36002,11 +36618,15 @@
    "costoBarril20LCop": 237259,
    "costoBarril30LCop": 355888,
    "costoBarril50LCop": 593147,
+   "costoBarril60LCop": 711776,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4801,
+   "costoBotella750Cop": 8865,
    "costoPintaCop": 5611,
    "precioSugeridoPintaPublicoCop": 39500,
    "precioSugeridoBotellaPublicoCop": 33500,
+   "precioSugeridoBotella750PublicoCop": 62000,
    "pinta": {
     "precioPublicoCop": 39500,
     "ingresoNetoCop": 23653,
@@ -36026,6 +36646,16 @@
     "costoCop": 4801,
     "pctCostoSobreNeto": 23.93189452093256,
     "margenCop": 15259
+   },
+   "botella750": {
+    "precioPublicoCop": 62000,
+    "ingresoNetoCop": 37126,
+    "impuestoConsumoCop": 17820,
+    "ivaCop": 7054,
+    "impuestoBarCop": 0,
+    "costoCop": 8865,
+    "pctCostoSobreNeto": 23.878976042934045,
+    "margenCop": 28260
    },
    "operativoNoEscala": false
   }
@@ -36188,11 +36818,15 @@
    "costoBarril20LCop": 237259,
    "costoBarril30LCop": 355888,
    "costoBarril50LCop": 593147,
+   "costoBarril60LCop": 711776,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4801,
+   "costoBotella750Cop": 8865,
    "costoPintaCop": 5611,
    "precioSugeridoPintaPublicoCop": 39500,
    "precioSugeridoBotellaPublicoCop": 33500,
+   "precioSugeridoBotella750PublicoCop": 62000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -36212,6 +36846,16 @@
     "costoCop": 4801,
     "pctCostoSobreNeto": 84.39141752118324,
     "margenCop": 888
+   },
+   "botella750": {
+    "precioPublicoCop": 62000,
+    "ingresoNetoCop": 37126,
+    "impuestoConsumoCop": 17820,
+    "ivaCop": 7054,
+    "impuestoBarCop": 0,
+    "costoCop": 8865,
+    "pctCostoSobreNeto": 23.878976042934045,
+    "margenCop": 28260
    },
    "operativoNoEscala": false
   }
@@ -36372,11 +37016,15 @@
    "costoBarril20LCop": 252060,
    "costoBarril30LCop": 378090,
    "costoBarril50LCop": 630149,
+   "costoBarril60LCop": 756179,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5045,
+   "costoBotella750Cop": 9420,
    "costoPintaCop": 5961,
    "precioSugeridoPintaPublicoCop": 41500,
    "precioSugeridoBotellaPublicoCop": 35500,
+   "precioSugeridoBotella750PublicoCop": 66000,
    "pinta": {
     "precioPublicoCop": 41500,
     "ingresoNetoCop": 24850,
@@ -36396,6 +37044,16 @@
     "costoCop": 5045,
     "pctCostoSobreNeto": 23.732476768609953,
     "margenCop": 16213
+   },
+   "botella750": {
+    "precioPublicoCop": 66000,
+    "ingresoNetoCop": 39521,
+    "impuestoConsumoCop": 18970,
+    "ivaCop": 7509,
+    "impuestoBarCop": 0,
+    "costoCop": 9420,
+    "pctCostoSobreNeto": 23.836188887247015,
+    "margenCop": 30101
    },
    "operativoNoEscala": false
   }
@@ -36558,11 +37216,15 @@
    "costoBarril20LCop": 252060,
    "costoBarril30LCop": 378090,
    "costoBarril50LCop": 630149,
+   "costoBarril60LCop": 756179,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5045,
+   "costoBotella750Cop": 9420,
    "costoPintaCop": 5961,
    "precioSugeridoPintaPublicoCop": 41500,
    "precioSugeridoBotellaPublicoCop": 35500,
+   "precioSugeridoBotella750PublicoCop": 66000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -36582,6 +37244,16 @@
     "costoCop": 5045,
     "pctCostoSobreNeto": 88.6845184511214,
     "margenCop": 644
+   },
+   "botella750": {
+    "precioPublicoCop": 66000,
+    "ingresoNetoCop": 39521,
+    "impuestoConsumoCop": 18970,
+    "ivaCop": 7509,
+    "impuestoBarCop": 0,
+    "costoCop": 9420,
+    "pctCostoSobreNeto": 23.836188887247015,
+    "margenCop": 30101
    },
    "operativoNoEscala": false
   }
@@ -36742,11 +37414,15 @@
    "costoBarril20LCop": 247709,
    "costoBarril30LCop": 371563,
    "costoBarril50LCop": 619272,
+   "costoBarril60LCop": 743127,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4973,
+   "costoBotella750Cop": 9257,
    "costoPintaCop": 5858,
    "precioSugeridoPintaPublicoCop": 41000,
    "precioSugeridoBotellaPublicoCop": 35000,
+   "precioSugeridoBotella750PublicoCop": 64500,
    "pinta": {
     "precioPublicoCop": 41000,
     "ingresoNetoCop": 24551,
@@ -36766,6 +37442,16 @@
     "costoCop": 4973,
     "pctCostoSobreNeto": 23.728971249736784,
     "margenCop": 15985
+   },
+   "botella750": {
+    "precioPublicoCop": 64500,
+    "ingresoNetoCop": 38623,
+    "impuestoConsumoCop": 18539,
+    "ivaCop": 7338,
+    "impuestoBarCop": 0,
+    "costoCop": 9257,
+    "pctCostoSobreNeto": 23.96807588938645,
+    "margenCop": 29366
    },
    "operativoNoEscala": false
   }
@@ -36928,11 +37614,15 @@
    "costoBarril20LCop": 247709,
    "costoBarril30LCop": 371563,
    "costoBarril50LCop": 619272,
+   "costoBarril60LCop": 743127,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4973,
+   "costoBotella750Cop": 9257,
    "costoPintaCop": 5858,
    "precioSugeridoPintaPublicoCop": 41000,
    "precioSugeridoBotellaPublicoCop": 35000,
+   "precioSugeridoBotella750PublicoCop": 64500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -36952,6 +37642,16 @@
     "costoCop": 4973,
     "pctCostoSobreNeto": 87.422525656925,
     "margenCop": 715
+   },
+   "botella750": {
+    "precioPublicoCop": 64500,
+    "ingresoNetoCop": 38623,
+    "impuestoConsumoCop": 18539,
+    "ivaCop": 7338,
+    "impuestoBarCop": 0,
+    "costoCop": 9257,
+    "pctCostoSobreNeto": 23.96807588938645,
+    "margenCop": 29366
    },
    "operativoNoEscala": false
   }
@@ -37112,11 +37812,15 @@
    "costoBarril20LCop": 262510,
    "costoBarril30LCop": 393765,
    "costoBarril50LCop": 656275,
+   "costoBarril60LCop": 787530,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5217,
+   "costoBotella750Cop": 9812,
    "costoPintaCop": 6208,
    "precioSugeridoPintaPublicoCop": 43500,
    "precioSugeridoBotellaPublicoCop": 36500,
+   "precioSugeridoBotella750PublicoCop": 68500,
    "pinta": {
     "precioPublicoCop": 43500,
     "ingresoNetoCop": 26048,
@@ -37136,6 +37840,16 @@
     "costoCop": 5217,
     "pctCostoSobreNeto": 23.87119048151233,
     "margenCop": 16639
+   },
+   "botella750": {
+    "precioPublicoCop": 68500,
+    "ingresoNetoCop": 41018,
+    "impuestoConsumoCop": 19689,
+    "ivaCop": 7793,
+    "impuestoBarCop": 0,
+    "costoCop": 9812,
+    "pctCostoSobreNeto": 23.92164739798275,
+    "margenCop": 31206
    },
    "operativoNoEscala": false
   }
@@ -37298,11 +38012,15 @@
    "costoBarril20LCop": 262510,
    "costoBarril30LCop": 393765,
    "costoBarril50LCop": 656275,
+   "costoBarril60LCop": 787530,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5217,
+   "costoBotella750Cop": 9812,
    "costoPintaCop": 6208,
    "precioSugeridoPintaPublicoCop": 43500,
    "precioSugeridoBotellaPublicoCop": 36500,
+   "precioSugeridoBotella750PublicoCop": 68500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -37322,6 +38040,16 @@
     "costoCop": 5217,
     "pctCostoSobreNeto": 91.71562658686317,
     "margenCop": 471
+   },
+   "botella750": {
+    "precioPublicoCop": 68500,
+    "ingresoNetoCop": 41018,
+    "impuestoConsumoCop": 19689,
+    "ivaCop": 7793,
+    "impuestoBarCop": 0,
+    "costoCop": 9812,
+    "pctCostoSobreNeto": 23.92164739798275,
+    "margenCop": 31206
    },
    "operativoNoEscala": false
   }
@@ -37481,11 +38209,15 @@
    "costoBarril20LCop": 276694,
    "costoBarril30LCop": 415042,
    "costoBarril50LCop": 691736,
+   "costoBarril60LCop": 830083,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5451,
+   "costoBotella750Cop": 10344,
    "costoPintaCop": 6544,
    "precioSugeridoPintaPublicoCop": 46000,
    "precioSugeridoBotellaPublicoCop": 38000,
+   "precioSugeridoBotella750PublicoCop": 72000,
    "pinta": {
     "precioPublicoCop": 46000,
     "ingresoNetoCop": 27545,
@@ -37505,6 +38237,16 @@
     "costoCop": 5451,
     "pctCostoSobreNeto": 23.95746207784681,
     "margenCop": 17303
+   },
+   "botella750": {
+    "precioPublicoCop": 72000,
+    "ingresoNetoCop": 43114,
+    "impuestoConsumoCop": 20695,
+    "ivaCop": 8192,
+    "impuestoBarCop": 0,
+    "costoCop": 10344,
+    "pctCostoSobreNeto": 23.992536583275843,
+    "margenCop": 32770
    },
    "operativoNoEscala": false
   }
@@ -37651,11 +38393,15 @@
    "costoBarril20LCop": 134900,
    "costoBarril30LCop": 202350,
    "costoBarril50LCop": 337250,
+   "costoBarril60LCop": 404700,
    "costoPrimingBotellaCop": 0,
+   "costoPrimingBotella750Cop": 0,
    "costoBotella330Cop": 2226,
+   "costoBotella750Cop": 5059,
    "costoPintaCop": 3190,
    "precioSugeridoPintaPublicoCop": 22500,
    "precioSugeridoBotellaPublicoCop": 15500,
+   "precioSugeridoBotella750PublicoCop": 35500,
    "pinta": {
     "precioPublicoCop": 22500,
     "ingresoNetoCop": 13473,
@@ -37675,6 +38421,16 @@
     "costoCop": 2226,
     "pctCostoSobreNeto": 23.981738709677415,
     "margenCop": 7056
+   },
+   "botella750": {
+    "precioPublicoCop": 35500,
+    "ingresoNetoCop": 21257,
+    "impuestoConsumoCop": 10204,
+    "ivaCop": 4039,
+    "impuestoBarCop": 0,
+    "costoCop": 5059,
+    "pctCostoSobreNeto": 23.797499999999996,
+    "margenCop": 16199
    },
    "operativoNoEscala": false
   }
@@ -37803,11 +38559,15 @@
    "costoBarril20LCop": 195794,
    "costoBarril30LCop": 293691,
    "costoBarril50LCop": 489486,
+   "costoBarril60LCop": 587383,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4117,
+   "costoBotella750Cop": 7310,
    "costoPintaCop": 4631,
    "precioSugeridoPintaPublicoCop": 32500,
    "precioSugeridoBotellaPublicoCop": 29000,
+   "precioSugeridoBotella750PublicoCop": 51000,
    "pinta": {
     "precioPublicoCop": 32500,
     "ingresoNetoCop": 19461,
@@ -37827,6 +38587,16 @@
     "costoCop": 4117,
     "pctCostoSobreNeto": 23.705629695714606,
     "margenCop": 13249
+   },
+   "botella750": {
+    "precioPublicoCop": 51000,
+    "ingresoNetoCop": 30539,
+    "impuestoConsumoCop": 14659,
+    "ivaCop": 5802,
+    "impuestoBarCop": 0,
+    "costoCop": 7310,
+    "pctCostoSobreNeto": 23.937756736886083,
+    "margenCop": 23229
    },
    "operativoNoEscala": false
   }
@@ -37957,11 +38727,15 @@
    "costoBarril20LCop": 195794,
    "costoBarril30LCop": 293691,
    "costoBarril50LCop": 489486,
+   "costoBarril60LCop": 587383,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4117,
+   "costoBotella750Cop": 7310,
    "costoPintaCop": 4631,
    "precioSugeridoPintaPublicoCop": 32500,
    "precioSugeridoBotellaPublicoCop": 29000,
+   "precioSugeridoBotella750PublicoCop": 51000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -37981,6 +38755,16 @@
     "costoCop": 4117,
     "pctCostoSobreNeto": 72.3645538079709,
     "margenCop": 1572
+   },
+   "botella750": {
+    "precioPublicoCop": 51000,
+    "ingresoNetoCop": 30539,
+    "impuestoConsumoCop": 14659,
+    "ivaCop": 5802,
+    "impuestoBarCop": 0,
+    "costoCop": 7310,
+    "pctCostoSobreNeto": 23.937756736886083,
+    "margenCop": 23229
    },
    "operativoNoEscala": false
   }
@@ -38109,11 +38893,15 @@
    "costoBarril20LCop": 238040,
    "costoBarril30LCop": 357060,
    "costoBarril50LCop": 595101,
+   "costoBarril60LCop": 714121,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4814,
+   "costoBotella750Cop": 8895,
    "costoPintaCop": 5630,
    "precioSugeridoPintaPublicoCop": 39500,
    "precioSugeridoBotellaPublicoCop": 33500,
+   "precioSugeridoBotella750PublicoCop": 62000,
    "pinta": {
     "precioPublicoCop": 39500,
     "ingresoNetoCop": 23653,
@@ -38133,6 +38921,16 @@
     "costoCop": 4814,
     "pctCostoSobreNeto": 23.99618937563171,
     "margenCop": 15246
+   },
+   "botella750": {
+    "precioPublicoCop": 62000,
+    "ingresoNetoCop": 37126,
+    "impuestoConsumoCop": 17820,
+    "ivaCop": 7054,
+    "impuestoBarCop": 0,
+    "costoCop": 8895,
+    "pctCostoSobreNeto": 23.95793050160053,
+    "margenCop": 28231
    },
    "operativoNoEscala": false
   }
@@ -38263,11 +39061,15 @@
    "costoBarril20LCop": 238040,
    "costoBarril30LCop": 357060,
    "costoBarril50LCop": 595101,
+   "costoBarril60LCop": 714121,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4814,
+   "costoBotella750Cop": 8895,
    "costoPintaCop": 5630,
    "precioSugeridoPintaPublicoCop": 39500,
    "precioSugeridoBotellaPublicoCop": 33500,
+   "precioSugeridoBotella750PublicoCop": 62000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -38287,6 +39089,16 @@
     "costoCop": 4814,
     "pctCostoSobreNeto": 84.61814148249078,
     "margenCop": 875
+   },
+   "botella750": {
+    "precioPublicoCop": 62000,
+    "ingresoNetoCop": 37126,
+    "impuestoConsumoCop": 17820,
+    "ivaCop": 7054,
+    "impuestoBarCop": 0,
+    "costoCop": 8895,
+    "pctCostoSobreNeto": 23.95793050160053,
+    "margenCop": 28231
    },
    "operativoNoEscala": false
   }
@@ -38415,11 +39227,15 @@
    "costoBarril20LCop": 168933,
    "costoBarril30LCop": 253399,
    "costoBarril50LCop": 422332,
+   "costoBarril60LCop": 506798,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3673,
+   "costoBotella750Cop": 6303,
    "costoPintaCop": 3995,
    "precioSugeridoPintaPublicoCop": 28000,
    "precioSugeridoBotellaPublicoCop": 26000,
+   "precioSugeridoBotella750PublicoCop": 44000,
    "pinta": {
     "precioPublicoCop": 28000,
     "ingresoNetoCop": 16766,
@@ -38439,6 +39255,16 @@
     "costoCop": 3673,
     "pctCostoSobreNeto": 23.59409561384972,
     "margenCop": 11896
+   },
+   "botella750": {
+    "precioPublicoCop": 44000,
+    "ingresoNetoCop": 26347,
+    "impuestoConsumoCop": 12647,
+    "ivaCop": 5006,
+    "impuestoBarCop": 0,
+    "costoCop": 6303,
+    "pctCostoSobreNeto": 23.922855679756854,
+    "margenCop": 20044
    },
    "operativoNoEscala": false
   }
@@ -38569,11 +39395,15 @@
    "costoBarril20LCop": 168933,
    "costoBarril30LCop": 253399,
    "costoBarril50LCop": 422332,
+   "costoBarril60LCop": 506798,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3673,
+   "costoBotella750Cop": 6303,
    "costoPintaCop": 3995,
    "precioSugeridoPintaPublicoCop": 28000,
    "precioSugeridoBotellaPublicoCop": 26000,
+   "precioSugeridoBotella750PublicoCop": 44000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -38593,6 +39423,16 @@
     "costoCop": 3673,
     "pctCostoSobreNeto": 64.5733143115887,
     "margenCop": 2015
+   },
+   "botella750": {
+    "precioPublicoCop": 44000,
+    "ingresoNetoCop": 26347,
+    "impuestoConsumoCop": 12647,
+    "ivaCop": 5006,
+    "impuestoBarCop": 0,
+    "costoCop": 6303,
+    "pctCostoSobreNeto": 23.922855679756854,
+    "margenCop": 20044
    },
    "operativoNoEscala": false
   }
@@ -38721,11 +39561,15 @@
    "costoBarril20LCop": 211179,
    "costoBarril30LCop": 316768,
    "costoBarril50LCop": 527947,
+   "costoBarril60LCop": 633537,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4370,
+   "costoBotella750Cop": 7887,
    "costoPintaCop": 4994,
    "precioSugeridoPintaPublicoCop": 35000,
    "precioSugeridoBotellaPublicoCop": 30500,
+   "precioSugeridoBotella750PublicoCop": 55000,
    "pinta": {
     "precioPublicoCop": 35000,
     "ingresoNetoCop": 20958,
@@ -38745,6 +39589,16 @@
     "costoCop": 4370,
     "pctCostoSobreNeto": 23.929690782558406,
     "margenCop": 13893
+   },
+   "botella750": {
+    "precioPublicoCop": 55000,
+    "ingresoNetoCop": 32934,
+    "impuestoConsumoCop": 15808,
+    "ivaCop": 6257,
+    "impuestoBarCop": 0,
+    "costoCop": 7887,
+    "pctCostoSobreNeto": 23.948577225951706,
+    "margenCop": 25047
    },
    "operativoNoEscala": false
   }
@@ -38875,11 +39729,15 @@
    "costoBarril20LCop": 211179,
    "costoBarril30LCop": 316768,
    "costoBarril50LCop": 527947,
+   "costoBarril60LCop": 633537,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4370,
+   "costoBotella750Cop": 7887,
    "costoPintaCop": 4994,
    "precioSugeridoPintaPublicoCop": 35000,
    "precioSugeridoBotellaPublicoCop": 30500,
+   "precioSugeridoBotella750PublicoCop": 55000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -38899,6 +39757,16 @@
     "costoCop": 4370,
     "pctCostoSobreNeto": 76.82690198610857,
     "margenCop": 1318
+   },
+   "botella750": {
+    "precioPublicoCop": 55000,
+    "ingresoNetoCop": 32934,
+    "impuestoConsumoCop": 15808,
+    "ivaCop": 6257,
+    "impuestoBarCop": 0,
+    "costoCop": 7887,
+    "pctCostoSobreNeto": 23.948577225951706,
+    "margenCop": 25047
    },
    "operativoNoEscala": false
   }
@@ -39027,11 +39895,15 @@
    "costoBarril20LCop": 157394,
    "costoBarril30LCop": 236091,
    "costoBarril50LCop": 393486,
+   "costoBarril60LCop": 472183,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3483,
+   "costoBotella750Cop": 5870,
    "costoPintaCop": 3722,
    "precioSugeridoPintaPublicoCop": 26000,
    "precioSugeridoBotellaPublicoCop": 24500,
+   "precioSugeridoBotella750PublicoCop": 41000,
    "pinta": {
     "precioPublicoCop": 26000,
     "ingresoNetoCop": 15569,
@@ -39051,6 +39923,16 @@
     "costoCop": 3483,
     "pctCostoSobreNeto": 23.74090837513722,
     "margenCop": 11188
+   },
+   "botella750": {
+    "precioPublicoCop": 41000,
+    "ingresoNetoCop": 24551,
+    "impuestoConsumoCop": 11784,
+    "ivaCop": 4665,
+    "impuestoBarCop": 0,
+    "costoCop": 5870,
+    "pctCostoSobreNeto": 23.910878890846003,
+    "margenCop": 18681
    },
    "operativoNoEscala": false
   }
@@ -39181,11 +40063,15 @@
    "costoBarril20LCop": 157394,
    "costoBarril30LCop": 236091,
    "costoBarril50LCop": 393486,
+   "costoBarril60LCop": 472183,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3483,
+   "costoBotella750Cop": 5870,
    "costoPintaCop": 3722,
    "precioSugeridoPintaPublicoCop": 26000,
    "precioSugeridoBotellaPublicoCop": 24500,
+   "precioSugeridoBotella750PublicoCop": 41000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -39205,6 +40091,16 @@
     "costoCop": 3483,
     "pctCostoSobreNeto": 61.22655317798548,
     "margenCop": 2206
+   },
+   "botella750": {
+    "precioPublicoCop": 41000,
+    "ingresoNetoCop": 24551,
+    "impuestoConsumoCop": 11784,
+    "ivaCop": 4665,
+    "impuestoBarCop": 0,
+    "costoCop": 5870,
+    "pctCostoSobreNeto": 23.910878890846003,
+    "margenCop": 18681
    },
    "operativoNoEscala": false
   }
@@ -39333,11 +40229,15 @@
    "costoBarril20LCop": 199640,
    "costoBarril30LCop": 299461,
    "costoBarril50LCop": 499101,
+   "costoBarril60LCop": 598921,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4180,
+   "costoBotella750Cop": 7455,
    "costoPintaCop": 4721,
    "precioSugeridoPintaPublicoCop": 33000,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52000,
    "pinta": {
     "precioPublicoCop": 33000,
     "ingresoNetoCop": 19760,
@@ -39357,6 +40257,16 @@
     "costoCop": 4180,
     "pctCostoSobreNeto": 23.663096206739002,
     "margenCop": 13485
+   },
+   "botella750": {
+    "precioPublicoCop": 52000,
+    "ingresoNetoCop": 31138,
+    "impuestoConsumoCop": 14946,
+    "ivaCop": 5916,
+    "impuestoBarCop": 0,
+    "costoCop": 7455,
+    "pctCostoSobreNeto": 23.94061792389863,
+    "margenCop": 23683
    },
    "operativoNoEscala": false
   }
@@ -39487,11 +40397,15 @@
    "costoBarril20LCop": 199640,
    "costoBarril30LCop": 299461,
    "costoBarril50LCop": 499101,
+   "costoBarril60LCop": 598921,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4180,
+   "costoBotella750Cop": 7455,
    "costoPintaCop": 4721,
    "precioSugeridoPintaPublicoCop": 33000,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -39511,6 +40425,16 @@
     "costoCop": 4180,
     "pctCostoSobreNeto": 73.48014085250534,
     "margenCop": 1509
+   },
+   "botella750": {
+    "precioPublicoCop": 52000,
+    "ingresoNetoCop": 31138,
+    "impuestoConsumoCop": 14946,
+    "ivaCop": 5916,
+    "impuestoBarCop": 0,
+    "costoCop": 7455,
+    "pctCostoSobreNeto": 23.94061792389863,
+    "margenCop": 23683
    },
    "operativoNoEscala": false
   }
@@ -39639,11 +40563,15 @@
    "costoBarril20LCop": 167630,
    "costoBarril30LCop": 251445,
    "costoBarril50LCop": 419075,
+   "costoBarril60LCop": 502891,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3652,
+   "costoBotella750Cop": 6254,
    "costoPintaCop": 3964,
    "precioSugeridoPintaPublicoCop": 28000,
    "precioSugeridoBotellaPublicoCop": 25500,
+   "precioSugeridoBotella750PublicoCop": 44000,
    "pinta": {
     "precioPublicoCop": 28000,
     "ingresoNetoCop": 16766,
@@ -39663,6 +40591,16 @@
     "costoCop": 3652,
     "pctCostoSobreNeto": 23.91596885897116,
     "margenCop": 11618
+   },
+   "botella750": {
+    "precioPublicoCop": 44000,
+    "ingresoNetoCop": 26347,
+    "impuestoConsumoCop": 12647,
+    "ivaCop": 5006,
+    "impuestoBarCop": 0,
+    "costoCop": 6254,
+    "pctCostoSobreNeto": 23.737458982632464,
+    "margenCop": 20093
    },
    "operativoNoEscala": false
   }
@@ -39793,11 +40731,15 @@
    "costoBarril20LCop": 167630,
    "costoBarril30LCop": 251445,
    "costoBarril50LCop": 419075,
+   "costoBarril60LCop": 502891,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3652,
+   "costoBotella750Cop": 6254,
    "costoPintaCop": 3964,
    "precioSugeridoPintaPublicoCop": 28000,
    "precioSugeridoBotellaPublicoCop": 25500,
+   "precioSugeridoBotella750PublicoCop": 44000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -39817,6 +40759,16 @@
     "costoCop": 3652,
     "pctCostoSobreNeto": 64.19549535829101,
     "margenCop": 2037
+   },
+   "botella750": {
+    "precioPublicoCop": 44000,
+    "ingresoNetoCop": 26347,
+    "impuestoConsumoCop": 12647,
+    "ivaCop": 5006,
+    "impuestoBarCop": 0,
+    "costoCop": 6254,
+    "pctCostoSobreNeto": 23.737458982632464,
+    "margenCop": 20093
    },
    "operativoNoEscala": false
   }
@@ -39945,11 +40897,15 @@
    "costoBarril20LCop": 209876,
    "costoBarril30LCop": 314814,
    "costoBarril50LCop": 524691,
+   "costoBarril60LCop": 629629,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4349,
+   "costoBotella750Cop": 7838,
    "costoPintaCop": 4964,
    "precioSugeridoPintaPublicoCop": 35000,
    "precioSugeridoBotellaPublicoCop": 30500,
+   "precioSugeridoBotella750PublicoCop": 55000,
    "pinta": {
     "precioPublicoCop": 35000,
     "ingresoNetoCop": 20958,
@@ -39969,6 +40925,16 @@
     "costoCop": 4349,
     "pctCostoSobreNeto": 23.812009469236177,
     "margenCop": 13915
+   },
+   "botella750": {
+    "precioPublicoCop": 55000,
+    "ingresoNetoCop": 32934,
+    "impuestoConsumoCop": 15808,
+    "ivaCop": 6257,
+    "impuestoBarCop": 0,
+    "costoCop": 7838,
+    "pctCostoSobreNeto": 23.800259868252198,
+    "margenCop": 25096
    },
    "operativoNoEscala": false
   }
@@ -40099,11 +41065,15 @@
    "costoBarril20LCop": 209876,
    "costoBarril30LCop": 314814,
    "costoBarril50LCop": 524691,
+   "costoBarril60LCop": 629629,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4349,
+   "costoBotella750Cop": 7838,
    "costoPintaCop": 4964,
    "precioSugeridoPintaPublicoCop": 35000,
    "precioSugeridoBotellaPublicoCop": 30500,
+   "precioSugeridoBotella750PublicoCop": 55000,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -40123,6 +41093,16 @@
     "costoCop": 4349,
     "pctCostoSobreNeto": 76.44908303281088,
     "margenCop": 1340
+   },
+   "botella750": {
+    "precioPublicoCop": 55000,
+    "ingresoNetoCop": 32934,
+    "impuestoConsumoCop": 15808,
+    "ivaCop": 6257,
+    "impuestoBarCop": 0,
+    "costoCop": 7838,
+    "pctCostoSobreNeto": 23.800259868252198,
+    "margenCop": 25096
    },
    "operativoNoEscala": false
   }
@@ -40250,11 +41230,15 @@
    "costoBarril20LCop": 195794,
    "costoBarril30LCop": 293691,
    "costoBarril50LCop": 489486,
+   "costoBarril60LCop": 587383,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4117,
+   "costoBotella750Cop": 7310,
    "costoPintaCop": 4631,
    "precioSugeridoPintaPublicoCop": 32500,
    "precioSugeridoBotellaPublicoCop": 29000,
+   "precioSugeridoBotella750PublicoCop": 51000,
    "pinta": {
     "precioPublicoCop": 32500,
     "ingresoNetoCop": 19461,
@@ -40274,6 +41258,16 @@
     "costoCop": 4117,
     "pctCostoSobreNeto": 23.705629695714606,
     "margenCop": 13249
+   },
+   "botella750": {
+    "precioPublicoCop": 51000,
+    "ingresoNetoCop": 30539,
+    "impuestoConsumoCop": 14659,
+    "ivaCop": 5802,
+    "impuestoBarCop": 0,
+    "costoCop": 7310,
+    "pctCostoSobreNeto": 23.937756736886083,
+    "margenCop": 23229
    },
    "operativoNoEscala": false
   }
@@ -40388,11 +41382,15 @@
    "costoBarril20LCop": 96468,
    "costoBarril30LCop": 144702,
    "costoBarril50LCop": 241170,
+   "costoBarril60LCop": 289404,
    "costoPrimingBotellaCop": 0,
+   "costoPrimingBotella750Cop": 0,
    "costoBotella330Cop": 1592,
+   "costoBotella750Cop": 3618,
    "costoPintaCop": 2281,
    "precioSugeridoPintaPublicoCop": 16000,
    "precioSugeridoBotellaPublicoCop": 11500,
+   "precioSugeridoBotella750PublicoCop": 25500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 9581,
@@ -40412,6 +41410,16 @@
     "costoCop": 1592,
     "pctCostoSobreNeto": 23.11457165217391,
     "margenCop": 5295
+   },
+   "botella750": {
+    "precioPublicoCop": 25500,
+    "ingresoNetoCop": 15269,
+    "impuestoConsumoCop": 7329,
+    "ivaCop": 2901,
+    "impuestoBarCop": 0,
+    "costoCop": 3618,
+    "pctCostoSobreNeto": 23.69140588235294,
+    "margenCop": 11652
    },
    "operativoNoEscala": false
   }
@@ -40561,11 +41569,15 @@
    "costoBarril20LCop": 317549,
    "costoBarril30LCop": 476324,
    "costoBarril50LCop": 793874,
+   "costoBarril60LCop": 952648,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 6126,
+   "costoBotella750Cop": 11876,
    "costoPintaCop": 7510,
    "precioSugeridoPintaPublicoCop": 52500,
    "precioSugeridoBotellaPublicoCop": 43000,
+   "precioSugeridoBotella750PublicoCop": 83000,
    "pinta": {
     "precioPublicoCop": 52500,
     "ingresoNetoCop": 31437,
@@ -40585,6 +41597,16 @@
     "costoCop": 6126,
     "pctCostoSobreNeto": 23.78975951595296,
     "margenCop": 19623
+   },
+   "botella750": {
+    "precioPublicoCop": 83000,
+    "ingresoNetoCop": 49701,
+    "impuestoConsumoCop": 23856,
+    "ivaCop": 9443,
+    "impuestoBarCop": 0,
+    "costoCop": 11876,
+    "pctCostoSobreNeto": 23.895390448685028,
+    "margenCop": 37824
    },
    "operativoNoEscala": true
   }
@@ -40734,11 +41756,15 @@
    "costoBarril20LCop": 1770640,
    "costoBarril30LCop": 2655960,
    "costoBarril50LCop": 4426601,
+   "costoBarril60LCop": 5311921,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 30102,
+   "costoBotella750Cop": 66367,
    "costoPintaCop": 41876,
    "precioSugeridoPintaPublicoCop": 291500,
    "precioSugeridoBotellaPublicoCop": 209500,
+   "precioSugeridoBotella750PublicoCop": 462000,
    "pinta": {
     "precioPublicoCop": 291500,
     "ingresoNetoCop": 174551,
@@ -40758,6 +41784,16 @@
     "costoCop": 30102,
     "pctCostoSobreNeto": 23.99499598656791,
     "margenCop": 95348
+   },
+   "botella750": {
+    "precioPublicoCop": 462000,
+    "ingresoNetoCop": 276647,
+    "impuestoConsumoCop": 132790,
+    "ivaCop": 52563,
+    "impuestoBarCop": 0,
+    "costoCop": 66367,
+    "pctCostoSobreNeto": 23.989825163252547,
+    "margenCop": 210280
    },
    "operativoNoEscala": false
   }
@@ -40905,11 +41941,15 @@
    "costoBarril20LCop": 343135,
    "costoBarril30LCop": 514702,
    "costoBarril50LCop": 857837,
+   "costoBarril60LCop": 1029404,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 6548,
+   "costoBotella750Cop": 12836,
    "costoPintaCop": 8115,
    "precioSugeridoPintaPublicoCop": 56500,
    "precioSugeridoBotellaPublicoCop": 46000,
+   "precioSugeridoBotella750PublicoCop": 89500,
    "pinta": {
     "precioPublicoCop": 56500,
     "ingresoNetoCop": 33832,
@@ -40929,6 +41969,16 @@
     "costoCop": 6548,
     "pctCostoSobreNeto": 23.770873837602764,
     "margenCop": 20997
+   },
+   "botella750": {
+    "precioPublicoCop": 89500,
+    "ingresoNetoCop": 53593,
+    "impuestoConsumoCop": 25725,
+    "ivaCop": 10183,
+    "impuestoBarCop": 0,
+    "costoCop": 12836,
+    "pctCostoSobreNeto": 23.95023353300475,
+    "margenCop": 40757
    },
    "operativoNoEscala": true
   }
@@ -41075,11 +42125,15 @@
    "costoBarril20LCop": 90991,
    "costoBarril30LCop": 136486,
    "costoBarril50LCop": 227477,
+   "costoBarril60LCop": 272973,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 2387,
+   "costoBotella750Cop": 3380,
    "costoPintaCop": 2152,
    "precioSugeridoPintaPublicoCop": 15000,
    "precioSugeridoBotellaPublicoCop": 17000,
+   "precioSugeridoBotella750PublicoCop": 24000,
    "pinta": {
     "precioPublicoCop": 15000,
     "ingresoNetoCop": 8982,
@@ -41099,6 +42153,16 @@
     "costoCop": 2387,
     "pctCostoSobreNeto": 23.45163847193728,
     "margenCop": 7792
+   },
+   "botella750": {
+    "precioPublicoCop": 24000,
+    "ingresoNetoCop": 14371,
+    "impuestoConsumoCop": 6898,
+    "ivaCop": 2731,
+    "impuestoBarCop": 0,
+    "costoCop": 3380,
+    "pctCostoSobreNeto": 23.52063011580812,
+    "margenCop": 10991
    },
    "operativoNoEscala": true
   }
@@ -41245,11 +42309,15 @@
    "costoBarril20LCop": 91109,
    "costoBarril30LCop": 136664,
    "costoBarril50LCop": 227774,
+   "costoBarril60LCop": 273328,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 2389,
+   "costoBotella750Cop": 3385,
    "costoPintaCop": 2155,
    "precioSugeridoPintaPublicoCop": 15000,
    "precioSugeridoBotellaPublicoCop": 17000,
+   "precioSugeridoBotella750PublicoCop": 24000,
    "pinta": {
     "precioPublicoCop": 15000,
     "ingresoNetoCop": 8982,
@@ -41269,6 +42337,16 @@
     "costoCop": 2389,
     "pctCostoSobreNeto": 23.470835753082326,
     "margenCop": 7790
+   },
+   "botella750": {
+    "precioPublicoCop": 24000,
+    "ingresoNetoCop": 14371,
+    "impuestoConsumoCop": 6898,
+    "ivaCop": 2731,
+    "impuestoBarCop": 0,
+    "costoCop": 3385,
+    "pctCostoSobreNeto": 23.551534829772677,
+    "margenCop": 10987
    },
    "operativoNoEscala": false
   }
@@ -41417,11 +42495,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -41441,6 +42523,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -41589,11 +42681,15 @@
    "costoBarril20LCop": 197827,
    "costoBarril30LCop": 296740,
    "costoBarril50LCop": 494567,
+   "costoBarril60LCop": 593481,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4150,
+   "costoBotella750Cop": 7387,
    "costoPintaCop": 4679,
    "precioSugeridoPintaPublicoCop": 33000,
    "precioSugeridoBotellaPublicoCop": 29000,
+   "precioSugeridoBotella750PublicoCop": 51500,
    "pinta": {
     "precioPublicoCop": 33000,
     "ingresoNetoCop": 19760,
@@ -41613,6 +42709,16 @@
     "costoCop": 4150,
     "pctCostoSobreNeto": 23.898763730662996,
     "margenCop": 13215
+   },
+   "botella750": {
+    "precioPublicoCop": 51500,
+    "ingresoNetoCop": 30838,
+    "impuestoConsumoCop": 14802,
+    "ivaCop": 5859,
+    "impuestoBarCop": 0,
+    "costoCop": 7387,
+    "pctCostoSobreNeto": 23.952521985402775,
+    "margenCop": 23452
    },
    "operativoNoEscala": false
   }
@@ -41761,11 +42867,15 @@
    "costoBarril20LCop": 191159,
    "costoBarril30LCop": 286739,
    "costoBarril50LCop": 477899,
+   "costoBarril60LCop": 573478,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4040,
+   "costoBotella750Cop": 7137,
    "costoPintaCop": 4521,
    "precioSugeridoPintaPublicoCop": 31500,
    "precioSugeridoBotellaPublicoCop": 28500,
+   "precioSugeridoBotella750PublicoCop": 50000,
    "pinta": {
     "precioPublicoCop": 31500,
     "ingresoNetoCop": 18862,
@@ -41785,6 +42895,16 @@
     "costoCop": 4040,
     "pctCostoSobreNeto": 23.673406655974667,
     "margenCop": 13026
+   },
+   "botella750": {
+    "precioPublicoCop": 50000,
+    "ingresoNetoCop": 29940,
+    "impuestoConsumoCop": 14371,
+    "ivaCop": 5689,
+    "impuestoBarCop": 0,
+    "costoCop": 7137,
+    "pctCostoSobreNeto": 23.83600407705809,
+    "margenCop": 22804
    },
    "operativoNoEscala": false
   }
@@ -41933,11 +43053,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -41957,6 +43081,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -42104,11 +43238,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -42128,6 +43266,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -42275,11 +43423,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 9500,
    "precioSugeridoBotellaPublicoCop": 8500,
+   "precioSugeridoBotella750PublicoCop": 15000,
    "pinta": {
     "precioPublicoCop": 9500,
     "ingresoNetoCop": 5689,
@@ -42299,6 +43451,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 86.6226495430783,
     "margenCop": 681
+   },
+   "botella750": {
+    "precioPublicoCop": 15000,
+    "ingresoNetoCop": 8982,
+    "impuestoConsumoCop": 4311,
+    "ivaCop": 1707,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 88.78674562366143,
+    "margenCop": 1007
    },
    "operativoNoEscala": false
   }
@@ -42446,11 +43608,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 169000,
    "precioSugeridoBotellaPublicoCop": 147500,
+   "precioSugeridoBotella750PublicoCop": 266500,
    "pinta": {
     "precioPublicoCop": 169000,
     "ingresoNetoCop": 101198,
@@ -42470,6 +43636,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 4.991813702482477,
     "margenCop": 83914
+   },
+   "botella750": {
+    "precioPublicoCop": 266500,
+    "ingresoNetoCop": 159581,
+    "impuestoConsumoCop": 76599,
+    "ivaCop": 30320,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 4.997377802457492,
+    "margenCop": 151606
    },
    "operativoNoEscala": false
   }
@@ -42619,11 +43795,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -42643,6 +43823,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -42790,11 +43980,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 21500,
    "precioSugeridoBotellaPublicoCop": 18500,
+   "precioSugeridoBotella750PublicoCop": 33500,
    "pinta": {
     "precioPublicoCop": 21500,
     "ingresoNetoCop": 21500,
@@ -42814,6 +44008,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.832093255095177,
     "margenCop": 14091
+   },
+   "botella750": {
+    "precioPublicoCop": 33500,
+    "ingresoNetoCop": 33500,
+    "impuestoConsumoCop": 0,
+    "ivaCop": 0,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.8055444517816,
+    "margenCop": 25525
    },
    "operativoNoEscala": false
   }
@@ -42959,11 +44163,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -42983,6 +44191,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -43130,11 +44348,15 @@
    "costoBarril20LCop": 294589,
    "costoBarril30LCop": 441884,
    "costoBarril50LCop": 736474,
+   "costoBarril60LCop": 883768,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 5747,
+   "costoBotella750Cop": 11015,
    "costoPintaCop": 6967,
    "precioSugeridoPintaPublicoCop": 48500,
    "precioSugeridoBotellaPublicoCop": 40000,
+   "precioSugeridoBotella750PublicoCop": 77000,
    "pinta": {
     "precioPublicoCop": 48500,
     "ingresoNetoCop": 29042,
@@ -43154,6 +44376,16 @@
     "costoCop": 5747,
     "pctCostoSobreNeto": 23.99233647030665,
     "margenCop": 18205
+   },
+   "botella750": {
+    "precioPublicoCop": 77000,
+    "ingresoNetoCop": 46108,
+    "impuestoConsumoCop": 22132,
+    "ivaCop": 8760,
+    "impuestoBarCop": 0,
+    "costoCop": 11015,
+    "pctCostoSobreNeto": 23.890007639086953,
+    "margenCop": 35093
    },
    "operativoNoEscala": false
   }
@@ -43301,11 +44533,15 @@
    "costoBarril20LCop": 201354,
    "costoBarril30LCop": 302031,
    "costoBarril50LCop": 503384,
+   "costoBarril60LCop": 604061,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4208,
+   "costoBotella750Cop": 7519,
    "costoPintaCop": 4762,
    "precioSugeridoPintaPublicoCop": 33500,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52500,
    "pinta": {
     "precioPublicoCop": 33500,
     "ingresoNetoCop": 20060,
@@ -43325,6 +44561,16 @@
     "costoCop": 4208,
     "pctCostoSobreNeto": 23.823131541076283,
     "margenCop": 13456
+   },
+   "botella750": {
+    "precioPublicoCop": 52500,
+    "ingresoNetoCop": 31437,
+    "impuestoConsumoCop": 15090,
+    "ivaCop": 5973,
+    "impuestoBarCop": 0,
+    "costoCop": 7519,
+    "pctCostoSobreNeto": 23.916986167175338,
+    "margenCop": 23918
    },
    "operativoNoEscala": false
   }
@@ -43472,11 +44718,15 @@
    "costoBarril20LCop": 6844400,
    "costoBarril30LCop": 10266600,
    "costoBarril50LCop": 17111000,
+   "costoBarril60LCop": 20533200,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 113819,
+   "costoBotella750Cop": 256633,
    "costoPintaCop": 161870,
    "precioSugeridoPintaPublicoCop": 1126500,
    "precioSugeridoBotellaPublicoCop": 792000,
+   "precioSugeridoBotella750PublicoCop": 1786000,
    "pinta": {
     "precioPublicoCop": 1126500,
     "ingresoNetoCop": 674551,
@@ -43496,6 +44746,16 @@
     "costoCop": 113819,
     "pctCostoSobreNeto": 23.999617061787852,
     "margenCop": 360433
+   },
+   "botella750": {
+    "precioPublicoCop": 1786000,
+    "ingresoNetoCop": 1069461,
+    "impuestoConsumoCop": 513341,
+    "ivaCop": 203198,
+    "impuestoBarCop": 0,
+    "costoCop": 256633,
+    "pctCostoSobreNeto": 23.99648365180695,
+    "margenCop": 812828
    },
    "operativoNoEscala": false
   }
@@ -43643,11 +44903,15 @@
    "costoBarril20LCop": 208954,
    "costoBarril30LCop": 313432,
    "costoBarril50LCop": 522386,
+   "costoBarril60LCop": 626863,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4334,
+   "costoBotella750Cop": 7804,
    "costoPintaCop": 4942,
    "precioSugeridoPintaPublicoCop": 34500,
    "precioSugeridoBotellaPublicoCop": 30500,
+   "precioSugeridoBotella750PublicoCop": 54500,
    "pinta": {
     "precioPublicoCop": 34500,
     "ingresoNetoCop": 20659,
@@ -43667,6 +44931,16 @@
     "costoCop": 4334,
     "pctCostoSobreNeto": 23.728728471172452,
     "margenCop": 13930
+   },
+   "botella750": {
+    "precioPublicoCop": 54500,
+    "ingresoNetoCop": 32635,
+    "impuestoConsumoCop": 15665,
+    "ivaCop": 6201,
+    "impuestoBarCop": 0,
+    "costoCop": 7804,
+    "pctCostoSobreNeto": 23.912686337396156,
+    "margenCop": 24831
    },
    "operativoNoEscala": false
   }
@@ -43814,11 +45088,15 @@
    "costoBarril20LCop": 183328,
    "costoBarril30LCop": 274992,
    "costoBarril50LCop": 458320,
+   "costoBarril60LCop": 549984,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3036,
+   "costoBotella750Cop": 6899,
    "costoPintaCop": 4336,
    "precioSugeridoPintaPublicoCop": 30500,
    "precioSugeridoBotellaPublicoCop": 21500,
+   "precioSugeridoBotella750PublicoCop": 48500,
    "pinta": {
     "precioPublicoCop": 30500,
     "ingresoNetoCop": 18263,
@@ -43838,6 +45116,16 @@
     "costoCop": 3036,
     "pctCostoSobreNeto": 23.578900161783018,
     "margenCop": 9839
+   },
+   "botella750": {
+    "precioPublicoCop": 48500,
+    "ingresoNetoCop": 29042,
+    "impuestoConsumoCop": 13940,
+    "ivaCop": 5518,
+    "impuestoBarCop": 0,
+    "costoCop": 6899,
+    "pctCostoSobreNeto": 23.75568666721344,
+    "margenCop": 22143
    },
    "operativoNoEscala": false
   }
@@ -43985,11 +45273,15 @@
    "costoBarril20LCop": 153515,
    "costoBarril30LCop": 230272,
    "costoBarril50LCop": 383787,
+   "costoBarril60LCop": 460545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 3419,
+   "costoBotella750Cop": 5725,
    "costoPintaCop": 3631,
    "precioSugeridoPintaPublicoCop": 25500,
    "precioSugeridoBotellaPublicoCop": 24000,
+   "precioSugeridoBotella750PublicoCop": 40000,
    "pinta": {
     "precioPublicoCop": 25500,
     "ingresoNetoCop": 15269,
@@ -44009,6 +45301,16 @@
     "costoCop": 3419,
     "pctCostoSobreNeto": 23.790105046506895,
     "margenCop": 10952
+   },
+   "botella750": {
+    "precioPublicoCop": 40000,
+    "ingresoNetoCop": 23952,
+    "impuestoConsumoCop": 11497,
+    "ivaCop": 4551,
+    "impuestoBarCop": 0,
+    "costoCop": 5725,
+    "pctCostoSobreNeto": 23.90127960887304,
+    "margenCop": 18227
    },
    "operativoNoEscala": false
   }
@@ -44156,11 +45458,15 @@
    "costoBarril20LCop": 189983,
    "costoBarril30LCop": 284974,
    "costoBarril50LCop": 474957,
+   "costoBarril60LCop": 569949,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4021,
+   "costoBotella750Cop": 7092,
    "costoPintaCop": 4493,
    "precioSugeridoPintaPublicoCop": 31500,
    "precioSugeridoBotellaPublicoCop": 28000,
+   "precioSugeridoBotella750PublicoCop": 49500,
    "pinta": {
     "precioPublicoCop": 31500,
     "ingresoNetoCop": 18862,
@@ -44180,6 +45486,16 @@
     "costoCop": 4021,
     "pctCostoSobreNeto": 23.980355775919914,
     "margenCop": 12746
+   },
+   "botella750": {
+    "precioPublicoCop": 49500,
+    "ingresoNetoCop": 29641,
+    "impuestoConsumoCop": 14228,
+    "ivaCop": 5632,
+    "impuestoBarCop": 0,
+    "costoCop": 7092,
+    "pctCostoSobreNeto": 23.9279137615132,
+    "margenCop": 22548
    },
    "operativoNoEscala": false
   }
@@ -44255,11 +45571,15 @@
    "costoBarril20LCop": 1691500,
    "costoBarril30LCop": 2537250,
    "costoBarril50LCop": 4228750,
+   "costoBarril60LCop": 5074500,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 28796,
+   "costoBotella750Cop": 63399,
    "costoPintaCop": 40004,
    "precioSugeridoPintaPublicoCop": 278500,
    "precioSugeridoBotellaPublicoCop": 200500,
+   "precioSugeridoBotella750PublicoCop": 441500,
    "pinta": {
     "precioPublicoCop": 278500,
     "ingresoNetoCop": 166766,
@@ -44279,6 +45599,16 @@
     "costoCop": 28796,
     "pctCostoSobreNeto": 23.98444270791011,
     "margenCop": 91264
+   },
+   "botella750": {
+    "precioPublicoCop": 441500,
+    "ingresoNetoCop": 264371,
+    "impuestoConsumoCop": 126898,
+    "ivaCop": 50231,
+    "impuestoBarCop": 0,
+    "costoCop": 63399,
+    "pctCostoSobreNeto": 23.981163198476153,
+    "margenCop": 200972
    },
    "operativoNoEscala": false
   }
@@ -44426,11 +45756,15 @@
    "costoBarril20LCop": 4228000,
    "costoBarril30LCop": 6342000,
    "costoBarril50LCop": 10570000,
+   "costoBarril60LCop": 12684000,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 70648,
+   "costoBotella750Cop": 158518,
    "costoPintaCop": 99992,
    "precioSugeridoPintaPublicoCop": 696000,
    "precioSugeridoBotellaPublicoCop": 492000,
+   "precioSugeridoBotella750PublicoCop": 1103500,
    "pinta": {
     "precioPublicoCop": 696000,
     "ingresoNetoCop": 416766,
@@ -44450,6 +45784,16 @@
     "costoCop": 70648,
     "pctCostoSobreNeto": 23.98009453848776,
     "margenCop": 223963
+   },
+   "botella750": {
+    "precioPublicoCop": 1103500,
+    "ingresoNetoCop": 660778,
+    "impuestoConsumoCop": 317174,
+    "ivaCop": 125548,
+    "impuestoBarCop": 0,
+    "costoCop": 158518,
+    "pctCostoSobreNeto": 23.989592027301516,
+    "margenCop": 502260
    },
    "operativoNoEscala": false
   }
@@ -44597,11 +45941,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -44621,6 +45969,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -44767,11 +46125,15 @@
    "costoBarril20LCop": 63675,
    "costoBarril30LCop": 95512,
    "costoBarril50LCop": 159187,
+   "costoBarril60LCop": 191024,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 1937,
+   "costoBotella750Cop": 2356,
    "costoPintaCop": 1506,
    "precioSugeridoPintaPublicoCop": 10500,
    "precioSugeridoBotellaPublicoCop": 13500,
+   "precioSugeridoBotella750PublicoCop": 16500,
    "pinta": {
     "precioPublicoCop": 10500,
     "ingresoNetoCop": 6287,
@@ -44791,6 +46153,16 @@
     "costoCop": 1937,
     "pctCostoSobreNeto": 23.956141041158943,
     "margenCop": 6147
+   },
+   "botella750": {
+    "precioPublicoCop": 16500,
+    "ingresoNetoCop": 9880,
+    "impuestoConsumoCop": 4743,
+    "ivaCop": 1877,
+    "impuestoBarCop": 0,
+    "costoCop": 2356,
+    "pctCostoSobreNeto": 23.844063919510425,
+    "margenCop": 7524
    },
    "operativoNoEscala": true
   }
@@ -44939,11 +46311,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 34000,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 53500,
    "pinta": {
     "precioPublicoCop": 34000,
     "ingresoNetoCop": 21271,
@@ -44963,6 +46339,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.888967131880218,
     "margenCop": 14047
+   },
+   "botella750": {
+    "precioPublicoCop": 53500,
+    "ingresoNetoCop": 33471,
+    "impuestoConsumoCop": 16066,
+    "ivaCop": 0,
+    "impuestoBarCop": 3963,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.82619075575473,
+    "margenCop": 25496
    },
    "operativoNoEscala": false
   }
@@ -45113,11 +46499,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 34000,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 53500,
    "pinta": {
     "precioPublicoCop": 16000,
     "ingresoNetoCop": 10010,
@@ -45137,6 +46527,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 74.18152951478595,
     "margenCop": 1535
+   },
+   "botella750": {
+    "precioPublicoCop": 53500,
+    "ingresoNetoCop": 33471,
+    "impuestoConsumoCop": 16066,
+    "ivaCop": 0,
+    "impuestoBarCop": 3963,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.82619075575473,
+    "margenCop": 25496
    },
    "operativoNoEscala": false
   }
@@ -45286,11 +46686,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 34500,
    "precioSugeridoBotellaPublicoCop": 30000,
+   "precioSugeridoBotella750PublicoCop": 54500,
    "pinta": {
     "precioPublicoCop": 34500,
     "ingresoNetoCop": 21192,
@@ -45310,6 +46714,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.925832821898553,
     "margenCop": 14019
+   },
+   "botella750": {
+    "precioPublicoCop": 54500,
+    "ingresoNetoCop": 33477,
+    "impuestoConsumoCop": 16069,
+    "ivaCop": 0,
+    "impuestoBarCop": 4955,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.82214281305073,
+    "margenCop": 25502
    },
    "operativoNoEscala": false
   }
@@ -45459,11 +46873,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 31500,
    "precioSugeridoBotellaPublicoCop": 27500,
+   "precioSugeridoBotella750PublicoCop": 49500,
    "pinta": {
     "precioPublicoCop": 31500,
     "ingresoNetoCop": 21284,
@@ -45483,6 +46901,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.728098666345673,
     "margenCop": 14172
+   },
+   "botella750": {
+    "precioPublicoCop": 49500,
+    "ingresoNetoCop": 33446,
+    "impuestoConsumoCop": 16054,
+    "ivaCop": 0,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.844018058976395,
+    "margenCop": 25471
    },
    "operativoNoEscala": false
   }
@@ -45632,11 +47060,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -45656,6 +47088,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -45805,11 +47247,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -45829,6 +47275,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -45976,11 +47432,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 52500,
    "precioSugeridoBotellaPublicoCop": 46000,
+   "precioSugeridoBotella750PublicoCop": 82500,
    "pinta": {
     "precioPublicoCop": 52500,
     "ingresoNetoCop": 21169,
@@ -46000,6 +47460,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.769922577038407,
     "margenCop": 14139
+   },
+   "botella750": {
+    "precioPublicoCop": 82500,
+    "ingresoNetoCop": 33266,
+    "impuestoConsumoCop": 15968,
+    "ivaCop": 33266,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.97290464307897,
+    "margenCop": 25291
    },
    "operativoNoEscala": false
   }
@@ -46149,11 +47619,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 84500,
    "precioSugeridoBotellaPublicoCop": 73500,
+   "precioSugeridoBotella750PublicoCop": 133000,
    "pinta": {
     "precioPublicoCop": 84500,
     "ingresoNetoCop": 21125,
@@ -46173,6 +47647,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.994216338463172,
     "margenCop": 13966
+   },
+   "botella750": {
+    "precioPublicoCop": 133000,
+    "ingresoNetoCop": 33250,
+    "impuestoConsumoCop": 33250,
+    "ivaCop": 0,
+    "impuestoBarCop": 66500,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.98453350781003,
+    "margenCop": 25275
    },
    "operativoNoEscala": false
   }
@@ -46321,11 +47805,15 @@
    "costoBarril20LCop": 438328,
    "costoBarril30LCop": 657492,
    "costoBarril50LCop": 1095820,
+   "costoBarril60LCop": 1314984,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 8118,
+   "costoBotella750Cop": 16405,
    "costoPintaCop": 10366,
    "precioSugeridoPintaPublicoCop": 72500,
    "precioSugeridoBotellaPublicoCop": 56500,
+   "precioSugeridoBotella750PublicoCop": 114500,
    "pinta": {
     "precioPublicoCop": 72500,
     "ingresoNetoCop": 43413,
@@ -46345,6 +47833,16 @@
     "costoCop": 8118,
     "pctCostoSobreNeto": 23.995835479692815,
     "margenCop": 25714
+   },
+   "botella750": {
+    "precioPublicoCop": 114500,
+    "ingresoNetoCop": 68563,
+    "impuestoConsumoCop": 32910,
+    "ivaCop": 13027,
+    "impuestoBarCop": 0,
+    "costoCop": 16405,
+    "pctCostoSobreNeto": 23.927445506205718,
+    "margenCop": 52158
    },
    "operativoNoEscala": false
   }
@@ -46493,11 +47991,15 @@
    "costoBarril20LCop": 201354,
    "costoBarril30LCop": 302031,
    "costoBarril50LCop": 503384,
+   "costoBarril60LCop": 604061,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4208,
+   "costoBotella750Cop": 7519,
    "costoPintaCop": 4762,
    "precioSugeridoPintaPublicoCop": 33500,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52500,
    "pinta": {
     "precioPublicoCop": 33500,
     "ingresoNetoCop": 20060,
@@ -46517,6 +48019,16 @@
     "costoCop": 4208,
     "pctCostoSobreNeto": 23.823131541076283,
     "margenCop": 13456
+   },
+   "botella750": {
+    "precioPublicoCop": 52500,
+    "ingresoNetoCop": 31437,
+    "impuestoConsumoCop": 15090,
+    "ivaCop": 5973,
+    "impuestoBarCop": 0,
+    "costoCop": 7519,
+    "pctCostoSobreNeto": 23.916986167175338,
+    "margenCop": 23918
    },
    "operativoNoEscala": false
   }
@@ -46665,11 +48177,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -46689,6 +48205,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -46837,11 +48363,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -46861,6 +48391,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -47009,11 +48549,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -47033,6 +48577,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -47182,11 +48736,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -47206,6 +48764,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -47356,11 +48924,15 @@
    "costoBarril20LCop": 192431,
    "costoBarril30LCop": 288646,
    "costoBarril50LCop": 481077,
+   "costoBarril60LCop": 577293,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4086,
+   "costoBotella750Cop": 7240,
    "costoPintaCop": 4551,
    "precioSugeridoPintaPublicoCop": 32000,
    "precioSugeridoBotellaPublicoCop": 28500,
+   "precioSugeridoBotella750PublicoCop": 50500,
    "pinta": {
     "precioPublicoCop": 32000,
     "ingresoNetoCop": 19162,
@@ -47380,6 +48952,16 @@
     "costoCop": 4086,
     "pctCostoSobreNeto": 23.9413748977355,
     "margenCop": 12980
+   },
+   "botella750": {
+    "precioPublicoCop": 50500,
+    "ingresoNetoCop": 30240,
+    "impuestoConsumoCop": 14515,
+    "ivaCop": 5746,
+    "impuestoBarCop": 0,
+    "costoCop": 7240,
+    "pctCostoSobreNeto": 23.943707677113487,
+    "margenCop": 22999
    },
    "operativoNoEscala": false
   }
@@ -47527,11 +49109,15 @@
    "costoBarril20LCop": 201354,
    "costoBarril30LCop": 302031,
    "costoBarril50LCop": 503384,
+   "costoBarril60LCop": 604061,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4208,
+   "costoBotella750Cop": 7519,
    "costoPintaCop": 4762,
    "precioSugeridoPintaPublicoCop": 33500,
    "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 52500,
    "pinta": {
     "precioPublicoCop": 33500,
     "ingresoNetoCop": 20060,
@@ -47551,6 +49137,16 @@
     "costoCop": 4208,
     "pctCostoSobreNeto": 23.823131541076283,
     "margenCop": 13456
+   },
+   "botella750": {
+    "precioPublicoCop": 52500,
+    "ingresoNetoCop": 31437,
+    "impuestoConsumoCop": 15090,
+    "ivaCop": 5973,
+    "impuestoBarCop": 0,
+    "costoCop": 7519,
+    "pctCostoSobreNeto": 23.916986167175338,
+    "margenCop": 23918
    },
    "operativoNoEscala": false
   }
@@ -47698,11 +49294,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
    "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -47722,6 +49322,16 @@
     "costoCop": 4409,
     "pctCostoSobreNeto": 23.751371648908563,
     "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
    },
    "operativoNoEscala": false
   }
@@ -47869,11 +49479,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 36,
+   "costoPrimingBotella750Cop": 82,
    "costoBotella330Cop": 4435,
+   "costoBotella750Cop": 8033,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 56000,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -47893,6 +49507,16 @@
     "costoCop": 4435,
     "pctCostoSobreNeto": 23.88911221658681,
     "margenCop": 14128
+   },
+   "botella750": {
+    "precioPublicoCop": 56000,
+    "ingresoNetoCop": 33533,
+    "impuestoConsumoCop": 16096,
+    "ivaCop": 6371,
+    "impuestoBarCop": 0,
+    "costoCop": 8033,
+    "pctCostoSobreNeto": 23.955457740023988,
+    "margenCop": 25500
    },
    "operativoNoEscala": false
   }
@@ -48040,11 +49664,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 19,
+   "costoPrimingBotella750Cop": 44,
    "costoBotella330Cop": 4417,
+   "costoBotella750Cop": 7994,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 56000,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -48064,6 +49692,16 @@
     "costoCop": 4417,
     "pctCostoSobreNeto": 23.79699501165998,
     "margenCop": 14145
+   },
+   "botella750": {
+    "precioPublicoCop": 56000,
+    "ingresoNetoCop": 33533,
+    "impuestoConsumoCop": 16096,
+    "ivaCop": 6371,
+    "impuestoBarCop": 0,
+    "costoCop": 7994,
+    "pctCostoSobreNeto": 23.83956352928001,
+    "margenCop": 25539
    },
    "operativoNoEscala": false
   }
@@ -48211,11 +49849,15 @@
    "costoBarril20LCop": 213515,
    "costoBarril30LCop": 320272,
    "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
    "costoPrimingBotellaCop": 90,
+   "costoPrimingBotella750Cop": 204,
    "costoBotella330Cop": 4488,
+   "costoBotella750Cop": 8155,
    "costoPintaCop": 5050,
    "precioSugeridoPintaPublicoCop": 35500,
    "precioSugeridoBotellaPublicoCop": 31500,
+   "precioSugeridoBotella750PublicoCop": 57000,
    "pinta": {
     "precioPublicoCop": 35500,
     "ingresoNetoCop": 21257,
@@ -48235,6 +49877,955 @@
     "costoCop": 4488,
     "pctCostoSobreNeto": 23.793878312457046,
     "margenCop": 14374
+   },
+   "botella750": {
+    "precioPublicoCop": 57000,
+    "ingresoNetoCop": 34132,
+    "impuestoConsumoCop": 16383,
+    "ivaCop": 6485,
+    "impuestoBarCop": 0,
+    "costoCop": 8155,
+    "pctCostoSobreNeto": 23.891832808708013,
+    "margenCop": 25977
+   },
+   "operativoNoEscala": false
+  }
+ },
+ {
+  "caso": "botella 750 ml y barril 60 L sugerido",
+  "funcion": "calcularCosteoLote",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 1000,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 560,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 60,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 27.500000000000004,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 2750,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 4000,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 5500,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 7500,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "us-05",
+    "sobresLevadura": 40,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   },
+   "parametros": {
+    "litrosParaEnvasar": 48.5,
+    "costoGasEnergiaCop": 18000,
+    "costoInsumosVariosCop": 6000,
+    "costoManoObraCop": 40000,
+    "costoEmpaqueUnidad330Cop": 900,
+    "mermaEnvasadoPct": 8,
+    "costosFijosMesCop": 600000,
+    "litrosEnvasadosMes": 200,
+    "precioLadrillo500gCop": 380000,
+    "precioCo2KgCop": 9000,
+    "gramosCo2PorLitroBarril": 6.94488129058557,
+    "precioAzucarPrimingKgCop": 4500,
+    "gramosAzucarPrimingPorLitro": 7.200802177371426,
+    "impuestoConsumoPct": 48,
+    "ivaPct": 19,
+    "pctCostoObjetivo": 24,
+    "costoEmpaqueUnidad750Cop": 2900
+   }
+  },
+  "salida": {
+   "costoMaltasCop": 6541000,
+   "costoLupulosCop": 4591250,
+   "costoLevaduraCop": 700000,
+   "gramosLevadura": 460,
+   "costoGasEnergiaCop": 18000,
+   "costoInsumosVariosCop": 6000,
+   "costoManoObraCop": 40000,
+   "costoOperativoCop": 64000,
+   "costosFijosProrrateadosCop": 133860,
+   "costoTotalLoteCop": 12030110,
+   "litrosEnvasados": 44.620000000000005,
+   "costoPorLitroCop": 269613,
+   "costoPorLitroSinManoObraCop": 265716,
+   "costoCo2PorLitroCop": 75,
+   "costoBarril20LCop": 5393750,
+   "costoBarril30LCop": 8090625,
+   "costoBarril50LCop": 13484376,
+   "costoBarril60LCop": 16181251,
+   "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
+   "costoBotella330Cop": 89883,
+   "costoBotella750Cop": 205134,
+   "costoPintaCop": 127562,
+   "precioSugeridoPintaPublicoCop": 888000,
+   "precioSugeridoBotellaPublicoCop": 625500,
+   "precioSugeridoBotella750PublicoCop": 1427500,
+   "pinta": {
+    "precioPublicoCop": 888000,
+    "ingresoNetoCop": 531737,
+    "impuestoConsumoCop": 255234,
+    "ivaCop": 101030,
+    "impuestoBarCop": 0,
+    "costoCop": 127562,
+    "pctCostoSobreNeto": 23.989736630350063,
+    "margenCop": 404174
+   },
+   "botella": {
+    "precioPublicoCop": 625500,
+    "ingresoNetoCop": 374551,
+    "impuestoConsumoCop": 179784,
+    "ivaCop": 71165,
+    "impuestoBarCop": 0,
+    "costoCop": 89883,
+    "pctCostoSobreNeto": 23.997491521518892,
+    "margenCop": 284668
+   },
+   "botella750": {
+    "precioPublicoCop": 1427500,
+    "ingresoNetoCop": 854790,
+    "impuestoConsumoCop": 410299,
+    "ivaCop": 162410,
+    "impuestoBarCop": 0,
+    "costoCop": 205134,
+    "pctCostoSobreNeto": 23.99812600972786,
+    "margenCop": 649657
+   },
+   "operativoNoEscala": true
+  }
+ },
+ {
+  "caso": "botella 750 ml con precio fijo",
+  "funcion": "calcularCosteoLote",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "us-05",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   },
+   "parametros": {
+    "litrosParaEnvasar": 48.5,
+    "costoGasEnergiaCop": 18000,
+    "costoInsumosVariosCop": 6000,
+    "costoManoObraCop": 40000,
+    "costoEmpaqueUnidad330Cop": 900,
+    "mermaEnvasadoPct": 8,
+    "costosFijosMesCop": 600000,
+    "litrosEnvasadosMes": 200,
+    "precioLadrillo500gCop": 380000,
+    "precioCo2KgCop": 9000,
+    "gramosCo2PorLitroBarril": 6.94488129058557,
+    "precioAzucarPrimingKgCop": 4500,
+    "gramosAzucarPrimingPorLitro": 7.200802177371426,
+    "impuestoConsumoPct": 48,
+    "ivaPct": 19,
+    "pctCostoObjetivo": 24,
+    "costoEmpaqueUnidad750Cop": 2900,
+    "precioBotella750PublicoCop": 24000
+   }
+  },
+  "salida": {
+   "costoMaltasCop": 130820,
+   "costoLupulosCop": 91825,
+   "costoLevaduraCop": 52500,
+   "gramosLevadura": 34.5,
+   "costoGasEnergiaCop": 18000,
+   "costoInsumosVariosCop": 6000,
+   "costoManoObraCop": 40000,
+   "costoOperativoCop": 64000,
+   "costosFijosProrrateadosCop": 133860,
+   "costoTotalLoteCop": 473005,
+   "litrosEnvasados": 44.620000000000005,
+   "costoPorLitroCop": 10601,
+   "costoPorLitroSinManoObraCop": 6704,
+   "costoCo2PorLitroCop": 75,
+   "costoBarril20LCop": 213515,
+   "costoBarril30LCop": 320272,
+   "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
+   "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
+   "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 10875,
+   "costoPintaCop": 5050,
+   "precioSugeridoPintaPublicoCop": 35500,
+   "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 76000,
+   "pinta": {
+    "precioPublicoCop": 35500,
+    "ingresoNetoCop": 21257,
+    "impuestoConsumoCop": 10204,
+    "ivaCop": 4039,
+    "impuestoBarCop": 0,
+    "costoCop": 5050,
+    "pctCostoSobreNeto": 23.754583598110866,
+    "margenCop": 16208
+   },
+   "botella": {
+    "precioPublicoCop": 31000,
+    "ingresoNetoCop": 18563,
+    "impuestoConsumoCop": 8910,
+    "ivaCop": 3527,
+    "impuestoBarCop": 0,
+    "costoCop": 4409,
+    "pctCostoSobreNeto": 23.751371648908563,
+    "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 24000,
+    "ingresoNetoCop": 14371,
+    "impuestoConsumoCop": 6898,
+    "ivaCop": 2731,
+    "impuestoBarCop": 0,
+    "costoCop": 10875,
+    "pctCostoSobreNeto": 75.67088268145507,
+    "margenCop": 3496
+   },
+   "operativoNoEscala": false
+  }
+ },
+ {
+  "caso": "botella 750 ml empaque texto y negativo",
+  "funcion": "calcularCosteoLote",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "us-05",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   },
+   "parametros": {
+    "litrosParaEnvasar": 48.5,
+    "costoGasEnergiaCop": 18000,
+    "costoInsumosVariosCop": 6000,
+    "costoManoObraCop": 40000,
+    "costoEmpaqueUnidad330Cop": 900,
+    "mermaEnvasadoPct": 8,
+    "costosFijosMesCop": 600000,
+    "litrosEnvasadosMes": 200,
+    "precioLadrillo500gCop": 380000,
+    "precioCo2KgCop": 9000,
+    "gramosCo2PorLitroBarril": 6.94488129058557,
+    "precioAzucarPrimingKgCop": 4500,
+    "gramosAzucarPrimingPorLitro": 7.200802177371426,
+    "impuestoConsumoPct": 48,
+    "ivaPct": 19,
+    "pctCostoObjetivo": 24,
+    "costoEmpaqueUnidad750Cop": "3200",
+    "precioBotella750PublicoCop": -500
+   }
+  },
+  "salida": {
+   "costoMaltasCop": 130820,
+   "costoLupulosCop": 91825,
+   "costoLevaduraCop": 52500,
+   "gramosLevadura": 34.5,
+   "costoGasEnergiaCop": 18000,
+   "costoInsumosVariosCop": 6000,
+   "costoManoObraCop": 40000,
+   "costoOperativoCop": 64000,
+   "costosFijosProrrateadosCop": 133860,
+   "costoTotalLoteCop": 473005,
+   "litrosEnvasados": 44.620000000000005,
+   "costoPorLitroCop": 10601,
+   "costoPorLitroSinManoObraCop": 6704,
+   "costoCo2PorLitroCop": 75,
+   "costoBarril20LCop": 213515,
+   "costoBarril30LCop": 320272,
+   "costoBarril50LCop": 533787,
+   "costoBarril60LCop": 640545,
+   "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
+   "costoBotella330Cop": 4409,
+   "costoBotella750Cop": 7975,
+   "costoPintaCop": 5050,
+   "precioSugeridoPintaPublicoCop": 35500,
+   "precioSugeridoBotellaPublicoCop": 31000,
+   "precioSugeridoBotella750PublicoCop": 55500,
+   "pinta": {
+    "precioPublicoCop": 35500,
+    "ingresoNetoCop": 21257,
+    "impuestoConsumoCop": 10204,
+    "ivaCop": 4039,
+    "impuestoBarCop": 0,
+    "costoCop": 5050,
+    "pctCostoSobreNeto": 23.754583598110866,
+    "margenCop": 16208
+   },
+   "botella": {
+    "precioPublicoCop": 31000,
+    "ingresoNetoCop": 18563,
+    "impuestoConsumoCop": 8910,
+    "ivaCop": 3527,
+    "impuestoBarCop": 0,
+    "costoCop": 4409,
+    "pctCostoSobreNeto": 23.751371648908563,
+    "margenCop": 14154
+   },
+   "botella750": {
+    "precioPublicoCop": 55500,
+    "ingresoNetoCop": 33234,
+    "impuestoConsumoCop": 15952,
+    "ivaCop": 6314,
+    "impuestoBarCop": 0,
+    "costoCop": 7975,
+    "pctCostoSobreNeto": 23.99641773612471,
+    "margenCop": 25259
+   },
+   "operativoNoEscala": false
+  }
+ },
+ {
+  "caso": "levadura propia sin precio en sobre",
+  "funcion": "calcularCosteoLote",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   },
+   "parametros": {
+    "litrosParaEnvasar": 48.5,
+    "costoGasEnergiaCop": 18000,
+    "costoInsumosVariosCop": 6000,
+    "costoManoObraCop": 40000,
+    "costoEmpaqueUnidad330Cop": 900,
+    "mermaEnvasadoPct": 8,
+    "costosFijosMesCop": 600000,
+    "litrosEnvasadosMes": 200,
+    "precioLadrillo500gCop": 380000,
+    "precioCo2KgCop": 9000,
+    "gramosCo2PorLitroBarril": 6.94488129058557,
+    "precioAzucarPrimingKgCop": 4500,
+    "gramosAzucarPrimingPorLitro": 7.200802177371426,
+    "impuestoConsumoPct": 48,
+    "ivaPct": 19,
+    "pctCostoObjetivo": 24,
+    "formatoLevadura": "sobre"
+   }
+  },
+  "salida": {
+   "costoMaltasCop": 130820,
+   "costoLupulosCop": 91825,
+   "costoLevaduraCop": 0,
+   "gramosLevadura": 34.5,
+   "costoGasEnergiaCop": 18000,
+   "costoInsumosVariosCop": 6000,
+   "costoManoObraCop": 40000,
+   "costoOperativoCop": 64000,
+   "costosFijosProrrateadosCop": 133860,
+   "costoTotalLoteCop": 420505,
+   "litrosEnvasados": 44.620000000000005,
+   "costoPorLitroCop": 9424,
+   "costoPorLitroSinManoObraCop": 5528,
+   "costoCo2PorLitroCop": 75,
+   "costoBarril20LCop": 189983,
+   "costoBarril30LCop": 284974,
+   "costoBarril50LCop": 474957,
+   "costoBarril60LCop": 569949,
+   "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
+   "costoBotella330Cop": 4021,
+   "costoBotella750Cop": 7092,
+   "costoPintaCop": 4493,
+   "precioSugeridoPintaPublicoCop": 31500,
+   "precioSugeridoBotellaPublicoCop": 28000,
+   "precioSugeridoBotella750PublicoCop": 49500,
+   "pinta": {
+    "precioPublicoCop": 31500,
+    "ingresoNetoCop": 18862,
+    "impuestoConsumoCop": 9054,
+    "ivaCop": 3584,
+    "impuestoBarCop": 0,
+    "costoCop": 4493,
+    "pctCostoSobreNeto": 23.820530664762472,
+    "margenCop": 14369
+   },
+   "botella": {
+    "precioPublicoCop": 28000,
+    "ingresoNetoCop": 16766,
+    "impuestoConsumoCop": 8048,
+    "ivaCop": 3186,
+    "impuestoBarCop": 0,
+    "costoCop": 4021,
+    "pctCostoSobreNeto": 23.980355775919914,
+    "margenCop": 12746
+   },
+   "botella750": {
+    "precioPublicoCop": 49500,
+    "ingresoNetoCop": 29641,
+    "impuestoConsumoCop": 14228,
+    "ivaCop": 5632,
+    "impuestoBarCop": 0,
+    "costoCop": 7092,
+    "pctCostoSobreNeto": 23.9279137615132,
+    "margenCop": 22548
+   },
+   "operativoNoEscala": false
+  }
+ },
+ {
+  "caso": "levadura propia en ladrillo",
+  "funcion": "calcularCosteoLote",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13",
+    "levaduraPropia": {
+     "nombre": "Cepa casa",
+     "familia": "ale",
+     "atenuacionPct": 78,
+     "tempMinC": 18,
+     "tempMaxC": 22
+    }
+   },
+   "parametros": {
+    "litrosParaEnvasar": 48.5,
+    "costoGasEnergiaCop": 18000,
+    "costoInsumosVariosCop": 6000,
+    "costoManoObraCop": 40000,
+    "costoEmpaqueUnidad330Cop": 900,
+    "mermaEnvasadoPct": 8,
+    "costosFijosMesCop": 600000,
+    "litrosEnvasadosMes": 200,
+    "precioLadrillo500gCop": 420000,
+    "precioCo2KgCop": 9000,
+    "gramosCo2PorLitroBarril": 6.94488129058557,
+    "precioAzucarPrimingKgCop": 4500,
+    "gramosAzucarPrimingPorLitro": 7.200802177371426,
+    "impuestoConsumoPct": 48,
+    "ivaPct": 19,
+    "pctCostoObjetivo": 24,
+    "formatoLevadura": "ladrillo"
+   }
+  },
+  "salida": {
+   "costoMaltasCop": 130820,
+   "costoLupulosCop": 91825,
+   "costoLevaduraCop": 28980,
+   "gramosLevadura": 34.5,
+   "costoGasEnergiaCop": 18000,
+   "costoInsumosVariosCop": 6000,
+   "costoManoObraCop": 40000,
+   "costoOperativoCop": 64000,
+   "costosFijosProrrateadosCop": 133860,
+   "costoTotalLoteCop": 449485,
+   "litrosEnvasados": 44.620000000000005,
+   "costoPorLitroCop": 10074,
+   "costoPorLitroSinManoObraCop": 6177,
+   "costoCo2PorLitroCop": 75,
+   "costoBarril20LCop": 202973,
+   "costoBarril30LCop": 304459,
+   "costoBarril50LCop": 507431,
+   "costoBarril60LCop": 608918,
+   "costoPrimingBotellaCop": 11,
+   "costoPrimingBotella750Cop": 24,
+   "costoBotella330Cop": 4235,
+   "costoBotella750Cop": 7580,
+   "costoPintaCop": 4800,
+   "precioSugeridoPintaPublicoCop": 33500,
+   "precioSugeridoBotellaPublicoCop": 29500,
+   "precioSugeridoBotella750PublicoCop": 53000,
+   "pinta": {
+    "precioPublicoCop": 33500,
+    "ingresoNetoCop": 20060,
+    "impuestoConsumoCop": 9629,
+    "ivaCop": 3811,
+    "impuestoBarCop": 0,
+    "costoCop": 4800,
+    "pctCostoSobreNeto": 23.9298551919316,
+    "margenCop": 15260
+   },
+   "botella": {
+    "precioPublicoCop": 29500,
+    "ingresoNetoCop": 17665,
+    "impuestoConsumoCop": 8479,
+    "ivaCop": 3356,
+    "impuestoBarCop": 0,
+    "costoCop": 4235,
+    "pctCostoSobreNeto": 23.97434083082246,
+    "margenCop": 13430
+   },
+   "botella750": {
+    "precioPublicoCop": 53000,
+    "ingresoNetoCop": 31737,
+    "impuestoConsumoCop": 15234,
+    "ivaCop": 6030,
+    "impuestoBarCop": 0,
+    "costoCop": 7580,
+    "pctCostoSobreNeto": 23.882635270551575,
+    "margenCop": 24157
    },
    "operativoNoEscala": false
   }

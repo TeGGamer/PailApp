@@ -517,14 +517,14 @@ pub fn calcular_metricas_receta(
     let og = fijo(og_exacta, 3);
     let densidad_pre_hervor = fijo(1.0 + gu_pre_hervor / 1000.0, 3);
 
-    let levadura = datos::levadura_por_id(&receta.levadura_id);
+    let atenuacion_levadura = datos::atenuacion_levadura_receta(receta);
     // Macerar más caliente deja más dextrinas: ~1 punto de atenuación por °C alrededor de 66 °C
     let ajuste_atenuacion_macerado_pct = fijo(
         (66.0 - receta.temp_maceracion_objetivo_c).clamp(-4.0, 4.0),
         1,
     );
     let atenuacion_efectiva_pct =
-        (levadura.atenuacion_pct + ajuste_atenuacion_macerado_pct).clamp(50.0, 95.0);
+        (atenuacion_levadura + ajuste_atenuacion_macerado_pct).clamp(50.0, 95.0);
     let gu_fermentable = (gu_final - gu_no_fermentable).max(0.0);
     let fg_exacta = 1.0
         + (gu_fermentable * (1.0 - atenuacion_efectiva_pct / 100.0) + (gu_final - gu_fermentable))

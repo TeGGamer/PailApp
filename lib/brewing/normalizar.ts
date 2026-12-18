@@ -16,21 +16,26 @@ import {
   CATALOGO_LEVADURAS,
   CATALOGO_LUPULOS,
   ESTILOS_BJCP,
+  LEVADURA_PROPIA_DEFECTO,
+  RANGO_TEMP_FAMILIA_LEVADURA,
 } from "./catalogo-insumos";
 import { RECETAS_EJEMPLO } from "./recetas-ejemplo";
-import type {
-  AdicionHervor,
-  AjustesPlanta,
-  CanalVenta,
-  CategoriaFermentable,
-  IdZonaColombia,
-  ItemFermentableReceta,
-  ItemLupuloReceta,
-  PerfilIonicoAgua,
-  RecetaCervecera,
-  TipoEquipoMacerador,
-  UnidadAdicion,
-  UsoLupulo,
+import {
+  ID_LEVADURA_PROPIA,
+  type AdicionHervor,
+  type AjustesPlanta,
+  type CanalVenta,
+  type CategoriaFermentable,
+  type FamiliaLevaduraPropia,
+  type IdZonaColombia,
+  type ItemFermentableReceta,
+  type ItemLupuloReceta,
+  type LevaduraPropia,
+  type PerfilIonicoAgua,
+  type RecetaCervecera,
+  type TipoEquipoMacerador,
+  type UnidadAdicion,
+  type UsoLupulo,
 } from "./types";
 import { ZONAS_COLOMBIA } from "./zonas-colombia";
 import { FORMAS_VASO, type FormaVaso } from "../carta/vasos";
@@ -105,6 +110,16 @@ const RANGOS_PLANTA = {
   esquemaAgua: [0, 99],
   // Agua objetivo (lote 4): % de ósmosis en el agua del lote
   osmosisPct: [0, 100],
+  // Botella 750 ml y cierre de lote / producción para Hola Negocios
+  costoEmpaqueUnidad750Cop: [0, 200_000],
+  cierreBarriles20: [0, 5000],
+  cierreBarriles30: [0, 5000],
+  cierreBarriles50: [0, 5000],
+  cierreBarriles60: [0, 5000],
+  cierreUsados20: [0, 5000],
+  cierreUsados30: [0, 5000],
+  cierreUsados50: [0, 5000],
+  cierreUsados60: [0, 5000],
 } as const satisfies Partial<Record<keyof AjustesPlanta, readonly [number, number]>>;
 
 /** Campos de planta que admiten null (null = el motor calcula su defecto). */
@@ -113,7 +128,10 @@ const RANGOS_PLANTA_ANULABLES = {
   tempBotellaC: [0, 40],
   precioPintaPublicoCop: [0, 1_000_000],
   precioBotellaPublicoCop: [0, 1_000_000],
+  precioBotella750PublicoCop: [0, 2_000_000],
   precioSobreLevaduraCop: [0, 1_000_000],
+  cierreBotellas330Reales: [0, 200_000],
+  cierreBotellas750Reales: [0, 200_000],
 } as const satisfies Partial<Record<keyof AjustesPlanta, readonly [number, number]>>;
 
 /** Valores permitidos de los campos de planta con opciones: uno desconocido se quita (vuelve al defecto). */
@@ -124,10 +142,24 @@ const OPCIONES_PLANTA: Record<string, readonly string[]> = {
   modoCostosOperativos: ["lote", "litro"],
   presentacionCaCl2: ["dihidrato", "anhidro"],
   canalVenta: ["taproom", "bar"] satisfies CanalVenta[],
+  cierreFormatoEstimado: ["330", "750"],
 };
 
 /** Campos de planta que deben ser enteros. */
-const ENTEROS_PLANTA = new Set(["usosLevadura", "esquemaAgua", "osmosisPct"]);
+const ENTEROS_PLANTA = new Set([
+  "usosLevadura",
+  "esquemaAgua",
+  "osmosisPct",
+  "cierreBarriles20",
+  "cierreBarriles30",
+  "cierreBarriles50",
+  "cierreBarriles60",
+  "cierreUsados20",
+  "cierreUsados30",
+  "cierreUsados50",
+  "cierreUsados60",
+]);
+const ENTEROS_PLANTA_ANULABLES = new Set(["cierreBotellas330Reales", "cierreBotellas750Reales"]);
 
 /** Campos numéricos opcionales (si faltan, el motor usa su propio defecto). */
 const RANGOS_OPCIONALES: Record<string, readonly [number, number]> = {
@@ -377,6 +409,24 @@ function normalizarAgua(x: unknown, b: Bitacora): PerfilIonicoAgua | null {
   return agua;
 }
 
+function normalizarLevaduraPropia(x: unknown, b: Bitacora): LevaduraPropia {
+  if (!esObjeto(x)) return { ...LEVADURA_PROPIA_DEFECTO };
+  const nombre = texto(x.nombre, "").trim().slice(0, 80) || "Levadura propia";
+  const familia: FamiliaLevaduraPropia = (["ale", "lager", "kveik"] as const).includes(
+    x.familia as FamiliaLevaduraPropia
+  )
+    ? (x.familia as FamiliaLevaduraPropia)
+    : "ale";
+  const [defMin, defMax] = RANGO_TEMP_FAMILIA_LEVADURA[familia];
+  const atenuacionPct = Math.round(numeroCampo(x.atenuacionPct, [50, 95], 75, "atenuación de la levadura", b));
+  const tempMinC = numeroCampo(x.tempMinC, [0, 42], defMin, "temperatura mínima de levadura", b);
+  const tempMaxC = Math.max(
+    tempMinC,
+    numeroCampo(x.tempMaxC, [0, 45], defMax, "temperatura máxima de levadura", b)
+  );
+  return { nombre, familia, atenuacionPct, tempMinC, tempMaxC };
+}
+
 function normalizarPlanta(x: unknown, b: Bitacora): Partial<AjustesPlanta> | undefined {
   if (x === undefined || x === null) return undefined;
   if (!esObjeto(x)) {
@@ -405,7 +455,8 @@ function normalizarPlanta(x: unknown, b: Bitacora): Partial<AjustesPlanta> | und
       p[campo] = null;
       continue;
     }
-    const a = acotar(n, rango);
+    let a = acotar(n, rango);
+    if (ENTEROS_PLANTA_ANULABLES.has(campo)) a = Math.round(a);
     if (a !== n) b.anotar(`${nombreCampo(campo)} estaba fuera de rango (${n}) y quedó en ${a}`);
     p[campo] = a;
   }
@@ -492,9 +543,10 @@ export function normalizarReceta(
   const equipoMacerador: TipoEquipoMacerador = EQUIPOS.includes(x.equipoMacerador as TipoEquipoMacerador)
     ? (x.equipoMacerador as TipoEquipoMacerador)
     : base.equipoMacerador;
-  const levaduraId = CATALOGO_LEVADURAS.some((l) => l.id === x.levaduraId)
-    ? (x.levaduraId as string)
-    : base.levaduraId;
+  const levaduraId =
+    x.levaduraId === ID_LEVADURA_PROPIA || CATALOGO_LEVADURAS.some((l) => l.id === x.levaduraId)
+      ? (x.levaduraId as string)
+      : base.levaduraId;
   if (x.levaduraId !== undefined && levaduraId !== x.levaduraId) b.anotar("levadura desconocida, quedó la de la receta base");
   const formaVasoOverride: FormaVaso | "auto" =
     x.formaVasoOverride === "auto" || FORMAS_VASO.includes(x.formaVasoOverride as FormaVaso)
@@ -546,6 +598,11 @@ export function normalizarReceta(
   if (tempWhirlpoolC === undefined) delete receta.tempWhirlpoolC;
   else receta.tempWhirlpoolC = tempWhirlpoolC;
   if (receta.planta === undefined) delete receta.planta;
+  if (levaduraId === ID_LEVADURA_PROPIA || esObjeto(x.levaduraPropia)) {
+    receta.levaduraPropia = normalizarLevaduraPropia(x.levaduraPropia, b);
+  } else {
+    delete receta.levaduraPropia;
+  }
 
   // Campos opcionales más nuevos: si vienen con un tipo equivocado se quitan (vuelven al defecto).
   const r = receta as unknown as Objeto;
@@ -557,7 +614,8 @@ export function normalizarReceta(
       delete r[campo];
       continue;
     }
-    const a = acotar(n, rango);
+    let a = acotar(n, rango);
+    if (ENTEROS_PLANTA_ANULABLES.has(campo)) a = Math.round(a);
     if (a !== n) b.anotar(`${nombreCampo(campo)} estaba fuera de rango (${n}) y quedó en ${a}`);
     r[campo] = a;
   }

@@ -14,10 +14,13 @@ import {
   PRECIO_REFERENCIA_AZUCAR_KG_COP,
   TUBOS_CHOPERA,
   type DesglosePrecio,
+  type ParametrosCosteo,
 } from "@/lib/brewing/planta";
-import type { ResultadoTermodinamicaAgua } from "@/lib/brewing/calculos";
-import { AJUSTES_PLANTA_DEFECTO } from "@/lib/brewing/ajustes-planta";
-import { CATALOGO_LEVADURAS } from "@/lib/brewing/catalogo-insumos";
+import { calcularMetricasReceta, type ResultadoTermodinamicaAgua } from "@/lib/brewing/calculos";
+import { AJUSTES_PLANTA_DEFECTO, COSTO_EMPAQUE_750_DEFECTO_COP } from "@/lib/brewing/ajustes-planta";
+import { auditarPreciosReceta } from "@/lib/brewing/auditoria-costos";
+import { CierreLoteHola } from "./cierre-lote-hola";
+import { levaduraEfectivaDe } from "@/lib/brewing/catalogo-insumos";
 import { PAQUETE_COLOMBIA } from "@/lib/regiones/colombia";
 import { costearLoteEnMoneda } from "@/lib/regiones/costeo-moneda";
 import {
@@ -29,15 +32,16 @@ import {
   usaPreciosCatalogo,
   type AjustesRegion,
 } from "@/lib/regiones/region";
-import type {
-  AjustesPlanta,
-  AzucarPriming,
-  CanalVenta,
-  FisicaAltitud,
-  FormatoLevadura,
-  IdTuboChopera,
-  ModoCostoOperativo,
-  RecetaCervecera,
+import {
+  ID_LEVADURA_PROPIA,
+  type AjustesPlanta,
+  type AzucarPriming,
+  type CanalVenta,
+  type FisicaAltitud,
+  type FormatoLevadura,
+  type IdTuboChopera,
+  type ModoCostoOperativo,
+  type RecetaCervecera,
 } from "@/lib/brewing/types";
 import { CampoConEtiqueta, CampoNumero, interpretarNumero } from "./campo-numero";
 import { useRegion } from "./region";
@@ -65,6 +69,7 @@ type CampoNumerico =
   | "costoInsumosVariosCop"
   | "costoManoObraCop"
   | "costoEmpaqueUnidad330Cop"
+  | "costoEmpaqueUnidad750Cop"
   | "mermaEnvasadoPct"
   | "alturaGrifoM"
   | "costosFijosMesCop"
@@ -82,6 +87,7 @@ type CampoOpcional =
   | "tempBotellaC"
   | "precioPintaPublicoCop"
   | "precioBotellaPublicoCop"
+  | "precioBotella750PublicoCop"
   | "precioSobreLevaduraCop";
 
 /** Rango de cada campo (el mismo de su CampoNumero) y su defecto. */
@@ -96,6 +102,7 @@ const RANGOS: Record<CampoNumerico, { min: number; max: number; defecto: number;
   costoInsumosVariosCop: { min: 0, max: 50_000_000, defecto: AJUSTES_PLANTA_DEFECTO.costoInsumosVariosCop, nombre: "Agua, sales y limpieza", unidad: "$" },
   costoManoObraCop: { min: 0, max: 50_000_000, defecto: AJUSTES_PLANTA_DEFECTO.costoManoObraCop, nombre: "Mano de obra", unidad: "$" },
   costoEmpaqueUnidad330Cop: { min: 0, max: 100_000, defecto: AJUSTES_PLANTA_DEFECTO.costoEmpaqueUnidad330Cop, nombre: "Botella, tapa y etiqueta", unidad: "$" },
+  costoEmpaqueUnidad750Cop: { min: 0, max: 200_000, defecto: COSTO_EMPAQUE_750_DEFECTO_COP, nombre: "Botella, tapa y etiqueta 750 ml", unidad: "$" },
   mermaEnvasadoPct: { min: 0, max: 40, defecto: AJUSTES_PLANTA_DEFECTO.mermaEnvasadoPct, nombre: "Merma al envasar", unidad: "%" },
   alturaGrifoM: { min: -3, max: 5, defecto: 0, nombre: "Altura del grifo", unidad: "m" },
   costosFijosMesCop: { min: 0, max: 1_000_000_000, defecto: 0, nombre: "Costos fijos del mes", unidad: "$" },
@@ -114,6 +121,7 @@ const RANGOS_OPCIONALES: Record<CampoOpcional, { min: number; max: number; nombr
   tempBotellaC: { min: 0, max: 40, nombre: "Temperatura de las botellas", unidad: "°C" },
   precioPintaPublicoCop: { min: 0, max: 1_000_000, nombre: "Pinta al público", unidad: "$" },
   precioBotellaPublicoCop: { min: 0, max: 1_000_000, nombre: "Botella al público", unidad: "$" },
+  precioBotella750PublicoCop: { min: 0, max: 2_000_000, nombre: "Botella 750 ml al público", unidad: "$" },
   precioSobreLevaduraCop: { min: 0, max: 1_000_000, nombre: "Sobre de levadura", unidad: "$" },
 };
 
@@ -341,13 +349,15 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
   );
   const gramosAzucar = carbonatacion.azucarCanaGramos * FACTOR_AZUCAR_PRIMING[azucar];
   const refractometro = corregirRefractometro(p.brixOriginal, p.brixActual, p.factorWcf);
-  const costeo = costearLoteEnMoneda(receta, {
+  const metricas = calcularMetricasReceta(receta, fisica, agua);
+  const parametrosCosteoBase: ParametrosCosteo = {
     litrosParaEnvasar: litrosTrasDryHop,
     litrosEnvasadosMedidos: estadoBalde === "manual" ? litrosManual : null,
     costoGasEnergiaCop: p.costoGasEnergiaCop,
     costoInsumosVariosCop: p.costoInsumosVariosCop,
     costoManoObraCop: p.costoManoObraCop,
     costoEmpaqueUnidad330Cop: p.costoEmpaqueUnidad330Cop,
+    costoEmpaqueUnidad750Cop: p.costoEmpaqueUnidad750Cop,
     mermaEnvasadoPct: p.mermaEnvasadoPct,
     modoCostosOperativos: modoOperativo,
     costosFijosMesCop: p.costosFijosMesCop,
@@ -366,7 +376,9 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
     pctCostoObjetivo: p.pctCostoObjetivo,
     precioPintaPublicoCop: p.precioPintaPublicoCop,
     precioBotellaPublicoCop: p.precioBotellaPublicoCop,
-  }, region, p.precioSobreLevaduraCop);
+    precioBotella750PublicoCop: p.precioBotella750PublicoCop,
+  };
+  const costeo = costearLoteEnMoneda(receta, parametrosCosteoBase, region, p.precioSobreLevaduraCop);
   const operativoSinTocar =
     receta.planta?.costoGasEnergiaCop === undefined &&
     receta.planta?.costoInsumosVariosCop === undefined;
@@ -383,8 +395,10 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
   };
   const sobres = Math.max(1, receta.sobresLevadura);
   const gramosSobres = Number((sobres * GRAMOS_POR_SOBRE_LEVADURA).toFixed(1));
-  const levaduraCatalogo = CATALOGO_LEVADURAS.find((l) => l.id === receta.levaduraId) ?? CATALOGO_LEVADURAS[0];
-  const precioSobre = p.precioSobreLevaduraCop ?? (conPrecios ? levaduraCatalogo.costoSobreCop : 0);
+  const esLevaduraPropia = receta.levaduraId === ID_LEVADURA_PROPIA;
+  const levaduraCatalogo = levaduraEfectivaDe(receta);
+  const precioSobre = p.precioSobreLevaduraCop ?? (!esLevaduraPropia && conPrecios ? levaduraCatalogo.costoSobreCop : 0);
+  const insumosSinPrecio = auditarPreciosReceta(receta, region);
   const tarifasColombia = PAQUETE_COLOMBIA.impuestos;
   const conTarifasColombia =
     p.impuestoConsumoPct === tarifasColombia.impuestoConsumoPct &&
@@ -806,7 +820,7 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
             : "Gas, varios y mano de obra en pesos por lote: no cambian si escalas la receta."}{" "}
           Mano de obra: horas × valor hora.
         </p>
-        <div className="mt-3 grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="mt-3 grid grid-cols-2 lg:grid-cols-6 gap-3">
           <CampoAlineado etiqueta={`Gas o energía${sufijoOperativo}`}>
             <CampoNumero
               id="input-costo-gas"
@@ -851,6 +865,18 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
               alCambiar={(v) => cambiarPlanta({ costoEmpaqueUnidad330Cop: v })}
               min={0}
               max={100000}
+              decimales={moneda.decimales}
+              unidad="$"
+            />
+          </CampoAlineado>
+          <CampoAlineado etiqueta="Botella + tapa + etiqueta 750 ml">
+            <CampoNumero
+              id="input-costo-botella-750"
+              etiqueta="Botella, tapa y etiqueta de 750 ml"
+              valor={p.costoEmpaqueUnidad750Cop}
+              alCambiar={(v) => cambiarPlanta({ costoEmpaqueUnidad750Cop: v })}
+              min={0}
+              max={200000}
               decimales={moneda.decimales}
               unidad="$"
             />
@@ -905,7 +931,7 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
             </CampoAlineado>
           )}
           {p.formatoLevadura !== "ladrillo" && (
-            <CampoAlineado etiqueta={`Precio del sobre${p.precioSobreLevaduraCop === null && conPrecios ? " (catálogo)" : ""}`}>
+            <CampoAlineado etiqueta={`Precio del sobre${!esLevaduraPropia && p.precioSobreLevaduraCop === null && conPrecios ? " (catálogo)" : ""}`}>
               <CampoNumero
                 id="input-precio-sobre"
                 etiqueta="Precio del sobre de levadura"
@@ -916,7 +942,7 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
                 decimales={moneda.decimales}
                 unidad="$"
               />
-              {conPrecios && p.precioSobreLevaduraCop !== null && (
+              {!esLevaduraPropia && conPrecios && p.precioSobreLevaduraCop !== null && (
                 <button
                   type="button"
                   className="th-ayuda underline text-left min-h-[44px]"
@@ -1024,15 +1050,15 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
             <div className="th-dato-etiqueta">Barril de 20 L</div>
             <div className="th-dato-valor">{fmt(costeo.costoBarril20LCop)}<span className="text-sm font-semibold th-tenue"> {region.moneda}</span></div>
             <div className="th-dato-nota">
-              30 L {fmt(costeo.costoBarril30LCop)} · 50 L {fmt(costeo.costoBarril50LCop)} · con CO₂ (
-              {fmt(costeo.costoCo2PorLitroCop)}/L)
+              30 L {fmt(costeo.costoBarril30LCop)} · 50 L {fmt(costeo.costoBarril50LCop)} · 60 L{" "}
+              {fmt(costeo.costoBarril60LCop)} · con CO₂ ({fmt(costeo.costoCo2PorLitroCop)}/L)
             </div>
           </div>
           <div className="th-dato">
             <div className="th-dato-etiqueta">Botella de 330 ml</div>
             <div className="th-dato-valor">{fmt(costeo.costoBotella330Cop)}<span className="text-sm font-semibold th-tenue"> {region.moneda}</span></div>
             <div className="th-dato-nota">
-              Con empaque y {fmt(costeo.costoPrimingBotellaCop)} de azúcar de priming
+              750 ml {fmt(costeo.costoBotella750Cop)} · con empaque y {fmt(costeo.costoPrimingBotellaCop)} de priming
             </div>
           </div>
         </div>
@@ -1042,6 +1068,83 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
             : `El catálogo no trae precios en ${moneda.codigo}: escribe los tuyos aquí.`}{" "}
           El de cada malta y lúpulo se edita en la pestaña Receta, abriendo el detalle de la fila.
         </p>
+
+        {insumosSinPrecio.length > 0 && (
+          <div className="th-fila mt-3 space-y-2" data-insumos-sin-precio>
+            <div className="text-sm font-bold">
+              Precios pendientes (opcionales para cocinar; complétalos aquí si quieres calcular tu costo real y ganancia):
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {insumosSinPrecio.map((item) => {
+                if (item.tipo === "fermentable") {
+                  const fila = receta.fermentables.find((f) => f.id === item.id);
+                  if (!fila) return null;
+                  return (
+                    <CampoAlineado key={`pend-ferm-${item.id}`} etiqueta={`${item.nombre} (${moneda.codigo}/kg)`}>
+                      <CampoNumero
+                        etiqueta={`Precio por kilo de ${item.nombre}`}
+                        valor={fila.costoKgCop}
+                        alCambiar={(v) =>
+                          alCambiarReceta({
+                            fermentables: receta.fermentables.map((f) =>
+                              f.id === item.id ? { ...f, costoKgCop: v } : f
+                            ),
+                          })
+                        }
+                        min={0}
+                        max={500000}
+                        decimales={moneda.decimales}
+                        unidad="$"
+                      />
+                    </CampoAlineado>
+                  );
+                }
+                if (item.tipo === "lupulo") {
+                  const fila = receta.lupulos.find((l) => l.id === item.id);
+                  if (!fila) return null;
+                  return (
+                    <CampoAlineado key={`pend-lup-${item.id}`} etiqueta={`${item.nombre} (${moneda.codigo}/kg)`}>
+                      <CampoNumero
+                        etiqueta={`Precio por kilo de ${item.nombre}`}
+                        valor={fila.costoKgCop}
+                        alCambiar={(v) =>
+                          alCambiarReceta({
+                            lupulos: receta.lupulos.map((l) =>
+                              l.id === item.id ? { ...l, costoKgCop: v } : l
+                            ),
+                          })
+                        }
+                        min={0}
+                        max={2000000}
+                        decimales={moneda.decimales}
+                        unidad="$"
+                      />
+                    </CampoAlineado>
+                  );
+                }
+                const esLadrillo = p.formatoLevadura === "ladrillo";
+                return (
+                  <CampoAlineado
+                    key={`pend-lev-${item.id}`}
+                    etiqueta={`${item.nombre} (${esLadrillo ? `${moneda.codigo} / 500 g` : `${moneda.codigo} / sobre`})`}
+                  >
+                    <CampoNumero
+                      etiqueta={`Precio de ${item.nombre}`}
+                      valor={esLadrillo ? p.precioLadrillo500gCop : precioSobre}
+                      alCambiar={(v) =>
+                        cambiarPlanta(esLadrillo ? { precioLadrillo500gCop: v } : { precioSobreLevaduraCop: v })
+                      }
+                      min={0}
+                      max={esLadrillo ? 10000000 : 1000000}
+                      decimales={moneda.decimales}
+                      unidad="$"
+                    />
+                  </CampoAlineado>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* PRECIO E IMPUESTOS */}
@@ -1072,7 +1175,7 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
             </button>
           </div>
         )}
-        <div className="mt-3 grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="mt-3 grid grid-cols-2 lg:grid-cols-6 gap-3">
           <CampoAlineado etiqueta={colombia ? "Impuesto al consumo de cerveza" : "Impuesto a la cerveza (si hay)"}>
             <CampoNumero
               id="input-impuesto-consumo"
@@ -1148,21 +1251,40 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
               unidad="$"
             />
           </CampoAlineado>
+          <CampoAlineado etiqueta={`Botella 750 ml (sugerida ${fmt(costeo.precioSugeridoBotella750PublicoCop)})`}>
+            <CampoNumero
+              id="input-precio-botella-750"
+              etiqueta="Precio de la botella de 750 ml al público con impuestos"
+              valor={costeo.botella750.precioPublicoCop}
+              alCambiar={(v) => cambiarPlanta({ precioBotella750PublicoCop: v })}
+              min={0}
+              max={2000000}
+              decimales={moneda.decimales}
+              unidad="$"
+            />
+          </CampoAlineado>
         </div>
-        {(p.precioPintaPublicoCop !== null || p.precioBotellaPublicoCop !== null) && (
+        {(p.precioPintaPublicoCop !== null || p.precioBotellaPublicoCop !== null || p.precioBotella750PublicoCop !== null) && (
           <button
             type="button"
             className="th-btn-secundario mt-2"
-            onClick={() => cambiarPlanta({ precioPintaPublicoCop: null, precioBotellaPublicoCop: null })}
+            onClick={() => cambiarPlanta({ precioPintaPublicoCop: null, precioBotellaPublicoCop: null, precioBotella750PublicoCop: null })}
           >
             Volver a los precios sugeridos
           </button>
         )}
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
           <TarjetaPrecio titulo={`Pinta de 473 ml en tu ${enBar ? "bar" : "taproom"}`} d={costeo.pinta} enBar={enBar} />
           <TarjetaPrecio titulo={`Botella de 330 ml en tu ${enBar ? "bar" : "taproom"}`} d={costeo.botella} enBar={enBar} />
+          <TarjetaPrecio titulo={`Botella de 750 ml en tu ${enBar ? "bar" : "taproom"}`} d={costeo.botella750} enBar={enBar} />
         </div>
-        {(costeo.pinta.margenCop < 0 || costeo.botella.margenCop < 0) && (
+        {insumosSinPrecio.length > 0 && (
+          <Aviso>
+            Para saber cuánto vas ganando realmente frente a tus costos de producción, completa arriba el precio de:{" "}
+            {insumosSinPrecio.map((i) => i.nombre).join(", ")} (hoy están en 0 {region.moneda}).
+          </Aviso>
+        )}
+        {(costeo.pinta.margenCop < 0 || costeo.botella.margenCop < 0 || costeo.botella750.margenCop < 0) && (
           <Aviso>Con ese precio pierdes plata después de impuestos.</Aviso>
         )}
         {colombia ? (
@@ -1194,6 +1316,15 @@ export function CalculosPlanta({ receta, fisica, agua, alCambiarReceta }: PropsC
         </>
         )}
       </div>
+      <CierreLoteHola
+        receta={receta}
+        metricas={metricas}
+        litrosDisponibles={litrosTrasDryHop}
+        parametrosCosteoBase={parametrosCosteoBase}
+        region={region}
+        precioSobreLevaduraCop={p.precioSobreLevaduraCop}
+        alCambiarPlanta={cambiarPlanta}
+      />
     </section>
   );
 }

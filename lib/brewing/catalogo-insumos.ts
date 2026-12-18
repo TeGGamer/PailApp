@@ -1,7 +1,11 @@
-import type {
-  InsumoFermentableCatalogo,
-  InsumoLevaduraCatalogo,
-  InsumoLupuloCatalogo,
+import {
+  ID_LEVADURA_PROPIA,
+  type FamiliaLevaduraPropia,
+  type InsumoFermentableCatalogo,
+  type InsumoLevaduraCatalogo,
+  type InsumoLupuloCatalogo,
+  type LevaduraPropia,
+  type RecetaCervecera,
 } from "./types";
 
 /**
@@ -874,6 +878,51 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
     costoSobreCop: 13800,
   },
 ] as const;
+
+export const RANGO_TEMP_FAMILIA_LEVADURA: Record<FamiliaLevaduraPropia, readonly [number, number]> = {
+  ale: [18, 22],
+  lager: [10, 14],
+  kveik: [25, 38],
+};
+
+export const LEVADURA_PROPIA_DEFECTO: LevaduraPropia = {
+  nombre: "Levadura propia",
+  familia: "ale",
+  atenuacionPct: 75,
+  tempMinC: 18,
+  tempMaxC: 22,
+};
+
+/**
+ * Cepa efectiva de la receta: si el cervecero eligió «propia» (fuera del catálogo), devuelve una
+ * ficha construida con su atenuación y rango de temperatura, y `costoSobreCop: 0` para no cobrar
+ * por error una cepa del catálogo cuando el precio aún es opcional.
+ */
+export function levaduraEfectivaDe(
+  receta: Pick<RecetaCervecera, "levaduraId" | "levaduraPropia">
+): InsumoLevaduraCatalogo {
+  if (receta.levaduraId === ID_LEVADURA_PROPIA) {
+    const lp = receta.levaduraPropia ?? LEVADURA_PROPIA_DEFECTO;
+    const atenuacionPct = Number.isFinite(lp.atenuacionPct)
+      ? Math.max(50, Math.min(95, Math.round(lp.atenuacionPct)))
+      : 75;
+    const [defMin, defMax] = RANGO_TEMP_FAMILIA_LEVADURA[lp.familia] ?? [18, 22];
+    const tempMinC = Number.isFinite(lp.tempMinC) ? lp.tempMinC : defMin;
+    const tempMaxC = Number.isFinite(lp.tempMaxC) ? Math.max(tempMinC, lp.tempMaxC) : Math.max(tempMinC, defMax);
+    return {
+      id: ID_LEVADURA_PROPIA,
+      nombre: (lp.nombre ?? "").trim() || "Levadura propia",
+      laboratorio: "Propia",
+      atenuacionPct,
+      tempMinC,
+      tempMaxC,
+      floculacion: "Media",
+      perfil: "Cepa ingresada por el cervecero",
+      costoSobreCop: 0,
+    };
+  }
+  return CATALOGO_LEVADURAS.find((l) => l.id === receta.levaduraId) ?? CATALOGO_LEVADURAS[0];
+}
 
 /** Estilos (BJCP 2021 completo + modernos): viven en estilos-bjcp.ts. */
 export { ESTILOS_BJCP } from "./estilos-bjcp";

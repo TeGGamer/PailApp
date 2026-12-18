@@ -331,5 +331,25 @@ for (const az of ["sacarosa", "dextrosa", "panela", "miel"] as AzucarPriming[]) 
     gramosAzucarPrimingPorLitro: (carbMed.azucarCanaGramos * FACTOR_AZUCAR_PRIMING[az]) / 19,
   });
 }
+costeo("botella 750 ml y barril 60 L sugerido", grande, {
+  ...pb,
+  costoEmpaqueUnidad750Cop: 2900,
+});
+costeo("botella 750 ml con precio fijo", base, {
+  ...pb,
+  costoEmpaqueUnidad750Cop: 2900,
+  precioBotella750PublicoCop: 24000,
+});
+costeo("botella 750 ml empaque texto y negativo", base, {
+  ...pb,
+  costoEmpaqueUnidad750Cop: "3200" as never,
+  precioBotella750PublicoCop: -500,
+});
+costeo("levadura propia sin precio en sobre", { ...base, levaduraId: "propia" }, { ...pb, formatoLevadura: "sobre" });
+costeo("levadura propia en ladrillo", {
+  ...base,
+  levaduraId: "propia",
+  levaduraPropia: { nombre: "Cepa casa", familia: "ale", atenuacionPct: 78, tempMinC: 18, tempMaxC: 22 },
+}, { ...pb, formatoLevadura: "ladrillo", precioLadrillo500gCop: 420000 });
 
 escribirVectores("planta", vectores);

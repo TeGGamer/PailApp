@@ -277,6 +277,32 @@ pub struct AjustesPlanta {
     /// % del agua del lote que es ósmosis o destilada (lote 4). Sin valor = solo tu agua.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub osmosis_pct: Option<f64>,
+    #[serde(default, rename = "costoEmpaqueUnidad750Cop", skip_serializing_if = "Option::is_none")]
+    pub costo_empaque_unidad750_cop: Option<f64>,
+    #[serde(default, rename = "precioBotella750PublicoCop", skip_serializing_if = "Option::is_none")]
+    pub precio_botella750_publico_cop: Option<f64>,
+    #[serde(default, rename = "cierreBarriles20", skip_serializing_if = "Option::is_none")]
+    pub cierre_barriles20: Option<f64>,
+    #[serde(default, rename = "cierreBarriles30", skip_serializing_if = "Option::is_none")]
+    pub cierre_barriles30: Option<f64>,
+    #[serde(default, rename = "cierreBarriles50", skip_serializing_if = "Option::is_none")]
+    pub cierre_barriles50: Option<f64>,
+    #[serde(default, rename = "cierreBarriles60", skip_serializing_if = "Option::is_none")]
+    pub cierre_barriles60: Option<f64>,
+    #[serde(default, rename = "cierreUsados20", skip_serializing_if = "Option::is_none")]
+    pub cierre_usados20: Option<f64>,
+    #[serde(default, rename = "cierreUsados30", skip_serializing_if = "Option::is_none")]
+    pub cierre_usados30: Option<f64>,
+    #[serde(default, rename = "cierreUsados50", skip_serializing_if = "Option::is_none")]
+    pub cierre_usados50: Option<f64>,
+    #[serde(default, rename = "cierreUsados60", skip_serializing_if = "Option::is_none")]
+    pub cierre_usados60: Option<f64>,
+    #[serde(default, rename = "cierreFormatoEstimado", skip_serializing_if = "Option::is_none")]
+    pub cierre_formato_estimado: Option<String>,
+    #[serde(default, rename = "cierreBotellas330Reales", skip_serializing_if = "Option::is_none")]
+    pub cierre_botellas330_reales: Option<f64>,
+    #[serde(default, rename = "cierreBotellas750Reales", skip_serializing_if = "Option::is_none")]
+    pub cierre_botellas750_reales: Option<f64>,
 }
 
 /// `Partial<AjustesPlanta>` tal como se guarda en la receta. Los valores se leen sin validar
@@ -289,6 +315,34 @@ pub struct CorreccionLote {
     pub id: String,
     pub fecha: String,
     pub texto: String,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "lowercase")]
+pub enum FamiliaLevaduraPropia {
+    #[default]
+    Ale,
+    Lager,
+    Kveik,
+}
+
+fn defecto_atenuacion_propia() -> f64 {
+    75.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LevaduraPropia {
+    #[serde(default)]
+    pub nombre: String,
+    #[serde(default)]
+    pub familia: FamiliaLevaduraPropia,
+    #[serde(default = "defecto_atenuacion_propia")]
+    pub atenuacion_pct: f64,
+    #[serde(default, rename = "tempMinC")]
+    pub temp_min_c: f64,
+    #[serde(default, rename = "tempMaxC")]
+    pub temp_max_c: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -316,6 +370,8 @@ pub struct RecetaCervecera {
     pub fermentables: Vec<ItemFermentableReceta>,
     pub lupulos: Vec<ItemLupuloReceta>,
     pub levadura_id: String,
+    #[serde(default, rename = "levaduraPropia", skip_serializing_if = "Option::is_none")]
+    pub levadura_propia: Option<LevaduraPropia>,
     pub sobres_levadura: f64,
     /// FormaVaso | "auto"
     pub forma_vaso_override: String,

@@ -8,7 +8,7 @@
  * pasan las zonas y las aguas de acueducto a depender de este paquete.
  * Aquí vivirá también la conexión con TapHaus.
  */
-import { AJUSTES_PLANTA_DEFECTO } from "../brewing/ajustes-planta";
+import { AJUSTES_PLANTA_DEFECTO, COSTO_EMPAQUE_750_DEFECTO_COP } from "../brewing/ajustes-planta";
 import {
   FECHA_PRECIOS_REFERENCIA,
   IMPUESTO_CONSUMO_BARES_CO,
@@ -28,6 +28,7 @@ export const PAQUETE_COLOMBIA = {
     costoGasEnergiaCop: AJUSTES_PLANTA_DEFECTO.costoGasEnergiaCop,
     costoInsumosVariosCop: AJUSTES_PLANTA_DEFECTO.costoInsumosVariosCop,
     costoEmpaqueUnidad330Cop: AJUSTES_PLANTA_DEFECTO.costoEmpaqueUnidad330Cop,
+    costoEmpaqueUnidad750Cop: COSTO_EMPAQUE_750_DEFECTO_COP,
     precioLadrillo500gCop: AJUSTES_PLANTA_DEFECTO.precioLadrillo500gCop,
     precioCo2KgCop: AJUSTES_PLANTA_DEFECTO.precioCo2KgCop,
     precioAzucarPrimingKgCop: AJUSTES_PLANTA_DEFECTO.precioAzucarPrimingKgCop,

@@ -1,12 +1,24 @@
 # Traspaso: Bitácora de Olla (para el siguiente chat)
 
-Fecha: 23-nov-2026, actualizado el 10-dic (git, QA con 50 recetas, buscador con la lista de Distrines, Rust instalado y propuesta de tres niveles). Léelo completo antes de tocar código. **Si eres otra IA:** empieza por «Hecho el 10-dic» y «Siguiente paso exacto».
+Fecha: 23-nov-2026, actualizado el 16-dic-2026 (arquitectura Paila → Hola Negocios → TapHaus; git, QA con 50 recetas, buscador con la lista de Distrines, Rust instalado y tres niveles). Léelo completo antes de tocar código. **Si eres otra IA:** empieza por «Decisión de arquitectura (16-dic)» y «Hecho el 10-dic».
+
+## Decisión de arquitectura (16-dic-2026 · Deivis)
+- **TapHaus ya no tendrá `/bodega` propia.** El panel de control administrativo de las cervecerías pasa a ser **Hola Negocios** (sistema aparte, API en `D:\Aura\Taphaus Proyect\hola_negocios_api`).
+- **Rol de Paila (`Bitácora de Olla`) en ese flujo:**
+  1. El cervecero crea la receta y cierra el lote cocinado en Paila.
+  2. Registra el embarrilado en barriles de **20 L, 30 L o 60 L** y la pérdida (ej. de **450 L** salen **10 barriles de 20 L** y **7 barriles de 30 L** = 410 L; los **40 L** restantes quedan como pérdida).
+  3. Registra si usó barriles para embotellar (ej. tomar **2 barriles de 20 L = 40 L** para sacar **~110–115 botellas de 330 ml** o **~48–50 botellas de 750 ml**, registrando la merma de llenado).
+  4. Desde ese inventario/cierre de Paila, el resultado neto (barriles disponibles + botellas 330/750 ml + mermas) **se sube a Hola Negocios**, donde alimenta el panel de control del cervecero y, desde ahí, la vitrina pública de **TapHaus**.
+- Detalle general en `D:\Aura\Taphaus Proyect\README.md` y en `Boveda TapHaus/05 Decisiones/Registro de decisiones.md`.
+- **Hecho el 16-dic (rama `feat/niveles`):** barriles de `60 L` y botellas de `750 ml`, motor `cierre-lote` (TS + Rust/WASM), puente `lib/hola/puente-hola.ts` + UI `cierre-lote-hola.tsx` (`paila.produccion.hola.v1`), insumos propios (maltas, lúpulos y levaduras con precio opcional) y `lib/brewing/auditoria-costos.ts` (`npm.cmd run verificar`: 307 pruebas TS y 19 targets Rust en verde).
+- **Seguridad (16-dic):** revisión hecha; se gestiona vía Issue con el equipo (no tocar código de seguridad sin orden de Deivis).
+- **Siguiente paso (Multiagente — BD PostgreSQL + `pgvector` + Baches + Agente Cervecero IA):** guía maestra y reparto por Olas («Cerebro + Obreros») en `docs/AGENTE-BD-MULTIAGENTE.md`.
 
 **Dónde viven los documentos:** desde el 24-nov, este traspaso y `claude/PLAN-paso1-global-2026-11-24.md` están en el proyecto «TapHause Mobil» (se recuperaron del proyecto anterior). Hay copia en `Paila\docs\TRASPASO-siguiente-chat.md`.
 
 ## Proyecto
 - **Qué es:** «Bitácora de Olla», la calculadora cervecera de TapHaus. Su dueño es Deivis, de Medellín.
-- **Carpeta en el PC:** `D:\Claude\Taphaus Proyect\taphause organizado\Paila`.
+- **Carpeta en el PC:** `D:\Aura\Taphaus Proyect\paila`.
 - **Stack:**
   - Next.js 16 con exportación estática (`out/`).
   - Motor de referencia en TypeScript: `lib/brewing/*.ts`.

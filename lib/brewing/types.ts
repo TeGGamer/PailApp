@@ -213,13 +213,41 @@ export interface AjustesPlanta {
    * Sin valor o 0 = solo tu agua. Lo fija el cervecero (la app solo lo propone): ver ajuste-agua.ts.
    */
   osmosisPct?: number;
+  // ── Botella 750 ml y cierre de lote / inventario para Hola Negocios ──
+  /** Costo de empaque (botella, tapa o corcho y etiqueta) para presentación de 750 ml. */
+  costoEmpaqueUnidad750Cop?: number;
+  /** Precio al público con impuestos de la botella de 750 ml. null = sugerido. */
+  precioBotella750PublicoCop?: number | null;
+  cierreBarriles20?: number;
+  cierreBarriles30?: number;
+  cierreBarriles50?: number;
+  cierreBarriles60?: number;
+  cierreUsados20?: number;
+  cierreUsados30?: number;
+  cierreUsados50?: number;
+  cierreUsados60?: number;
+  cierreFormatoEstimado?: FormatoBotellaEstimado;
+  cierreBotellas330Reales?: number | null;
+  cierreBotellas750Reales?: number | null;
 }
 
+export type FormatoBotellaEstimado = "330" | "750";
 export type AzucarPriming = "sacarosa" | "dextrosa" | "panela" | "miel";
 export type IdTuboChopera = "vinilo-3-16" | "vinilo-1-4" | "vinilo-5-16" | "vinilo-3-8";
 export type ModoCostoOperativo = "lote" | "litro";
 export type FormatoLevadura = "sobre" | "ladrillo";
 export type CanalVenta = "taproom" | "bar";
+
+export const ID_LEVADURA_PROPIA = "propia";
+export type FamiliaLevaduraPropia = "ale" | "lager" | "kveik";
+
+export interface LevaduraPropia {
+  nombre: string;
+  familia: FamiliaLevaduraPropia;
+  atenuacionPct: number;
+  tempMinC: number;
+  tempMaxC: number;
+}
 
 export interface RecetaCervecera {
   id: string;
@@ -244,6 +272,8 @@ export interface RecetaCervecera {
   fermentables: ItemFermentableReceta[];
   lupulos: ItemLupuloReceta[];
   levaduraId: string;
+  /** Datos de una cepa fuera del catálogo cuando `levaduraId === "propia"`. */
+  levaduraPropia?: LevaduraPropia;
   sobresLevadura: number;
   formaVasoOverride: FormaVaso | "auto";
   notasCervecero: string;

@@ -14,3 +14,7 @@ direccion-celular.txt
 Claude outputs/
 Boveda TapHaus/.obsidian/workspace*.json
 docs/qa-*/capturas/
+
+# Coordinación de agentes de Aura: vive fuera de git y se usa por su ruta absoluta
+# (D:\Aura\Taphaus Proyect\paila\.aura), nunca la copia de un worktree.
+.aura/

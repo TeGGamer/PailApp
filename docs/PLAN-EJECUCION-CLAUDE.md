@@ -1,6 +1,6 @@
 # Plan de Ejecución Multi-Agente para Claude Code — `Paila` (`Bitácora de Olla`)
 
-> **Proyecto:** `Paila` (`bitacora-cervecera` v0.3.0) — `D:\Claude\Taphaus Proyect\taphause organizado\Paila`
+> **Proyecto:** `Paila` (`bitacora-cervecera` v0.3.0) — `D:\Aura\Taphaus Proyect\paila`
 > **Objetivo:** Preparar `Paila` para captar tráfico masivo (homebrewers desde 1 galón en estufa hasta Grainfather 30–70 L+ y nanocervecerías de EE. UU. + LATAM) con opción de donación/apoyo y luego liberar dos membresías: **Plan Pro ($10–$15/mes)** y **Plan Maestro IA ($25–$35/mes)**.
 > **Base actual verificada:** Lote 1 del paso global (`lib/regiones/`, `components/bitacora/region.tsx`, multimoneda) ya implementado; QA `E`, `23`, `25`, `27` ya resueltos según `docs/TRASPASO-siguiente-chat.md`.
 

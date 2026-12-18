@@ -1,4 +1,4 @@
-import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS } from "./catalogo-insumos";
+import { CATALOGO_FERMENTABLES, levaduraEfectivaDe } from "./catalogo-insumos";
 import type {
   AjustesPlanta,
   FisicaAltitud,
@@ -439,8 +439,7 @@ function calcularMetricasRecetaEnTs(
   const og = Number(ogExacta.toFixed(3));
   const densidadPreHervor = Number((1 + guPreHervor / 1000).toFixed(3));
 
-  const levadura =
-    CATALOGO_LEVADURAS.find((l) => l.id === receta.levaduraId) ?? CATALOGO_LEVADURAS[0];
+  const levadura = levaduraEfectivaDe(receta);
   // Macerar más caliente deja más dextrinas: ~1 punto de atenuación por °C alrededor de 66 °C (estimación)
   const ajusteAtenuacionMaceradoPct = Number(
     Math.max(-4, Math.min(4, 66 - receta.tempMaceracionObjetivoC)).toFixed(1)

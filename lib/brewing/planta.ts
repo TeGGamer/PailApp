@@ -4,7 +4,7 @@
  * Funciones puras (sin window ni DOM) para portar a Rust. Se calcula en coma flotante y se
  * redondea solo al presentar; los resultados salen sin redondear salvo los pesos (COP enteros).
  */
-import { CATALOGO_LEVADURAS } from "./catalogo-insumos";
+import { levaduraEfectivaDe } from "./catalogo-insumos";
 import type {
   AzucarPriming,
   CanalVenta,
@@ -475,6 +475,7 @@ export const GRAMOS_POR_SOBRE_LEVADURA = 11.5;
 export const GRAMOS_POR_LADRILLO_LEVADURA = 500;
 const LITROS_PINTA = 0.473;
 const LITROS_BOTELLA = 0.33;
+const LITROS_BOTELLA_750 = 0.75;
 
 /** Precios de referencia de la app (no verificados con proveedor): el cervecero los edita. */
 export const FECHA_PRECIOS_REFERENCIA = "noviembre de 2026";
@@ -492,6 +493,8 @@ export interface ParametrosCosteo {
   costoInsumosVariosCop: number;
   costoManoObraCop: number;
   costoEmpaqueUnidad330Cop: number;
+  /** Empaque de botella de 750 ml (opcional; 0 si no se indica). */
+  costoEmpaqueUnidad750Cop?: number;
   /** Merma entre fermentador y envase (levadura, dry hop, purgas), en %. */
   mermaEnvasadoPct: number;
   /**
@@ -529,6 +532,7 @@ export interface ParametrosCosteo {
   /** Precio al público con impuestos que el cervecero ya cobra o piensa cobrar. null = sugerido. */
   precioPintaPublicoCop?: number | null;
   precioBotellaPublicoCop?: number | null;
+  precioBotella750PublicoCop?: number | null;
 }
 
 export interface ResultadoCosteoLote {
@@ -551,13 +555,18 @@ export interface ResultadoCosteoLote {
   costoBarril20LCop: number;
   costoBarril30LCop: number;
   costoBarril50LCop: number;
+  costoBarril60LCop: number;
   costoPrimingBotellaCop: number;
+  costoPrimingBotella750Cop: number;
   costoBotella330Cop: number;
+  costoBotella750Cop: number;
   costoPintaCop: number;
   precioSugeridoPintaPublicoCop: number;
   precioSugeridoBotellaPublicoCop: number;
+  precioSugeridoBotella750PublicoCop: number;
   pinta: DesglosePrecio;
   botella: DesglosePrecio;
+  botella750: DesglosePrecio;
   /** Costos por lote heredados de un lote casero en un volumen grande: conviene revisarlos. */
   operativoNoEscala: boolean;
 }
@@ -576,8 +585,7 @@ function calcularCosteoLoteEnTs(
   );
 
   // Levadura en gramos (la receta la dosifica en sobres de 11.5 g); el ladrillo cobra por gramo
-  const levadura =
-    CATALOGO_LEVADURAS.find((l) => l.id === receta.levaduraId) ?? CATALOGO_LEVADURAS[0];
+  const levadura = levaduraEfectivaDe(receta);
   const sobres = Math.max(1, receta.sobresLevadura);
   const gramosLevadura = sobres * GRAMOS_POR_SOBRE_LEVADURA;
   const compraLevadura =
@@ -626,6 +634,11 @@ function calcularCosteoLoteEnTs(
     noNeg(parametros.precioAzucarPrimingKgCop);
   const costoBotella =
     costoPorLitro * LITROS_BOTELLA + noNeg(parametros.costoEmpaqueUnidad330Cop) + costoPrimingBotella;
+  const costoPrimingBotella750 =
+    ((noNeg(parametros.gramosAzucarPrimingPorLitro) * LITROS_BOTELLA_750) / 1000) *
+    noNeg(parametros.precioAzucarPrimingKgCop);
+  const costoBotella750 =
+    costoPorLitro * LITROS_BOTELLA_750 + noNeg(parametros.costoEmpaqueUnidad750Cop) + costoPrimingBotella750;
   const costoPinta = costoBarrilLitro * LITROS_PINTA;
 
   // En bar propio no hay IVA: va el impuesto al consumo de bares (ET art. 426)
@@ -638,6 +651,7 @@ function calcularCosteoLoteEnTs(
   const pctObjetivo = noNeg(parametros.pctCostoObjetivo, 24) || 24;
   const precioSugeridoPintaPublicoCop = precioPublicoSugerido(costoPinta, pctObjetivo, imp);
   const precioSugeridoBotellaPublicoCop = precioPublicoSugerido(costoBotella, pctObjetivo, imp);
+  const precioSugeridoBotella750PublicoCop = precioPublicoSugerido(costoBotella750, pctObjetivo, imp);
   const precioPinta =
     typeof parametros.precioPintaPublicoCop === "number" && parametros.precioPintaPublicoCop > 0
       ? parametros.precioPintaPublicoCop
@@ -646,6 +660,10 @@ function calcularCosteoLoteEnTs(
     typeof parametros.precioBotellaPublicoCop === "number" && parametros.precioBotellaPublicoCop > 0
       ? parametros.precioBotellaPublicoCop
       : precioSugeridoBotellaPublicoCop;
+  const precioBotella750 =
+    typeof parametros.precioBotella750PublicoCop === "number" && parametros.precioBotella750PublicoCop > 0
+      ? parametros.precioBotella750PublicoCop
+      : precioSugeridoBotella750PublicoCop;
 
   return {
     costoMaltasCop: Math.round(costoMaltasCop),
@@ -665,13 +683,18 @@ function calcularCosteoLoteEnTs(
     costoBarril20LCop: Math.round(costoBarrilLitro * 20),
     costoBarril30LCop: Math.round(costoBarrilLitro * 30),
     costoBarril50LCop: Math.round(costoBarrilLitro * 50),
+    costoBarril60LCop: Math.round(costoBarrilLitro * 60),
     costoPrimingBotellaCop: Math.round(costoPrimingBotella),
+    costoPrimingBotella750Cop: Math.round(costoPrimingBotella750),
     costoBotella330Cop: Math.round(costoBotella),
+    costoBotella750Cop: Math.round(costoBotella750),
     costoPintaCop: Math.round(costoPinta),
     precioSugeridoPintaPublicoCop,
     precioSugeridoBotellaPublicoCop,
+    precioSugeridoBotella750PublicoCop,
     pinta: desglosarPrecioPublico(precioPinta, costoPinta, imp),
     botella: desglosarPrecioPublico(precioBotella, costoBotella, imp),
+    botella750: desglosarPrecioPublico(precioBotella750, costoBotella750, imp),
     // Gas y varios por lote pensados para 20–50 L: a ≥ 250 L (×5) casi seguro no escalan
     operativoNoEscala: !porLitro && litrosLote >= 250,
   };

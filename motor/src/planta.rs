@@ -609,6 +609,7 @@ pub const GRAMOS_POR_SOBRE_LEVADURA: f64 = 11.5;
 pub const GRAMOS_POR_LADRILLO_LEVADURA: f64 = 500.0;
 const LITROS_PINTA: f64 = 0.473;
 const LITROS_BOTELLA: f64 = 0.33;
+const LITROS_BOTELLA_750: f64 = 0.75;
 
 /// Precios de referencia de la app (no verificados con proveedor).
 pub const FECHA_PRECIOS_REFERENCIA: &str = "noviembre de 2026";
@@ -641,6 +642,12 @@ pub struct ParametrosCosteo {
         deserialize_with = "tolerante::num"
     )]
     pub costo_empaque_unidad330_cop: f64,
+    #[serde(
+        default,
+        rename = "costoEmpaqueUnidad750Cop",
+        deserialize_with = "tolerante::num_opc"
+    )]
+    pub costo_empaque_unidad750_cop: Option<f64>,
     /// Merma entre fermentador y envase, en %.
     #[serde(default = "tolerante::nan", deserialize_with = "tolerante::num")]
     pub merma_envasado_pct: f64,
@@ -689,6 +696,12 @@ pub struct ParametrosCosteo {
     pub precio_pinta_publico_cop: Option<f64>,
     #[serde(default, deserialize_with = "tolerante::num_opc")]
     pub precio_botella_publico_cop: Option<f64>,
+    #[serde(
+        default,
+        rename = "precioBotella750PublicoCop",
+        deserialize_with = "tolerante::num_opc"
+    )]
+    pub precio_botella750_publico_cop: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -714,14 +727,24 @@ pub struct ResultadoCosteoLote {
     pub costo_barril30_l_cop: f64,
     #[serde(rename = "costoBarril50LCop")]
     pub costo_barril50_l_cop: f64,
+    #[serde(rename = "costoBarril60LCop")]
+    pub costo_barril60_l_cop: f64,
     pub costo_priming_botella_cop: f64,
+    #[serde(rename = "costoPrimingBotella750Cop")]
+    pub costo_priming_botella750_cop: f64,
     #[serde(rename = "costoBotella330Cop")]
     pub costo_botella330_cop: f64,
+    #[serde(rename = "costoBotella750Cop")]
+    pub costo_botella750_cop: f64,
     pub costo_pinta_cop: f64,
     pub precio_sugerido_pinta_publico_cop: f64,
     pub precio_sugerido_botella_publico_cop: f64,
+    #[serde(rename = "precioSugeridoBotella750PublicoCop")]
+    pub precio_sugerido_botella750_publico_cop: f64,
     pub pinta: DesglosePrecio,
     pub botella: DesglosePrecio,
+    #[serde(rename = "botella750")]
+    pub botella750: DesglosePrecio,
     /// Costos por lote heredados de un lote casero en un volumen grande.
     pub operativo_no_escala: bool,
 }
@@ -756,14 +779,14 @@ pub fn calcular_costeo_lote(
     });
 
     // Levadura en gramos (sobres de 11.5 g); el ladrillo cobra por gramo
-    let levadura = datos::levadura_por_id(&receta.levadura_id);
+    let costo_sobre_catalogo = datos::costo_sobre_catalogo_receta(receta);
     let sobres = jmax(1.0, receta.sobres_levadura);
     let gramos_levadura = sobres * GRAMOS_POR_SOBRE_LEVADURA;
     let compra_levadura = if parametros.formato_levadura == Some(FormatoLevadura::Ladrillo) {
         (gramos_levadura * no_neg(parametros.precio_ladrillo500g_cop, 0.0))
             / GRAMOS_POR_LADRILLO_LEVADURA
     } else {
-        sobres * levadura.costo_sobre_cop
+        sobres * costo_sobre_catalogo
     };
     // Reinocular reparte la compra entre los lotes que la usan
     let usos = jmax(
@@ -826,6 +849,12 @@ pub fn calcular_costeo_lote(
     let costo_botella = costo_por_litro * LITROS_BOTELLA
         + no_neg(Some(parametros.costo_empaque_unidad330_cop), 0.0)
         + costo_priming_botella;
+    let costo_priming_botella750 =
+        ((no_neg(parametros.gramos_azucar_priming_por_litro, 0.0) * LITROS_BOTELLA_750) / 1000.0)
+            * no_neg(parametros.precio_azucar_priming_kg_cop, 0.0);
+    let costo_botella750 = costo_por_litro * LITROS_BOTELLA_750
+        + no_neg(parametros.costo_empaque_unidad750_cop, 0.0)
+        + costo_priming_botella750;
     let costo_pinta = costo_barril_litro * LITROS_PINTA;
 
     // En bar propio no hay IVA: va el impuesto al consumo de bares (ET art. 426)
@@ -851,6 +880,8 @@ pub fn calcular_costeo_lote(
         precio_publico_sugerido(costo_pinta, pct_objetivo, &imp, None);
     let precio_sugerido_botella_publico_cop =
         precio_publico_sugerido(costo_botella, pct_objetivo, &imp, None);
+    let precio_sugerido_botella750_publico_cop =
+        precio_publico_sugerido(costo_botella750, pct_objetivo, &imp, None);
     let precio_pinta = match parametros.precio_pinta_publico_cop {
         Some(p) if p > 0.0 => p,
         _ => precio_sugerido_pinta_publico_cop,
@@ -858,6 +889,10 @@ pub fn calcular_costeo_lote(
     let precio_botella = match parametros.precio_botella_publico_cop {
         Some(p) if p > 0.0 => p,
         _ => precio_sugerido_botella_publico_cop,
+    };
+    let precio_botella750 = match parametros.precio_botella750_publico_cop {
+        Some(p) if p > 0.0 => p,
+        _ => precio_sugerido_botella750_publico_cop,
     };
 
     ResultadoCosteoLote {
@@ -878,13 +913,18 @@ pub fn calcular_costeo_lote(
         costo_barril20_l_cop: redondear_js(costo_barril_litro * 20.0),
         costo_barril30_l_cop: redondear_js(costo_barril_litro * 30.0),
         costo_barril50_l_cop: redondear_js(costo_barril_litro * 50.0),
+        costo_barril60_l_cop: redondear_js(costo_barril_litro * 60.0),
         costo_priming_botella_cop: redondear_js(costo_priming_botella),
+        costo_priming_botella750_cop: redondear_js(costo_priming_botella750),
         costo_botella330_cop: redondear_js(costo_botella),
+        costo_botella750_cop: redondear_js(costo_botella750),
         costo_pinta_cop: redondear_js(costo_pinta),
         precio_sugerido_pinta_publico_cop,
         precio_sugerido_botella_publico_cop,
+        precio_sugerido_botella750_publico_cop,
         pinta: desglosar_precio_publico(precio_pinta, costo_pinta, &imp),
         botella: desglosar_precio_publico(precio_botella, costo_botella, &imp),
+        botella750: desglosar_precio_publico(precio_botella750, costo_botella750, &imp),
         // Gas y varios por lote pensados para 20–50 L: a ≥ 250 L casi seguro no escalan
         operativo_no_escala: !por_litro && litros_lote >= 250.0,
     }

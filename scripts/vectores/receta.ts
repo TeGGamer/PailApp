@@ -172,6 +172,15 @@ variantes.push(["compensación null", conR(machete, { compensacionAltitud: null 
 variantes.push(["compensación vacía", conR(machete, { compensacionAltitud: {} })]);
 variantes.push(["compensación de id ausente", conR(machete, { compensacionAltitud: { fantasma: 12 } })]);
 variantes.push(["planta y esquema conservados", conR(machete, { planta: { mermaEnvasadoPct: 5 }, esquema: 3, correccionesLote: [{ id: "c1", fecha: "2026-11-01", texto: "x" }] })]);
+variantes.push(["levadura propia con atenuación 82 y lúpulo propio", conR(machete, {
+  levaduraId: "propia",
+  levaduraPropia: { nombre: "Lallemand Nottingham", familia: "ale", atenuacionPct: 82, tempMinC: 14, tempMaxC: 22 },
+  lupulos: [
+    ...machete.lupulos,
+    { id: "lup-propio-1", insumoId: "", nombre: "Nectaron", gramos: 40, alfaAcidos: 10.5, minutos: 10, uso: "hervor", costoKgCop: 0 },
+  ],
+})]);
+variantes.push(["levadura propia sin ficha (usa defecto 75)", conR(machete, { levaduraId: "propia" })]);
 
 // R-03: ids que en un objeto JS chocan con el prototipo. Se arman con JSON.parse para que «__proto__» sea clave propia.
 const IDS_PELIGROSOS = ["__proto__", "constructor", "toString", "valueOf", "hasOwnProperty", "prototype"];

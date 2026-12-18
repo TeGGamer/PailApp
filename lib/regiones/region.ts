@@ -105,7 +105,7 @@ export function quitarPreciosNuevos(antes: RecetaCervecera, despues: RecetaCerve
     const porId = new Map(previas.map((f) => [f.id, f]));
     return filas.map((f) => {
       const previa = porId.get(f.id);
-      const entraDelCatalogo = !previa || previa.insumoId !== f.insumoId;
+      const entraDelCatalogo = Boolean(f.insumoId) && (!previa || previa.insumoId !== f.insumoId);
       return entraDelCatalogo && f.costoKgCop !== 0 ? { ...f, costoKgCop: 0 } : f;
     });
   };

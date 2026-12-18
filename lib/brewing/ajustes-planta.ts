@@ -9,6 +9,8 @@ import {
 } from "./zonas-colombia";
 
 export const ID_AGUA_PROPIA = "propia";
+/** Costo de referencia (COP) para botella de 750 ml + tapa/corcho + etiqueta. */
+export const COSTO_EMPAQUE_750_DEFECTO_COP = 2900;
 
 /**
  * Defectos de envasado, carbonatación y costos (campos opcionales de AjustesPlanta).

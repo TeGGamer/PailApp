@@ -62,6 +62,18 @@ const PLANTA_DEL_LOTE: readonly (keyof AjustesPlanta)[] = [
   "tempBotellaC",
   "precioPintaPublicoCop",
   "precioBotellaPublicoCop",
+  "precioBotella750PublicoCop",
+  "cierreBarriles20",
+  "cierreBarriles30",
+  "cierreBarriles50",
+  "cierreBarriles60",
+  "cierreUsados20",
+  "cierreUsados30",
+  "cierreUsados50",
+  "cierreUsados60",
+  "cierreFormatoEstimado",
+  "cierreBotellas330Reales",
+  "cierreBotellas750Reales",
 ];
 
 /** La plantilla es una American Pale Ale; la receta desde cero no tiene estilo hasta que se elige. */

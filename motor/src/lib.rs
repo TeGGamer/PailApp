@@ -15,6 +15,7 @@ pub mod ph; // ph.ts: ácidos, acidez por malta, pH del empaste, corrector
 pub mod agua; // agua.ts: sales, reparto empaste/lavado, dosis sugeridas
 pub mod ajuste_agua; // ajuste-agua.ts: dilución con ósmosis y punto dulce (lote 4)
 pub mod planta; // planta.ts: carbonatación, refractómetro, densímetro, impuestos y costeo
+pub mod cierre_lote; // cierre-lote.ts: embarrilado, fraccionamiento a botella y mermas
 
 pub mod despacho; // calcular(funcion, entrada JSON): punto de entrada para WebAssembly
 

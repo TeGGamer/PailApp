@@ -15,9 +15,15 @@
  * no un dato del BJCP.
  */
 import { calcularTodoEnTs } from "./calculos";
-import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS, CATALOGO_LUPULOS } from "./catalogo-insumos";
+import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS, CATALOGO_LUPULOS, levaduraEfectivaDe } from "./catalogo-insumos";
 import { itemLupulo, itemMalta } from "./receta-nueva";
-import type { EstiloBjcpReferencia, ItemFermentableReceta, ItemLupuloReceta, RecetaCervecera } from "./types";
+import {
+  ID_LEVADURA_PROPIA,
+  type EstiloBjcpReferencia,
+  type ItemFermentableReceta,
+  type ItemLupuloReceta,
+  type RecetaCervecera,
+} from "./types";
 
 export interface AccionConsejo {
   etiqueta: string;
@@ -410,9 +416,16 @@ export function consejosDeEstilo(receta: RecetaCervecera, estilo: EstiloBjcpRefe
 
   // ── FG: temperatura de macerado o levadura (solo con la OG ya en rango) ──
   const rangoMacerado = maceradoDelEstilo(estilo);
-  const levadura = CATALOGO_LEVADURAS.find((l) => l.id === receta.levaduraId) ?? CATALOGO_LEVADURAS[0];
+  const levadura = levaduraEfectivaDe(receta);
   // Familias: lager (fría), kveik (muy caliente) o ale
-  const familia = (l: typeof levadura) => (l.tempMaxC <= 18 ? "lager" : l.tempMinC >= 25 ? "kveik" : "ale");
+  const familia = (l: typeof levadura) =>
+    l.id === ID_LEVADURA_PROPIA && receta.levaduraPropia
+      ? receta.levaduraPropia.familia
+      : l.tempMaxC <= 18
+        ? "lager"
+        : l.tempMinC >= 25
+          ? "kveik"
+          : "ale";
   const lagerSinLevaduraLager = esEstiloLager(estilo) && familia(levadura) !== "lager";
   const fgCon = (cambios: Partial<RecetaCervecera>) => medirTodo({ ...receta, ...cambios }).fg;
   let fgDioMacerado = false;

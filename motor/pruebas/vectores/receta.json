@@ -172786,6 +172786,2134 @@
   }
  },
  {
+  "caso": "levadura propia con atenuación 82 y lúpulo propio",
+  "funcion": "calcularFisicaAltitud",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "lup-propio-1",
+      "insumoId": "",
+      "nombre": "Nectaron",
+      "gramos": 40,
+      "alfaAcidos": 10.5,
+      "minutos": 10,
+      "uso": "hervor",
+      "costoKgCop": 0
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13",
+    "levaduraPropia": {
+     "nombre": "Lallemand Nottingham",
+     "familia": "ale",
+     "atenuacionPct": 82,
+     "tempMinC": 14,
+     "tempMaxC": 22
+    }
+   }
+  },
+  "salida": {
+   "altitudMetros": 1495,
+   "tempAmbienteGrados": 22,
+   "puntoEbullicionC": 95,
+   "presionKpa": 84.6,
+   "presionPsiAbs": 12.27,
+   "deltaPsiManometro": 2.4,
+   "factorIsomerizacionLupulo": 0.868,
+   "razonTasaIsomerizacion": 0.6495
+  }
+ },
+ {
+  "caso": "levadura propia con atenuación 82 y lúpulo propio",
+  "funcion": "capacidadTermicaMacerador",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "lup-propio-1",
+      "insumoId": "",
+      "nombre": "Nectaron",
+      "gramos": 40,
+      "alfaAcidos": 10.5,
+      "minutos": 10,
+      "uso": "hervor",
+      "costoKgCop": 0
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13",
+    "levaduraPropia": {
+     "nombre": "Lallemand Nottingham",
+     "familia": "ale",
+     "atenuacionPct": 82,
+     "tempMinC": 14,
+     "tempMaxC": 22
+    }
+   }
+  },
+  "salida": 0
+ },
+ {
+  "caso": "levadura propia con atenuación 82 y lúpulo propio",
+  "funcion": "calcularTermodinamicaYAgua",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "lup-propio-1",
+      "insumoId": "",
+      "nombre": "Nectaron",
+      "gramos": 40,
+      "alfaAcidos": 10.5,
+      "minutos": 10,
+      "uso": "hervor",
+      "costoKgCop": 0
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13",
+    "levaduraPropia": {
+     "nombre": "Lallemand Nottingham",
+     "familia": "ale",
+     "atenuacionPct": 82,
+     "tempMinC": 14,
+     "tempMaxC": 22
+    }
+   },
+   "fisica": {
+    "altitudMetros": 1495,
+    "tempAmbienteGrados": 22,
+    "puntoEbullicionC": 95,
+    "presionKpa": 84.6,
+    "presionPsiAbs": 12.27,
+    "deltaPsiManometro": 2.4,
+    "factorIsomerizacionLupulo": 0.868,
+    "razonTasaIsomerizacion": 0.6495
+   }
+  },
+  "salida": {
+   "pesoTotalGranoKg": 12.95,
+   "tempGranoC": 22,
+   "tempMaceracionC": 65.5,
+   "tempStrikeWaterC": 71.4,
+   "ajusteEquipoC": 0,
+   "alertaEbullicionStrike": false,
+   "aguaEmpasteLitros": 38.8,
+   "absorcionGranoLitros": 12.3,
+   "primerMostoLitros": 24.5,
+   "aguaLavadoLitros": 32.8,
+   "aguaTotalLitros": 71.6,
+   "volumenPreHervorLitros": 59.7,
+   "volumenPreHervorFrioLitros": 57.3,
+   "evaporacionRealLitros": 4.5,
+   "contraccionEnfriamientoLitros": 2.2,
+   "volumenEnOllaPostHervorLitros": 55.2,
+   "volumenPostHervorFrioLitros": 53,
+   "sobranteSinLavadoLitros": 0,
+   "sinLavado": false,
+   "relacionEfectivaLkg": 3,
+   "volumenEmpasteLitros": 47.5,
+   "capacidadMaceradorKcalC": 0,
+   "gramosDryHop": 150,
+   "gramosDryHopPorLitro": 3,
+   "perdidaDryHopLitros": 1.5,
+   "volumenEnvasableLitros": 48.5
+  }
+ },
+ {
+  "caso": "levadura propia con atenuación 82 y lúpulo propio",
+  "funcion": "calcularMetricasReceta",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "lup-propio-1",
+      "insumoId": "",
+      "nombre": "Nectaron",
+      "gramos": 40,
+      "alfaAcidos": 10.5,
+      "minutos": 10,
+      "uso": "hervor",
+      "costoKgCop": 0
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13",
+    "levaduraPropia": {
+     "nombre": "Lallemand Nottingham",
+     "familia": "ale",
+     "atenuacionPct": 82,
+     "tempMinC": 14,
+     "tempMaxC": 22
+    }
+   },
+   "fisica": {
+    "altitudMetros": 1495,
+    "tempAmbienteGrados": 22,
+    "puntoEbullicionC": 95,
+    "presionKpa": 84.6,
+    "presionPsiAbs": 12.27,
+    "deltaPsiManometro": 2.4,
+    "factorIsomerizacionLupulo": 0.868,
+    "razonTasaIsomerizacion": 0.6495
+   },
+   "agua": {
+    "pesoTotalGranoKg": 12.95,
+    "tempGranoC": 22,
+    "tempMaceracionC": 65.5,
+    "tempStrikeWaterC": 71.4,
+    "ajusteEquipoC": 0,
+    "alertaEbullicionStrike": false,
+    "aguaEmpasteLitros": 38.8,
+    "absorcionGranoLitros": 12.3,
+    "primerMostoLitros": 24.5,
+    "aguaLavadoLitros": 32.8,
+    "aguaTotalLitros": 71.6,
+    "volumenPreHervorLitros": 59.7,
+    "volumenPreHervorFrioLitros": 57.3,
+    "evaporacionRealLitros": 4.5,
+    "contraccionEnfriamientoLitros": 2.2,
+    "volumenEnOllaPostHervorLitros": 55.2,
+    "volumenPostHervorFrioLitros": 53,
+    "sobranteSinLavadoLitros": 0,
+    "sinLavado": false,
+    "relacionEfectivaLkg": 3,
+    "volumenEmpasteLitros": 47.5,
+    "capacidadMaceradorKcalC": 0,
+    "gramosDryHop": 150,
+    "gramosDryHopPorLitro": 3,
+    "perdidaDryHopLitros": 1.5,
+    "volumenEnvasableLitros": 48.5
+   }
+  },
+  "salida": {
+   "og": 1.06,
+   "densidadPreHervor": 1.055,
+   "puntosAzucaresOlla": 0,
+   "ogSoloGrano": 1.06,
+   "fg": 1.01,
+   "abv": 6.5,
+   "atenuacionEfectivaPct": 82.5,
+   "ajusteAtenuacionMaceradoPct": 0.5,
+   "ibuRealAltura": 66.5,
+   "ibuNivelMar": 76.1,
+   "gramosCompensacionAltitud": {
+    "l-1": 19
+   },
+   "gramosExtraCompensacionAltura": 19,
+   "ibuConCompensacion": 76.1,
+   "srm": 7.7,
+   "ebc": 15.2,
+   "mcu": 10.9,
+   "bugu": 1.12,
+   "etiquetaBalanceBugu": "Intensamente amarga",
+   "caloriasPor330Ml": 181,
+   "ibusPorAdicion": {
+    "l-1": 27.6,
+    "l-2": 20.7,
+    "l-3": 11.1,
+    "l-4": 0,
+    "lup-propio-1": 7.1
+   },
+   "lupulosMinutosRecortados": [],
+   "tempWhirlpoolEfectivaC": 85,
+   "porcentajePorFermentable": {
+    "f-1": 86.5,
+    "f-2": 9.3,
+    "f-3": 4.2
+   }
+  }
+ },
+ {
+  "caso": "levadura propia con atenuación 82 y lúpulo propio",
+  "funcion": "calcularTodo",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "lup-propio-1",
+      "insumoId": "",
+      "nombre": "Nectaron",
+      "gramos": 40,
+      "alfaAcidos": 10.5,
+      "minutos": 10,
+      "uso": "hervor",
+      "costoKgCop": 0
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13",
+    "levaduraPropia": {
+     "nombre": "Lallemand Nottingham",
+     "familia": "ale",
+     "atenuacionPct": 82,
+     "tempMinC": 14,
+     "tempMaxC": 22
+    }
+   }
+  },
+  "salida": {
+   "fisica": {
+    "altitudMetros": 1495,
+    "tempAmbienteGrados": 22,
+    "puntoEbullicionC": 95,
+    "presionKpa": 84.6,
+    "presionPsiAbs": 12.27,
+    "deltaPsiManometro": 2.4,
+    "factorIsomerizacionLupulo": 0.868,
+    "razonTasaIsomerizacion": 0.6495
+   },
+   "agua": {
+    "pesoTotalGranoKg": 12.95,
+    "tempGranoC": 22,
+    "tempMaceracionC": 65.5,
+    "tempStrikeWaterC": 71.4,
+    "ajusteEquipoC": 0,
+    "alertaEbullicionStrike": false,
+    "aguaEmpasteLitros": 38.8,
+    "absorcionGranoLitros": 12.3,
+    "primerMostoLitros": 24.5,
+    "aguaLavadoLitros": 32.8,
+    "aguaTotalLitros": 71.6,
+    "volumenPreHervorLitros": 59.7,
+    "volumenPreHervorFrioLitros": 57.3,
+    "evaporacionRealLitros": 4.5,
+    "contraccionEnfriamientoLitros": 2.2,
+    "volumenEnOllaPostHervorLitros": 55.2,
+    "volumenPostHervorFrioLitros": 53,
+    "sobranteSinLavadoLitros": 0,
+    "sinLavado": false,
+    "relacionEfectivaLkg": 3,
+    "volumenEmpasteLitros": 47.5,
+    "capacidadMaceradorKcalC": 0,
+    "gramosDryHop": 150,
+    "gramosDryHopPorLitro": 3,
+    "perdidaDryHopLitros": 1.5,
+    "volumenEnvasableLitros": 48.5
+   },
+   "metricas": {
+    "og": 1.06,
+    "densidadPreHervor": 1.055,
+    "puntosAzucaresOlla": 0,
+    "ogSoloGrano": 1.06,
+    "fg": 1.01,
+    "abv": 6.5,
+    "atenuacionEfectivaPct": 82.5,
+    "ajusteAtenuacionMaceradoPct": 0.5,
+    "ibuRealAltura": 66.5,
+    "ibuNivelMar": 76.1,
+    "gramosCompensacionAltitud": {
+     "l-1": 19
+    },
+    "gramosExtraCompensacionAltura": 19,
+    "ibuConCompensacion": 76.1,
+    "srm": 7.7,
+    "ebc": 15.2,
+    "mcu": 10.9,
+    "bugu": 1.12,
+    "etiquetaBalanceBugu": "Intensamente amarga",
+    "caloriasPor330Ml": 181,
+    "ibusPorAdicion": {
+     "l-1": 27.6,
+     "l-2": 20.7,
+     "l-3": 11.1,
+     "l-4": 0,
+     "lup-propio-1": 7.1
+    },
+    "lupulosMinutosRecortados": [],
+    "tempWhirlpoolEfectivaC": 85,
+    "porcentajePorFermentable": {
+     "f-1": 86.5,
+     "f-2": 9.3,
+     "f-3": 4.2
+    }
+   }
+  }
+ },
+ {
+  "caso": "levadura propia con atenuación 82 y lúpulo propio",
+  "funcion": "aplicarCompensacionAltitud",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "lup-propio-1",
+      "insumoId": "",
+      "nombre": "Nectaron",
+      "gramos": 40,
+      "alfaAcidos": 10.5,
+      "minutos": 10,
+      "uso": "hervor",
+      "costoKgCop": 0
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13",
+    "levaduraPropia": {
+     "nombre": "Lallemand Nottingham",
+     "familia": "ale",
+     "atenuacionPct": 82,
+     "tempMinC": 14,
+     "tempMaxC": 22
+    }
+   },
+   "metricas": {
+    "gramosCompensacionAltitud": {
+     "l-1": 19
+    }
+   }
+  },
+  "salida": {
+   "lupulos": [
+    {
+     "id": "l-1",
+     "insumoId": "magnum",
+     "nombre": "Magnum (Pellets T-90)",
+     "gramos": 74,
+     "alfaAcidos": 13.5,
+     "minutos": 60,
+     "uso": "hervor",
+     "costoKgCop": 165000
+    },
+    {
+     "id": "l-2",
+     "insumoId": "citra",
+     "nombre": "Citra (Pellets T-90)",
+     "gramos": 80,
+     "alfaAcidos": 12.8,
+     "minutos": 15,
+     "uso": "hervor",
+     "costoKgCop": 245000
+    },
+    {
+     "id": "l-3",
+     "insumoId": "mosaic",
+     "nombre": "Mosaic (Pellets T-90)",
+     "gramos": 110,
+     "alfaAcidos": 11.8,
+     "minutos": 20,
+     "uso": "whirlpool",
+     "costoKgCop": 240000
+    },
+    {
+     "id": "l-4",
+     "insumoId": "citra",
+     "nombre": "Citra (Dry Hop Día 4)",
+     "gramos": 150,
+     "alfaAcidos": 12.8,
+     "minutos": 0,
+     "uso": "dryhop",
+     "costoKgCop": 245000
+    },
+    {
+     "id": "lup-propio-1",
+     "insumoId": "",
+     "nombre": "Nectaron",
+     "gramos": 40,
+     "alfaAcidos": 10.5,
+     "minutos": 10,
+     "uso": "hervor",
+     "costoKgCop": 0
+    }
+   ],
+   "compensacionAltitud": {
+    "l-1": 55
+   }
+  }
+ },
+ {
+  "caso": "levadura propia con atenuación 82 y lúpulo propio",
+  "funcion": "quitarCompensacionAltitud",
+  "entrada": {
+   "receta": {
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 74,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "lup-propio-1",
+      "insumoId": "",
+      "nombre": "Nectaron",
+      "gramos": 40,
+      "alfaAcidos": 10.5,
+      "minutos": 10,
+      "uso": "hervor",
+      "costoKgCop": 0
+     }
+    ],
+    "compensacionAltitud": {
+     "l-1": 55
+    }
+   }
+  },
+  "salida": {
+   "lupulos": [
+    {
+     "id": "l-1",
+     "insumoId": "magnum",
+     "nombre": "Magnum (Pellets T-90)",
+     "gramos": 55,
+     "alfaAcidos": 13.5,
+     "minutos": 60,
+     "uso": "hervor",
+     "costoKgCop": 165000
+    },
+    {
+     "id": "l-2",
+     "insumoId": "citra",
+     "nombre": "Citra (Pellets T-90)",
+     "gramos": 80,
+     "alfaAcidos": 12.8,
+     "minutos": 15,
+     "uso": "hervor",
+     "costoKgCop": 245000
+    },
+    {
+     "id": "l-3",
+     "insumoId": "mosaic",
+     "nombre": "Mosaic (Pellets T-90)",
+     "gramos": 110,
+     "alfaAcidos": 11.8,
+     "minutos": 20,
+     "uso": "whirlpool",
+     "costoKgCop": 240000
+    },
+    {
+     "id": "l-4",
+     "insumoId": "citra",
+     "nombre": "Citra (Dry Hop Día 4)",
+     "gramos": 150,
+     "alfaAcidos": 12.8,
+     "minutos": 0,
+     "uso": "dryhop",
+     "costoKgCop": 245000
+    },
+    {
+     "id": "lup-propio-1",
+     "insumoId": "",
+     "nombre": "Nectaron",
+     "gramos": 40,
+     "alfaAcidos": 10.5,
+     "minutos": 10,
+     "uso": "hervor",
+     "costoKgCop": 0
+    }
+   ],
+   "compensacionAltitud": null
+  }
+ },
+ {
+  "caso": "levadura propia sin ficha (usa defecto 75)",
+  "funcion": "calcularFisicaAltitud",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   }
+  },
+  "salida": {
+   "altitudMetros": 1495,
+   "tempAmbienteGrados": 22,
+   "puntoEbullicionC": 95,
+   "presionKpa": 84.6,
+   "presionPsiAbs": 12.27,
+   "deltaPsiManometro": 2.4,
+   "factorIsomerizacionLupulo": 0.868,
+   "razonTasaIsomerizacion": 0.6495
+  }
+ },
+ {
+  "caso": "levadura propia sin ficha (usa defecto 75)",
+  "funcion": "capacidadTermicaMacerador",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   }
+  },
+  "salida": 0
+ },
+ {
+  "caso": "levadura propia sin ficha (usa defecto 75)",
+  "funcion": "calcularTermodinamicaYAgua",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   },
+   "fisica": {
+    "altitudMetros": 1495,
+    "tempAmbienteGrados": 22,
+    "puntoEbullicionC": 95,
+    "presionKpa": 84.6,
+    "presionPsiAbs": 12.27,
+    "deltaPsiManometro": 2.4,
+    "factorIsomerizacionLupulo": 0.868,
+    "razonTasaIsomerizacion": 0.6495
+   }
+  },
+  "salida": {
+   "pesoTotalGranoKg": 12.95,
+   "tempGranoC": 22,
+   "tempMaceracionC": 65.5,
+   "tempStrikeWaterC": 71.4,
+   "ajusteEquipoC": 0,
+   "alertaEbullicionStrike": false,
+   "aguaEmpasteLitros": 38.8,
+   "absorcionGranoLitros": 12.3,
+   "primerMostoLitros": 24.5,
+   "aguaLavadoLitros": 32.8,
+   "aguaTotalLitros": 71.6,
+   "volumenPreHervorLitros": 59.7,
+   "volumenPreHervorFrioLitros": 57.3,
+   "evaporacionRealLitros": 4.5,
+   "contraccionEnfriamientoLitros": 2.2,
+   "volumenEnOllaPostHervorLitros": 55.2,
+   "volumenPostHervorFrioLitros": 53,
+   "sobranteSinLavadoLitros": 0,
+   "sinLavado": false,
+   "relacionEfectivaLkg": 3,
+   "volumenEmpasteLitros": 47.5,
+   "capacidadMaceradorKcalC": 0,
+   "gramosDryHop": 150,
+   "gramosDryHopPorLitro": 3,
+   "perdidaDryHopLitros": 1.5,
+   "volumenEnvasableLitros": 48.5
+  }
+ },
+ {
+  "caso": "levadura propia sin ficha (usa defecto 75)",
+  "funcion": "calcularMetricasReceta",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   },
+   "fisica": {
+    "altitudMetros": 1495,
+    "tempAmbienteGrados": 22,
+    "puntoEbullicionC": 95,
+    "presionKpa": 84.6,
+    "presionPsiAbs": 12.27,
+    "deltaPsiManometro": 2.4,
+    "factorIsomerizacionLupulo": 0.868,
+    "razonTasaIsomerizacion": 0.6495
+   },
+   "agua": {
+    "pesoTotalGranoKg": 12.95,
+    "tempGranoC": 22,
+    "tempMaceracionC": 65.5,
+    "tempStrikeWaterC": 71.4,
+    "ajusteEquipoC": 0,
+    "alertaEbullicionStrike": false,
+    "aguaEmpasteLitros": 38.8,
+    "absorcionGranoLitros": 12.3,
+    "primerMostoLitros": 24.5,
+    "aguaLavadoLitros": 32.8,
+    "aguaTotalLitros": 71.6,
+    "volumenPreHervorLitros": 59.7,
+    "volumenPreHervorFrioLitros": 57.3,
+    "evaporacionRealLitros": 4.5,
+    "contraccionEnfriamientoLitros": 2.2,
+    "volumenEnOllaPostHervorLitros": 55.2,
+    "volumenPostHervorFrioLitros": 53,
+    "sobranteSinLavadoLitros": 0,
+    "sinLavado": false,
+    "relacionEfectivaLkg": 3,
+    "volumenEmpasteLitros": 47.5,
+    "capacidadMaceradorKcalC": 0,
+    "gramosDryHop": 150,
+    "gramosDryHopPorLitro": 3,
+    "perdidaDryHopLitros": 1.5,
+    "volumenEnvasableLitros": 48.5
+   }
+  },
+  "salida": {
+   "og": 1.06,
+   "densidadPreHervor": 1.055,
+   "puntosAzucaresOlla": 0,
+   "ogSoloGrano": 1.06,
+   "fg": 1.015,
+   "abv": 5.9,
+   "atenuacionEfectivaPct": 75.5,
+   "ajusteAtenuacionMaceradoPct": 0.5,
+   "ibuRealAltura": 59.4,
+   "ibuNivelMar": 67.4,
+   "gramosCompensacionAltitud": {
+    "l-1": 16
+   },
+   "gramosExtraCompensacionAltura": 16,
+   "ibuConCompensacion": 67.5,
+   "srm": 7.7,
+   "ebc": 15.2,
+   "mcu": 10.9,
+   "bugu": 1,
+   "etiquetaBalanceBugu": "Lupulada firme",
+   "caloriasPor330Ml": 183,
+   "ibusPorAdicion": {
+    "l-1": 27.6,
+    "l-2": 20.7,
+    "l-3": 11.1,
+    "l-4": 0
+   },
+   "lupulosMinutosRecortados": [],
+   "tempWhirlpoolEfectivaC": 85,
+   "porcentajePorFermentable": {
+    "f-1": 86.5,
+    "f-2": 9.3,
+    "f-3": 4.2
+   }
+  }
+ },
+ {
+  "caso": "levadura propia sin ficha (usa defecto 75)",
+  "funcion": "calcularTodo",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   }
+  },
+  "salida": {
+   "fisica": {
+    "altitudMetros": 1495,
+    "tempAmbienteGrados": 22,
+    "puntoEbullicionC": 95,
+    "presionKpa": 84.6,
+    "presionPsiAbs": 12.27,
+    "deltaPsiManometro": 2.4,
+    "factorIsomerizacionLupulo": 0.868,
+    "razonTasaIsomerizacion": 0.6495
+   },
+   "agua": {
+    "pesoTotalGranoKg": 12.95,
+    "tempGranoC": 22,
+    "tempMaceracionC": 65.5,
+    "tempStrikeWaterC": 71.4,
+    "ajusteEquipoC": 0,
+    "alertaEbullicionStrike": false,
+    "aguaEmpasteLitros": 38.8,
+    "absorcionGranoLitros": 12.3,
+    "primerMostoLitros": 24.5,
+    "aguaLavadoLitros": 32.8,
+    "aguaTotalLitros": 71.6,
+    "volumenPreHervorLitros": 59.7,
+    "volumenPreHervorFrioLitros": 57.3,
+    "evaporacionRealLitros": 4.5,
+    "contraccionEnfriamientoLitros": 2.2,
+    "volumenEnOllaPostHervorLitros": 55.2,
+    "volumenPostHervorFrioLitros": 53,
+    "sobranteSinLavadoLitros": 0,
+    "sinLavado": false,
+    "relacionEfectivaLkg": 3,
+    "volumenEmpasteLitros": 47.5,
+    "capacidadMaceradorKcalC": 0,
+    "gramosDryHop": 150,
+    "gramosDryHopPorLitro": 3,
+    "perdidaDryHopLitros": 1.5,
+    "volumenEnvasableLitros": 48.5
+   },
+   "metricas": {
+    "og": 1.06,
+    "densidadPreHervor": 1.055,
+    "puntosAzucaresOlla": 0,
+    "ogSoloGrano": 1.06,
+    "fg": 1.015,
+    "abv": 5.9,
+    "atenuacionEfectivaPct": 75.5,
+    "ajusteAtenuacionMaceradoPct": 0.5,
+    "ibuRealAltura": 59.4,
+    "ibuNivelMar": 67.4,
+    "gramosCompensacionAltitud": {
+     "l-1": 16
+    },
+    "gramosExtraCompensacionAltura": 16,
+    "ibuConCompensacion": 67.5,
+    "srm": 7.7,
+    "ebc": 15.2,
+    "mcu": 10.9,
+    "bugu": 1,
+    "etiquetaBalanceBugu": "Lupulada firme",
+    "caloriasPor330Ml": 183,
+    "ibusPorAdicion": {
+     "l-1": 27.6,
+     "l-2": 20.7,
+     "l-3": 11.1,
+     "l-4": 0
+    },
+    "lupulosMinutosRecortados": [],
+    "tempWhirlpoolEfectivaC": 85,
+    "porcentajePorFermentable": {
+     "f-1": 86.5,
+     "f-2": 9.3,
+     "f-3": 4.2
+    }
+   }
+  }
+ },
+ {
+  "caso": "levadura propia sin ficha (usa defecto 75)",
+  "funcion": "aplicarCompensacionAltitud",
+  "entrada": {
+   "receta": {
+    "id": "machete-tropical-ipa",
+    "nombre": "Machete Tropical",
+    "subtitulo": "American IPA de Montaña · Valle de Aburrá",
+    "estiloId": "american-ipa",
+    "estiloNombre": "American IPA",
+    "zonaId": "medellin",
+    "altitudManualM": 1495,
+    "tempAmbienteManualC": 22,
+    "volumenFinalLitros": 50,
+    "eficienciaBrewhousePct": 74,
+    "tiempoHervorMin": 60,
+    "minutosWhirlpool": 20,
+    "tempWhirlpoolC": 85,
+    "relacionEmpasteLkg": 3,
+    "tempMaceracionObjetivoC": 65.5,
+    "tempGranoPersonalizadaC": null,
+    "equipoMacerador": "olla-acero",
+    "absorcionGranoLkg": 0.95,
+    "espacioMuertoLitros": 2,
+    "tasaEvaporacionBaseLh": 4.5,
+    "perdidaTrubLitros": 3,
+    "fermentables": [
+     {
+      "id": "f-1",
+      "insumoId": "pale-ale-2row",
+      "nombre": "Pale Ale (2-Row) · Bestmalz / Castle",
+      "categoria": "base",
+      "kg": 11.2,
+      "ppg": 37.5,
+      "lovibond": 3,
+      "costoKgCop": 9800
+     },
+     {
+      "id": "f-2",
+      "insumoId": "munich-i",
+      "nombre": "Munich I (Light) · Bestmalz",
+      "categoria": "base",
+      "kg": 1.2,
+      "ppg": 36,
+      "lovibond": 8.5,
+      "costoKgCop": 11500
+     },
+     {
+      "id": "f-3",
+      "insumoId": "caramunich-ii",
+      "nombre": "Caramunich II / Crystal 45L",
+      "categoria": "caramelo",
+      "kg": 0.55,
+      "ppg": 34,
+      "lovibond": 46,
+      "costoKgCop": 13200
+     }
+    ],
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 55,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "levaduraId": "propia",
+    "sobresLevadura": 3,
+    "formaVasoOverride": "auto",
+    "notasCervecero": "Calibrada para hervir a 95 °C en Medellín. El agua se ajusta con Yeso (CaSO4) hacia 240 ppm de sulfatos para un final seco y resinoso.",
+    "actualizadaEn": "2026-11-13"
+   },
+   "metricas": {
+    "gramosCompensacionAltitud": {
+     "l-1": 16
+    }
+   }
+  },
+  "salida": {
+   "lupulos": [
+    {
+     "id": "l-1",
+     "insumoId": "magnum",
+     "nombre": "Magnum (Pellets T-90)",
+     "gramos": 71,
+     "alfaAcidos": 13.5,
+     "minutos": 60,
+     "uso": "hervor",
+     "costoKgCop": 165000
+    },
+    {
+     "id": "l-2",
+     "insumoId": "citra",
+     "nombre": "Citra (Pellets T-90)",
+     "gramos": 80,
+     "alfaAcidos": 12.8,
+     "minutos": 15,
+     "uso": "hervor",
+     "costoKgCop": 245000
+    },
+    {
+     "id": "l-3",
+     "insumoId": "mosaic",
+     "nombre": "Mosaic (Pellets T-90)",
+     "gramos": 110,
+     "alfaAcidos": 11.8,
+     "minutos": 20,
+     "uso": "whirlpool",
+     "costoKgCop": 240000
+    },
+    {
+     "id": "l-4",
+     "insumoId": "citra",
+     "nombre": "Citra (Dry Hop Día 4)",
+     "gramos": 150,
+     "alfaAcidos": 12.8,
+     "minutos": 0,
+     "uso": "dryhop",
+     "costoKgCop": 245000
+    }
+   ],
+   "compensacionAltitud": {
+    "l-1": 55
+   }
+  }
+ },
+ {
+  "caso": "levadura propia sin ficha (usa defecto 75)",
+  "funcion": "quitarCompensacionAltitud",
+  "entrada": {
+   "receta": {
+    "lupulos": [
+     {
+      "id": "l-1",
+      "insumoId": "magnum",
+      "nombre": "Magnum (Pellets T-90)",
+      "gramos": 71,
+      "alfaAcidos": 13.5,
+      "minutos": 60,
+      "uso": "hervor",
+      "costoKgCop": 165000
+     },
+     {
+      "id": "l-2",
+      "insumoId": "citra",
+      "nombre": "Citra (Pellets T-90)",
+      "gramos": 80,
+      "alfaAcidos": 12.8,
+      "minutos": 15,
+      "uso": "hervor",
+      "costoKgCop": 245000
+     },
+     {
+      "id": "l-3",
+      "insumoId": "mosaic",
+      "nombre": "Mosaic (Pellets T-90)",
+      "gramos": 110,
+      "alfaAcidos": 11.8,
+      "minutos": 20,
+      "uso": "whirlpool",
+      "costoKgCop": 240000
+     },
+     {
+      "id": "l-4",
+      "insumoId": "citra",
+      "nombre": "Citra (Dry Hop Día 4)",
+      "gramos": 150,
+      "alfaAcidos": 12.8,
+      "minutos": 0,
+      "uso": "dryhop",
+      "costoKgCop": 245000
+     }
+    ],
+    "compensacionAltitud": {
+     "l-1": 55
+    }
+   }
+  },
+  "salida": {
+   "lupulos": [
+    {
+     "id": "l-1",
+     "insumoId": "magnum",
+     "nombre": "Magnum (Pellets T-90)",
+     "gramos": 55,
+     "alfaAcidos": 13.5,
+     "minutos": 60,
+     "uso": "hervor",
+     "costoKgCop": 165000
+    },
+    {
+     "id": "l-2",
+     "insumoId": "citra",
+     "nombre": "Citra (Pellets T-90)",
+     "gramos": 80,
+     "alfaAcidos": 12.8,
+     "minutos": 15,
+     "uso": "hervor",
+     "costoKgCop": 245000
+    },
+    {
+     "id": "l-3",
+     "insumoId": "mosaic",
+     "nombre": "Mosaic (Pellets T-90)",
+     "gramos": 110,
+     "alfaAcidos": 11.8,
+     "minutos": 20,
+     "uso": "whirlpool",
+     "costoKgCop": 240000
+    },
+    {
+     "id": "l-4",
+     "insumoId": "citra",
+     "nombre": "Citra (Dry Hop Día 4)",
+     "gramos": 150,
+     "alfaAcidos": 12.8,
+     "minutos": 0,
+     "uso": "dryhop",
+     "costoKgCop": 245000
+    }
+   ],
+   "compensacionAltitud": null
+  }
+ },
+ {
   "caso": "ids peligrosos machete @ bogota",
   "funcion": "calcularFisicaAltitud",
   "entrada": {
