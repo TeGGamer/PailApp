@@ -13,3 +13,4 @@ src-tauri/gen/schemas
 direccion-celular.txt
 Claude outputs/
 Boveda TapHaus/.obsidian/workspace*.json
+docs/qa-*/capturas/

@@ -1,0 +1,3116 @@
+[
+  {
+    "estilo": "american-light-lager",
+    "codigo": "1A",
+    "nombre": "American Light Lager",
+    "ogBuscada": 1.034,
+    "og": 1.034,
+    "fg": 1.005,
+    "abv": 3.7,
+    "ibu": 10.2,
+    "ibuBuscado": 10,
+    "ibuTinsethMotorOg": -0.2,
+    "srm": 2.2,
+    "srmDaniels": 1.8,
+    "srmMosher": 5.2,
+    "mcu": 1.8,
+    "abvSimple": 3.8,
+    "rangos": {
+      "ogMin": 1.028,
+      "ogMax": 1.04,
+      "fgMin": 0.998,
+      "fgMax": 1.008,
+      "ibuMin": 8,
+      "ibuMax": 12,
+      "srmMin": 2,
+      "srmMax": 3,
+      "abvMin": 2.8,
+      "abvMax": 4.2
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 8.9,
+      "ibuMar": 10.2,
+      "perdidaPct": 12.7,
+      "ibuConCompensacion": 10.2,
+      "ibuTrasAplicar": 10.2,
+      "gramosExtra": 0.9
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 53,
+      "mg": 6,
+      "na": 6,
+      "so4": 66,
+      "cl": 49,
+      "so4cl": 1.34,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.034 IBU 10.1 · vuelta: OG 1.034 IBU 10.2 SRM 2.2"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.034 FG 1.005 IBU 10.2"
+    }
+  },
+  {
+    "estilo": "american-lager",
+    "codigo": "1B",
+    "nombre": "American Lager",
+    "ogBuscada": 1.045,
+    "og": 1.045,
+    "fg": 1.008,
+    "abv": 4.9,
+    "ibu": 14,
+    "ibuBuscado": 13,
+    "ibuTinsethMotorOg": -0.4,
+    "srm": 2.8,
+    "srmDaniels": 2.5,
+    "srmMosher": 5.5,
+    "mcu": 2.5,
+    "abvSimple": 4.9,
+    "rangos": {
+      "ogMin": 1.04,
+      "ogMax": 1.05,
+      "fgMin": 1.004,
+      "fgMax": 1.01,
+      "ibuMin": 8,
+      "ibuMax": 18,
+      "srmMin": 2,
+      "srmMax": 3.5,
+      "abvMin": 4.2,
+      "abvMax": 5.3
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 12.1,
+      "ibuMar": 14,
+      "perdidaPct": 13.6,
+      "ibuConCompensacion": 14,
+      "ibuTrasAplicar": 14,
+      "gramosExtra": 1.4
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 54,
+      "mg": 6,
+      "na": 6,
+      "so4": 66,
+      "cl": 49,
+      "so4cl": 1.33,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.045 IBU 13.8 · vuelta: OG 1.045 IBU 14 SRM 2.8"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.045 FG 1.008 IBU 14"
+    }
+  },
+  {
+    "estilo": "cream-ale",
+    "codigo": "1C",
+    "nombre": "Cream Ale",
+    "ogBuscada": 1.048,
+    "og": 1.048,
+    "fg": 1.009,
+    "abv": 5.2,
+    "ibu": 15.9,
+    "ibuBuscado": 15,
+    "ibuTinsethMotorOg": -0.6,
+    "srm": 3.7,
+    "srmDaniels": 3.8,
+    "srmMosher": 5.8,
+    "mcu": 3.8,
+    "abvSimple": 5.1,
+    "rangos": {
+      "ogMin": 1.042,
+      "ogMax": 1.055,
+      "fgMin": 1.006,
+      "fgMax": 1.012,
+      "ibuMin": 8,
+      "ibuMax": 20,
+      "srmMin": 2,
+      "srmMax": 5,
+      "abvMin": 4.2,
+      "abvMax": 5.6
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 13,
+      "ibuMar": 15.9,
+      "perdidaPct": 18.2,
+      "ibuConCompensacion": 15.9,
+      "ibuTrasAplicar": 15.9,
+      "gramosExtra": 4.7
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 54,
+      "mg": 6,
+      "na": 6,
+      "so4": 66,
+      "cl": 49,
+      "so4cl": 1.33,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.048 IBU 15.7 · vuelta: OG 1.048 IBU 15.9 SRM 3.7"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.048 FG 1.009 IBU 15.9"
+    }
+  },
+  {
+    "estilo": "american-wheat-beer",
+    "codigo": "1D",
+    "nombre": "American Wheat Beer",
+    "ogBuscada": 1.048,
+    "og": 1.048,
+    "fg": 1.009,
+    "abv": 5.1,
+    "ibu": 22.7,
+    "ibuBuscado": 22,
+    "ibuTinsethMotorOg": -0.6,
+    "srm": 4,
+    "srmDaniels": 4.3,
+    "srmMosher": 6,
+    "mcu": 4.3,
+    "abvSimple": 5.1,
+    "rangos": {
+      "ogMin": 1.04,
+      "ogMax": 1.055,
+      "fgMin": 1.008,
+      "fgMax": 1.013,
+      "ibuMin": 15,
+      "ibuMax": 30,
+      "srmMin": 3,
+      "srmMax": 6,
+      "abvMin": 4,
+      "abvMax": 5.5
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 18.1,
+      "ibuMar": 22.7,
+      "perdidaPct": 20.3,
+      "ibuConCompensacion": 22.7,
+      "ibuTrasAplicar": 22.7,
+      "gramosExtra": 3.5
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 54,
+      "mg": 6,
+      "na": 6,
+      "so4": 65,
+      "cl": 51,
+      "so4cl": 1.29,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.048 IBU 22.4 · vuelta: OG 1.048 IBU 22.7 SRM 4"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.048 FG 1.009 IBU 22.7"
+    }
+  },
+  {
+    "estilo": "czech-pale-lager",
+    "codigo": "3A",
+    "nombre": "Czech Pale Lager",
+    "ogBuscada": 1.038,
+    "og": 1.038,
+    "fg": 1.007,
+    "abv": 4,
+    "ibu": 28.7,
+    "ibuBuscado": 28,
+    "ibuTinsethMotorOg": -0.6,
+    "srm": 3.3,
+    "srmDaniels": 3.2,
+    "srmMosher": 5.7,
+    "mcu": 3.2,
+    "abvSimple": 4.1,
+    "rangos": {
+      "ogMin": 1.028,
+      "ogMax": 1.044,
+      "fgMin": 1.008,
+      "fgMax": 1.014,
+      "ibuMin": 20,
+      "ibuMax": 35,
+      "srmMin": 3,
+      "srmMax": 6,
+      "abvMin": 3,
+      "abvMax": 4.1
+    },
+    "fuera": [
+      "FG 1.007"
+    ],
+    "consejos": [
+      {
+        "id": "fg",
+        "arregla": true,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 68 °C (FG 1.008)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 23.8,
+      "ibuMar": 28.7,
+      "perdidaPct": 17.1,
+      "ibuConCompensacion": 28.8,
+      "ibuTrasAplicar": 28.8,
+      "gramosExtra": 13
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 54,
+      "mg": 6,
+      "na": 6,
+      "so4": 65,
+      "cl": 50,
+      "so4cl": 1.29,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.038 IBU 28.4 · vuelta: OG 1.038 IBU 28.7 SRM 3.3"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.038 FG 1.007 IBU 28.7"
+    },
+    "levaduraIdeal": "lager checa (W-206 / 2000)"
+  },
+  {
+    "estilo": "czech-premium-pale-lager",
+    "codigo": "3B",
+    "nombre": "Czech Premium Pale Lager",
+    "ogBuscada": 1.052,
+    "og": 1.052,
+    "fg": 1.01,
+    "abv": 5.5,
+    "ibu": 39.6,
+    "ibuBuscado": 38,
+    "ibuTinsethMotorOg": -1.5,
+    "srm": 4.7,
+    "srmDaniels": 5.3,
+    "srmMosher": 6.3,
+    "mcu": 5.3,
+    "abvSimple": 5.5,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.06,
+      "fgMin": 1.013,
+      "fgMax": 1.017,
+      "ibuMin": 30,
+      "ibuMax": 45,
+      "srmMin": 3.5,
+      "srmMax": 6,
+      "abvMin": 4.2,
+      "abvMax": 5.8
+    },
+    "fuera": [
+      "FG 1.01"
+    ],
+    "consejos": [
+      {
+        "id": "fg",
+        "arregla": false,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 70 °C (FG 1.011, lo más cerca posible)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 32.3,
+      "ibuMar": 39.6,
+      "perdidaPct": 18.4,
+      "ibuConCompensacion": 39.4,
+      "ibuTrasAplicar": 39.4,
+      "gramosExtra": 23.5
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 54,
+      "mg": 6,
+      "na": 6,
+      "so4": 65,
+      "cl": 50,
+      "so4cl": 1.31,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.052 IBU 38.8 · vuelta: OG 1.052 IBU 39.6 SRM 4.7"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.052 FG 1.01 IBU 39.6"
+    },
+    "levaduraIdeal": "lager checa (W-206 / 2000)"
+  },
+  {
+    "estilo": "czech-amber-lager",
+    "codigo": "3C",
+    "nombre": "Czech Amber Lager",
+    "ogBuscada": 1.052,
+    "og": 1.052,
+    "fg": 1.01,
+    "abv": 5.5,
+    "ibu": 29,
+    "ibuBuscado": 28,
+    "ibuTinsethMotorOg": -0.8,
+    "srm": 9.2,
+    "srmDaniels": 11.3,
+    "srmMosher": 9,
+    "mcu": 14.3,
+    "abvSimple": 5.5,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.06,
+      "fgMin": 1.013,
+      "fgMax": 1.017,
+      "ibuMin": 20,
+      "ibuMax": 35,
+      "srmMin": 10,
+      "srmMax": 16,
+      "abvMin": 4.4,
+      "abvMax": 5.8
+    },
+    "fuera": [
+      "FG 1.01",
+      "SRM 9.2"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Le falta color → «Caramunich II / Crystal 45L: 560 g (10.7 SRM, cerca del mínimo)»"
+      },
+      {
+        "id": "fg",
+        "arregla": false,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 70 °C (FG 1.011, lo más cerca posible)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 23.8,
+      "ibuMar": 29,
+      "perdidaPct": 17.9,
+      "ibuConCompensacion": 28.9,
+      "ibuTrasAplicar": 28.9,
+      "gramosExtra": 15
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.052 IBU 28.6 · vuelta: OG 1.052 IBU 29 SRM 9.2"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.052 FG 1.01 IBU 29"
+    },
+    "levaduraIdeal": "lager checa"
+  },
+  {
+    "estilo": "czech-dark-lager",
+    "codigo": "3D",
+    "nombre": "Czech Dark Lager",
+    "ogBuscada": 1.052,
+    "og": 1.052,
+    "fg": 1.01,
+    "abv": 5.5,
+    "ibu": 26.9,
+    "ibuBuscado": 26,
+    "ibuTinsethMotorOg": -0.8,
+    "srm": 25.4,
+    "srmDaniels": 20.9,
+    "srmMosher": 23.4,
+    "mcu": 62.3,
+    "abvSimple": 5.5,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.06,
+      "fgMin": 1.013,
+      "fgMax": 1.017,
+      "ibuMin": 18,
+      "ibuMax": 34,
+      "srmMin": 17,
+      "srmMax": 35,
+      "abvMin": 4.4,
+      "abvMax": 5.8
+    },
+    "fuera": [
+      "FG 1.01"
+    ],
+    "consejos": [
+      {
+        "id": "fg",
+        "arregla": false,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 70 °C (FG 1.011, lo más cerca posible)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 22.5,
+      "ibuMar": 26.9,
+      "perdidaPct": 16.4,
+      "ibuConCompensacion": 26.9,
+      "ibuTrasAplicar": 26.9,
+      "gramosExtra": 13
+    },
+    "agua": {
+      "ph": 5.44,
+      "ca": 82,
+      "mg": 12,
+      "na": 6,
+      "so4": 75,
+      "cl": 109,
+      "so4cl": 0.68,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.052 IBU 26.5 · vuelta: OG 1.052 IBU 26.9 SRM 25.4"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.052 FG 1.01 IBU 26.9"
+    },
+    "levaduraIdeal": "lager checa"
+  },
+  {
+    "estilo": "munich-helles",
+    "codigo": "4A",
+    "nombre": "Munich Helles",
+    "ogBuscada": 1.046,
+    "og": 1.046,
+    "fg": 1.008,
+    "abv": 5,
+    "ibu": 19.5,
+    "ibuBuscado": 19,
+    "ibuTinsethMotorOg": -0.7,
+    "srm": 3.9,
+    "srmDaniels": 4,
+    "srmMosher": 5.9,
+    "mcu": 4,
+    "abvSimple": 5,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.048,
+      "fgMin": 1.006,
+      "fgMax": 1.012,
+      "ibuMin": 16,
+      "ibuMax": 22,
+      "srmMin": 3,
+      "srmMax": 5,
+      "abvMin": 4.7,
+      "abvMax": 5.4
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 16.4,
+      "ibuMar": 19.5,
+      "perdidaPct": 15.9,
+      "ibuConCompensacion": 19.5,
+      "ibuTrasAplicar": 19.5,
+      "gramosExtra": 7.9
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 54,
+      "mg": 6,
+      "na": 6,
+      "so4": 65,
+      "cl": 51,
+      "so4cl": 1.28,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.046 IBU 19.2 · vuelta: OG 1.046 IBU 19.5 SRM 3.9"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.046 FG 1.008 IBU 19.5"
+    }
+  },
+  {
+    "estilo": "festbier",
+    "codigo": "4B",
+    "nombre": "Festbier",
+    "ogBuscada": 1.055,
+    "og": 1.055,
+    "fg": 1.01,
+    "abv": 5.9,
+    "ibu": 23.1,
+    "ibuBuscado": 22,
+    "ibuTinsethMotorOg": -1,
+    "srm": 4.4,
+    "srmDaniels": 4.8,
+    "srmMosher": 6.1,
+    "mcu": 4.8,
+    "abvSimple": 5.9,
+    "rangos": {
+      "ogMin": 1.054,
+      "ogMax": 1.057,
+      "fgMin": 1.01,
+      "fgMax": 1.012,
+      "ibuMin": 18,
+      "ibuMax": 25,
+      "srmMin": 4,
+      "srmMax": 6,
+      "abvMin": 5.8,
+      "abvMax": 6.3
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 19.5,
+      "ibuMar": 23.1,
+      "perdidaPct": 15.6,
+      "ibuConCompensacion": 23.1,
+      "ibuTrasAplicar": 23.1,
+      "gramosExtra": 9.6
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 53,
+      "mg": 6,
+      "na": 6,
+      "so4": 65,
+      "cl": 50,
+      "so4cl": 1.31,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.055 IBU 22.6 · vuelta: OG 1.055 IBU 23.1 SRM 4.4"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.055 FG 1.01 IBU 23.1"
+    }
+  },
+  {
+    "estilo": "kolsch",
+    "codigo": "5B",
+    "nombre": "Kölsch",
+    "ogBuscada": 1.047,
+    "og": 1.047,
+    "fg": 1.008,
+    "abv": 5.1,
+    "ibu": 24.8,
+    "ibuBuscado": 24,
+    "ibuTinsethMotorOg": -0.6,
+    "srm": 3.1,
+    "srmDaniels": 3,
+    "srmMosher": 5.6,
+    "mcu": 3,
+    "abvSimple": 5.1,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.05,
+      "fgMin": 1.007,
+      "fgMax": 1.011,
+      "ibuMin": 18,
+      "ibuMax": 30,
+      "srmMin": 3.5,
+      "srmMax": 5,
+      "abvMin": 4.4,
+      "abvMax": 5.2
+    },
+    "fuera": [
+      "SRM 3.1"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Le falta color → «Agregar 30 g de Caramelo 60L / Crystal 60L (3.6 SRM, cerca del mínimo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 20.8,
+      "ibuMar": 24.8,
+      "perdidaPct": 16.1,
+      "ibuConCompensacion": 24.7,
+      "ibuTrasAplicar": 24.7,
+      "gramosExtra": 10
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 54,
+      "mg": 6,
+      "na": 6,
+      "so4": 65,
+      "cl": 49,
+      "so4cl": 1.33,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.047 IBU 24.5 · vuelta: OG 1.047 IBU 24.8 SRM 3.1"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.047 FG 1.008 IBU 24.8"
+    },
+    "levaduraIdeal": "Kölsch (K-97 / WLP029)"
+  },
+  {
+    "estilo": "german-pils",
+    "codigo": "5D",
+    "nombre": "German Pils (Pilsner alemana)",
+    "ogBuscada": 1.047,
+    "og": 1.047,
+    "fg": 1.008,
+    "abv": 5.1,
+    "ibu": 33.7,
+    "ibuBuscado": 33,
+    "ibuTinsethMotorOg": -1.1,
+    "srm": 3.1,
+    "srmDaniels": 2.9,
+    "srmMosher": 5.6,
+    "mcu": 2.9,
+    "abvSimple": 5.1,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.05,
+      "fgMin": 1.008,
+      "fgMax": 1.013,
+      "ibuMin": 22,
+      "ibuMax": 40,
+      "srmMin": 2,
+      "srmMax": 4,
+      "abvMin": 4.4,
+      "abvMax": 5.2
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 27,
+      "ibuMar": 33.7,
+      "perdidaPct": 19.9,
+      "ibuConCompensacion": 33.8,
+      "ibuTrasAplicar": 33.8,
+      "gramosExtra": 5.1
+    },
+    "agua": {
+      "ph": 5.3,
+      "ca": 54,
+      "mg": 6,
+      "na": 6,
+      "so4": 65,
+      "cl": 51,
+      "so4cl": 1.28,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.047 IBU 33.2 · vuelta: OG 1.047 IBU 33.7 SRM 3.1"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.047 FG 1.008 IBU 33.7"
+    }
+  },
+  {
+    "estilo": "marzen",
+    "codigo": "6A",
+    "nombre": "Märzen",
+    "ogBuscada": 1.057,
+    "og": 1.057,
+    "fg": 1.011,
+    "abv": 6.1,
+    "ibu": 21.8,
+    "ibuBuscado": 21,
+    "ibuTinsethMotorOg": -0.7,
+    "srm": 10.2,
+    "srmDaniels": 11.7,
+    "srmMosher": 9.6,
+    "mcu": 16.4,
+    "abvSimple": 6,
+    "rangos": {
+      "ogMin": 1.054,
+      "ogMax": 1.06,
+      "fgMin": 1.01,
+      "fgMax": 1.014,
+      "ibuMin": 18,
+      "ibuMax": 24,
+      "srmMin": 8,
+      "srmMax": 17,
+      "abvMin": 5.6,
+      "abvMax": 6.3
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 18.6,
+      "ibuMar": 21.8,
+      "perdidaPct": 14.7,
+      "ibuConCompensacion": 21.8,
+      "ibuTrasAplicar": 21.8,
+      "gramosExtra": 8.9
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 131,
+      "cl": 95,
+      "so4cl": 1.38,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.057 IBU 21.5 · vuelta: OG 1.057 IBU 21.8 SRM 10.2"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.057 FG 1.011 IBU 21.8"
+    }
+  },
+  {
+    "estilo": "rauchbier",
+    "codigo": "6B",
+    "nombre": "Rauchbier",
+    "ogBuscada": 1.054,
+    "og": 1.054,
+    "fg": 1.01,
+    "abv": 5.8,
+    "ibu": 25.2,
+    "ibuBuscado": 25,
+    "ibuTinsethMotorOg": -0.7,
+    "srm": 17.3,
+    "srmDaniels": 15.5,
+    "srmMosher": 15.4,
+    "mcu": 35.6,
+    "abvSimple": 5.8,
+    "rangos": {
+      "ogMin": 1.05,
+      "ogMax": 1.057,
+      "fgMin": 1.012,
+      "fgMax": 1.016,
+      "ibuMin": 20,
+      "ibuMax": 30,
+      "srmMin": 12,
+      "srmMax": 22,
+      "abvMin": 4.8,
+      "abvMax": 6
+    },
+    "fuera": [
+      "FG 1.01"
+    ],
+    "consejos": [
+      {
+        "id": "fg",
+        "arregla": true,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 69.5 °C (FG 1.012, fuera de la guía del estilo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 21.1,
+      "ibuMar": 25.2,
+      "perdidaPct": 16.3,
+      "ibuConCompensacion": 25.2,
+      "ibuTrasAplicar": 25.2,
+      "gramosExtra": 3.3
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 96,
+      "so4cl": 1.36,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.054 IBU 24.8 · vuelta: OG 1.054 IBU 25.2 SRM 17.3"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.054 FG 1.01 IBU 25.2"
+    }
+  },
+  {
+    "estilo": "dunkles-bock",
+    "codigo": "6C",
+    "nombre": "Dunkles Bock",
+    "ogBuscada": 1.068,
+    "og": 1.068,
+    "fg": 1.013,
+    "abv": 7.3,
+    "ibu": 24,
+    "ibuBuscado": 23,
+    "ibuTinsethMotorOg": -0.8,
+    "srm": 23.6,
+    "srmDaniels": 19.6,
+    "srmMosher": 21.5,
+    "mcu": 56,
+    "abvSimple": 7.2,
+    "rangos": {
+      "ogMin": 1.064,
+      "ogMax": 1.072,
+      "fgMin": 1.013,
+      "fgMax": 1.019,
+      "ibuMin": 20,
+      "ibuMax": 27,
+      "srmMin": 14,
+      "srmMax": 22,
+      "abvMin": 6.3,
+      "abvMax": 7.2
+    },
+    "fuera": [
+      "SRM 23.6",
+      "ABV 7.3"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Muy oscura para el estilo → «Carafa Special III: 90 g (21.4 SRM, cerca del máximo)»"
+      },
+      {
+        "id": "abv",
+        "arregla": true,
+        "detalle": "Mucho alcohol para el estilo → «Munich I: 5.3 kg (7.2 %, OG 1.067, cerca del máximo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 20.3,
+      "ibuMar": 24,
+      "perdidaPct": 15.4,
+      "ibuConCompensacion": 24,
+      "ibuTrasAplicar": 24,
+      "gramosExtra": 3.3
+    },
+    "agua": {
+      "ph": 5.38,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.068 IBU 23.6 · vuelta: OG 1.068 IBU 24 SRM 23.6"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.068 FG 1.013 IBU 24"
+    }
+  },
+  {
+    "estilo": "vienna-lager",
+    "codigo": "7A",
+    "nombre": "Vienna Lager",
+    "ogBuscada": 1.052,
+    "og": 1.052,
+    "fg": 1.009,
+    "abv": 5.6,
+    "ibu": 24,
+    "ibuBuscado": 24,
+    "ibuTinsethMotorOg": -0.6,
+    "srm": 12.9,
+    "srmDaniels": 13.1,
+    "srmMosher": 11.7,
+    "mcu": 23.3,
+    "abvSimple": 5.6,
+    "rangos": {
+      "ogMin": 1.048,
+      "ogMax": 1.055,
+      "fgMin": 1.01,
+      "fgMax": 1.014,
+      "ibuMin": 18,
+      "ibuMax": 30,
+      "srmMin": 9,
+      "srmMax": 15,
+      "abvMin": 4.7,
+      "abvMax": 5.5
+    },
+    "fuera": [
+      "FG 1.009",
+      "ABV 5.6"
+    ],
+    "consejos": [
+      {
+        "id": "fg",
+        "arregla": true,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 66.5 °C (FG 1.010)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 20,
+      "ibuMar": 24,
+      "perdidaPct": 16.7,
+      "ibuConCompensacion": 24,
+      "ibuTrasAplicar": 24,
+      "gramosExtra": 3.1
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.052 IBU 23.6 · vuelta: OG 1.052 IBU 24 SRM 12.9"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.052 FG 1.009 IBU 24"
+    }
+  },
+  {
+    "estilo": "altbier",
+    "codigo": "7B",
+    "nombre": "Altbier",
+    "ogBuscada": 1.05,
+    "og": 1.05,
+    "fg": 1.009,
+    "abv": 5.4,
+    "ibu": 41,
+    "ibuBuscado": 40,
+    "ibuTinsethMotorOg": -1,
+    "srm": 18.2,
+    "srmDaniels": 16.1,
+    "srmMosher": 16.2,
+    "mcu": 38.3,
+    "abvSimple": 5.4,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.052,
+      "fgMin": 1.008,
+      "fgMax": 1.014,
+      "ibuMin": 25,
+      "ibuMax": 50,
+      "srmMin": 9,
+      "srmMax": 17,
+      "abvMin": 4.3,
+      "abvMax": 5.5
+    },
+    "fuera": [
+      "SRM 18.2"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Muy oscura para el estilo → «Carafa Special III: 110 g (16.5 SRM, cerca del máximo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 34.4,
+      "ibuMar": 41,
+      "perdidaPct": 16.1,
+      "ibuConCompensacion": 41.1,
+      "ibuTrasAplicar": 41.1,
+      "gramosExtra": 5.2
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 129,
+      "cl": 95,
+      "so4cl": 1.35,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.05 IBU 40.5 · vuelta: OG 1.05 IBU 41 SRM 18.2"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.05 FG 1.009 IBU 41"
+    },
+    "levaduraIdeal": "Altbier (WLP036 / 1007)"
+  },
+  {
+    "estilo": "munich-dunkel",
+    "codigo": "8A",
+    "nombre": "Munich Dunkel",
+    "ogBuscada": 1.052,
+    "og": 1.052,
+    "fg": 1.01,
+    "abv": 5.5,
+    "ibu": 22.5,
+    "ibuBuscado": 22,
+    "ibuTinsethMotorOg": -0.6,
+    "srm": 27,
+    "srmDaniels": 22.1,
+    "srmMosher": 25.2,
+    "mcu": 68.3,
+    "abvSimple": 5.5,
+    "rangos": {
+      "ogMin": 1.048,
+      "ogMax": 1.056,
+      "fgMin": 1.01,
+      "fgMax": 1.016,
+      "ibuMin": 18,
+      "ibuMax": 28,
+      "srmMin": 17,
+      "srmMax": 28,
+      "abvMin": 4.5,
+      "abvMax": 5.6
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 19.6,
+      "ibuMar": 22.5,
+      "perdidaPct": 12.9,
+      "ibuConCompensacion": 22.5,
+      "ibuTrasAplicar": 22.5,
+      "gramosExtra": 7.9
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 14,
+      "so4": 76,
+      "cl": 110,
+      "so4cl": 0.69,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.052 IBU 22.2 · vuelta: OG 1.052 IBU 22.5 SRM 27"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.052 FG 1.01 IBU 22.5"
+    }
+  },
+  {
+    "estilo": "schwarzbier",
+    "codigo": "8B",
+    "nombre": "Schwarzbier",
+    "ogBuscada": 1.05,
+    "og": 1.05,
+    "fg": 1.009,
+    "abv": 5.4,
+    "ibu": 28,
+    "ibuBuscado": 28,
+    "ibuTinsethMotorOg": -0.7,
+    "srm": 28.6,
+    "srmDaniels": 23.2,
+    "srmMosher": 27,
+    "mcu": 74.2,
+    "abvSimple": 5.4,
+    "rangos": {
+      "ogMin": 1.046,
+      "ogMax": 1.052,
+      "fgMin": 1.01,
+      "fgMax": 1.016,
+      "ibuMin": 20,
+      "ibuMax": 35,
+      "srmMin": 19,
+      "srmMax": 30,
+      "abvMin": 4.4,
+      "abvMax": 5.4
+    },
+    "fuera": [
+      "FG 1.009"
+    ],
+    "consejos": [
+      {
+        "id": "fg",
+        "arregla": true,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 67.5 °C (FG 1.010)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 23.4,
+      "ibuMar": 28,
+      "perdidaPct": 16.4,
+      "ibuConCompensacion": 28,
+      "ibuTrasAplicar": 28,
+      "gramosExtra": 3.5
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 6,
+      "so4": 75,
+      "cl": 110,
+      "so4cl": 0.68,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.05 IBU 27.6 · vuelta: OG 1.05 IBU 28 SRM 28.6"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.05 FG 1.009 IBU 28"
+    }
+  },
+  {
+    "estilo": "doppelbock",
+    "codigo": "9A",
+    "nombre": "Doppelbock",
+    "ogBuscada": 1.082,
+    "og": 1.082,
+    "fg": 1.016,
+    "abv": 8.8,
+    "ibu": 23.1,
+    "ibuBuscado": 22,
+    "ibuTinsethMotorOg": -1.4,
+    "srm": 24.8,
+    "srmDaniels": 20.4,
+    "srmMosher": 22.7,
+    "mcu": 60.1,
+    "abvSimple": 8.7,
+    "rangos": {
+      "ogMin": 1.072,
+      "ogMax": 1.112,
+      "fgMin": 1.016,
+      "fgMax": 1.024,
+      "ibuMin": 16,
+      "ibuMax": 26,
+      "srmMin": 6,
+      "srmMax": 25,
+      "abvMin": 7,
+      "abvMax": 10
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 20.1,
+      "ibuMar": 23.1,
+      "perdidaPct": 13,
+      "ibuConCompensacion": 23.1,
+      "ibuTrasAplicar": 23.1,
+      "gramosExtra": 3
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 96,
+      "so4cl": 1.36,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.082 IBU 22.4 · vuelta: OG 1.082 IBU 23.1 SRM 24.8"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.082 FG 1.016 IBU 23.1"
+    }
+  },
+  {
+    "estilo": "baltic-porter",
+    "codigo": "9C",
+    "nombre": "Baltic Porter",
+    "ogBuscada": 1.075,
+    "og": 1.075,
+    "fg": 1.014,
+    "abv": 8.2,
+    "ibu": 36.8,
+    "ibuBuscado": 35,
+    "ibuTinsethMotorOg": -1.4,
+    "srm": 49.4,
+    "srmDaniels": 41.3,
+    "srmMosher": 54,
+    "mcu": 164.4,
+    "abvSimple": 8,
+    "rangos": {
+      "ogMin": 1.06,
+      "ogMax": 1.09,
+      "fgMin": 1.016,
+      "fgMax": 1.024,
+      "ibuMin": 20,
+      "ibuMax": 40,
+      "srmMin": 17,
+      "srmMax": 30,
+      "abvMin": 6.5,
+      "abvMax": 9.5
+    },
+    "fuera": [
+      "FG 1.014",
+      "SRM 49.4"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Muy oscura para el estilo → «Malta base → Pilsner Alemana y sin Carafa Special III (27.7 SRM)»"
+      },
+      {
+        "id": "fg",
+        "arregla": true,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 69 °C (FG 1.016, fuera de la guía del estilo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 31.1,
+      "ibuMar": 36.8,
+      "perdidaPct": 15.5,
+      "ibuConCompensacion": 36.8,
+      "ibuTrasAplicar": 36.8,
+      "gramosExtra": 5.4
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 45,
+      "so4": 76,
+      "cl": 110,
+      "so4cl": 0.69,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.075 IBU 36.1 · vuelta: OG 1.075 IBU 36.8 SRM 49.4"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.075 FG 1.014 IBU 36.8"
+    }
+  },
+  {
+    "estilo": "weissbier",
+    "codigo": "10A",
+    "nombre": "Weissbier",
+    "ogBuscada": 1.05,
+    "og": 1.05,
+    "fg": 1.008,
+    "abv": 5.5,
+    "ibu": 12.3,
+    "ibuBuscado": 12,
+    "ibuTinsethMotorOg": -0.3,
+    "srm": 3.5,
+    "srmDaniels": 3.5,
+    "srmMosher": 5.8,
+    "mcu": 3.5,
+    "abvSimple": 5.5,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.053,
+      "fgMin": 1.008,
+      "fgMax": 1.014,
+      "ibuMin": 8,
+      "ibuMax": 15,
+      "srmMin": 2,
+      "srmMax": 6,
+      "abvMin": 4.3,
+      "abvMax": 5.6
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 10.7,
+      "ibuMar": 12.3,
+      "perdidaPct": 13,
+      "ibuConCompensacion": 12.3,
+      "ibuTrasAplicar": 12.3,
+      "gramosExtra": 4.2
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 129,
+      "cl": 96,
+      "so4cl": 1.35,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.05 IBU 12.2 · vuelta: OG 1.05 IBU 12.3 SRM 3.5"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.05 FG 1.008 IBU 12.3"
+    },
+    "levaduraIdeal": "Weizen (WB-06 / 3068)"
+  },
+  {
+    "estilo": "ordinary-bitter",
+    "codigo": "11A",
+    "nombre": "Ordinary Bitter",
+    "ogBuscada": 1.034,
+    "og": 1.034,
+    "fg": 1.009,
+    "abv": 3.3,
+    "ibu": 30.6,
+    "ibuBuscado": 30,
+    "ibuTinsethMotorOg": -0.6,
+    "srm": 6.9,
+    "srmDaniels": 9.4,
+    "srmMosher": 7.5,
+    "mcu": 9.4,
+    "abvSimple": 3.3,
+    "rangos": {
+      "ogMin": 1.03,
+      "ogMax": 1.039,
+      "fgMin": 1.007,
+      "fgMax": 1.011,
+      "ibuMin": 25,
+      "ibuMax": 35,
+      "srmMin": 8,
+      "srmMax": 14,
+      "abvMin": 3.2,
+      "abvMax": 3.8
+    },
+    "fuera": [
+      "SRM 6.9"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Le falta color → «Caramelo 60L / Crystal 60L: 390 g (8.6 SRM, cerca del mínimo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 25.2,
+      "ibuMar": 30.6,
+      "perdidaPct": 17.6,
+      "ibuConCompensacion": 30.6,
+      "ibuTrasAplicar": 30.6,
+      "gramosExtra": 9.4
+    },
+    "agua": {
+      "ph": 5.32,
+      "ca": 128,
+      "mg": 14,
+      "na": 6,
+      "so4": 241,
+      "cl": 75,
+      "so4cl": 3.23,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.034 IBU 30.3 · vuelta: OG 1.034 IBU 30.6 SRM 6.9"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.034 FG 1.009 IBU 30.6"
+    }
+  },
+  {
+    "estilo": "best-bitter",
+    "codigo": "11B",
+    "nombre": "Best Bitter",
+    "ogBuscada": 1.044,
+    "og": 1.044,
+    "fg": 1.011,
+    "abv": 4.3,
+    "ibu": 36.1,
+    "ibuBuscado": 35,
+    "ibuTinsethMotorOg": -0.8,
+    "srm": 8.8,
+    "srmDaniels": 11.1,
+    "srmMosher": 8.7,
+    "mcu": 13.4,
+    "abvSimple": 4.3,
+    "rangos": {
+      "ogMin": 1.04,
+      "ogMax": 1.048,
+      "fgMin": 1.008,
+      "fgMax": 1.012,
+      "ibuMin": 25,
+      "ibuMax": 40,
+      "srmMin": 8,
+      "srmMax": 16,
+      "abvMin": 3.8,
+      "abvMax": 4.6
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 29.5,
+      "ibuMar": 36.1,
+      "perdidaPct": 18.3,
+      "ibuConCompensacion": 36.3,
+      "ibuTrasAplicar": 36.3,
+      "gramosExtra": 13
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 131,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.044 IBU 35.7 · vuelta: OG 1.044 IBU 36.1 SRM 8.8"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.044 FG 1.011 IBU 36.1"
+    }
+  },
+  {
+    "estilo": "english-ipa",
+    "codigo": "12C",
+    "nombre": "English IPA",
+    "ogBuscada": 1.062,
+    "og": 1.062,
+    "fg": 1.015,
+    "abv": 6.1,
+    "ibu": 51.7,
+    "ibuBuscado": 50,
+    "ibuTinsethMotorOg": -1.7,
+    "srm": 9.4,
+    "srmDaniels": 11.3,
+    "srmMosher": 9.1,
+    "mcu": 14.7,
+    "abvSimple": 6.2,
+    "rangos": {
+      "ogMin": 1.05,
+      "ogMax": 1.07,
+      "fgMin": 1.01,
+      "fgMax": 1.015,
+      "ibuMin": 40,
+      "ibuMax": 60,
+      "srmMin": 6,
+      "srmMax": 14,
+      "abvMin": 5,
+      "abvMax": 7.5
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 42.3,
+      "ibuMar": 51.7,
+      "perdidaPct": 18.2,
+      "ibuConCompensacion": 51.7,
+      "ibuTrasAplicar": 51.7,
+      "gramosExtra": 21
+    },
+    "agua": {
+      "ph": 5.32,
+      "ca": 128,
+      "mg": 14,
+      "na": 6,
+      "so4": 239,
+      "cl": 76,
+      "so4cl": 3.16,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.062 IBU 50.8 · vuelta: OG 1.062 IBU 51.7 SRM 9.4"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.062 FG 1.015 IBU 51.7"
+    }
+  },
+  {
+    "estilo": "dark-mild",
+    "codigo": "13A",
+    "nombre": "Dark Mild",
+    "ogBuscada": 1.034,
+    "og": 1.034,
+    "fg": 1.009,
+    "abv": 3.3,
+    "ibu": 18.4,
+    "ibuBuscado": 18,
+    "ibuTinsethMotorOg": -0.4,
+    "srm": 18,
+    "srmDaniels": 15.9,
+    "srmMosher": 16,
+    "mcu": 37.6,
+    "abvSimple": 3.3,
+    "rangos": {
+      "ogMin": 1.03,
+      "ogMax": 1.038,
+      "fgMin": 1.008,
+      "fgMax": 1.013,
+      "ibuMin": 10,
+      "ibuMax": 25,
+      "srmMin": 14,
+      "srmMax": 25,
+      "abvMin": 3,
+      "abvMax": 3.8
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 16,
+      "ibuMar": 18.4,
+      "perdidaPct": 13,
+      "ibuConCompensacion": 18.3,
+      "ibuTrasAplicar": 18.3,
+      "gramosExtra": 4.2
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 99,
+      "mg": 10,
+      "na": 6,
+      "so4": 129,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.034 IBU 18.2 · vuelta: OG 1.034 IBU 18.4 SRM 18"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.034 FG 1.009 IBU 18.4"
+    }
+  },
+  {
+    "estilo": "english-porter",
+    "codigo": "13C",
+    "nombre": "English Porter",
+    "ogBuscada": 1.048,
+    "og": 1.048,
+    "fg": 1.012,
+    "abv": 4.7,
+    "ibu": 28.8,
+    "ibuBuscado": 28,
+    "ibuTinsethMotorOg": -0.7,
+    "srm": 23.3,
+    "srmDaniels": 19.4,
+    "srmMosher": 21.2,
+    "mcu": 55,
+    "abvSimple": 4.7,
+    "rangos": {
+      "ogMin": 1.04,
+      "ogMax": 1.052,
+      "fgMin": 1.008,
+      "fgMax": 1.014,
+      "ibuMin": 18,
+      "ibuMax": 35,
+      "srmMin": 20,
+      "srmMax": 30,
+      "abvMin": 4,
+      "abvMax": 5.4
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 24.4,
+      "ibuMar": 28.8,
+      "perdidaPct": 15.3,
+      "ibuConCompensacion": 28.8,
+      "ibuTrasAplicar": 28.8,
+      "gramosExtra": 8.8
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 17,
+      "so4": 75,
+      "cl": 110,
+      "so4cl": 0.68,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.048 IBU 28.4 · vuelta: OG 1.048 IBU 28.8 SRM 23.3"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.048 FG 1.012 IBU 28.8"
+    }
+  },
+  {
+    "estilo": "irish-red-ale",
+    "codigo": "15A",
+    "nombre": "Irish Red Ale",
+    "ogBuscada": 1.046,
+    "og": 1.046,
+    "fg": 1.011,
+    "abv": 4.5,
+    "ibu": 23.7,
+    "ibuBuscado": 23,
+    "ibuTinsethMotorOg": -0.6,
+    "srm": 14.7,
+    "srmDaniels": 14,
+    "srmMosher": 13.1,
+    "mcu": 28,
+    "abvSimple": 4.6,
+    "rangos": {
+      "ogMin": 1.036,
+      "ogMax": 1.046,
+      "fgMin": 1.01,
+      "fgMax": 1.014,
+      "ibuMin": 18,
+      "ibuMax": 28,
+      "srmMin": 9,
+      "srmMax": 14,
+      "abvMin": 3.8,
+      "abvMax": 5
+    },
+    "fuera": [
+      "SRM 14.7"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Muy oscura para el estilo → «Cebada Tostada: 70 g (13.8 SRM, cerca del máximo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 20.6,
+      "ibuMar": 23.7,
+      "perdidaPct": 13.1,
+      "ibuConCompensacion": 23.7,
+      "ibuTrasAplicar": 23.7,
+      "gramosExtra": 6.1
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.046 IBU 23.4 · vuelta: OG 1.046 IBU 23.7 SRM 14.7"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.046 FG 1.011 IBU 23.7"
+    }
+  },
+  {
+    "estilo": "irish-stout",
+    "codigo": "15B",
+    "nombre": "Irish Stout",
+    "ogBuscada": 1.04,
+    "og": 1.04,
+    "fg": 1.01,
+    "abv": 4,
+    "ibu": 38.9,
+    "ibuBuscado": 38,
+    "ibuTinsethMotorOg": -0.9,
+    "srm": 28.6,
+    "srmDaniels": 23.2,
+    "srmMosher": 26.9,
+    "mcu": 74.1,
+    "abvSimple": 3.9,
+    "rangos": {
+      "ogMin": 1.036,
+      "ogMax": 1.044,
+      "fgMin": 1.007,
+      "fgMax": 1.011,
+      "ibuMin": 25,
+      "ibuMax": 45,
+      "srmMin": 25,
+      "srmMax": 40,
+      "abvMin": 3.8,
+      "abvMax": 5
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 33.7,
+      "ibuMar": 38.9,
+      "perdidaPct": 13.4,
+      "ibuConCompensacion": 38.8,
+      "ibuTrasAplicar": 38.8,
+      "gramosExtra": 3.6
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 6,
+      "so4": 75,
+      "cl": 111,
+      "so4cl": 0.68,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.04 IBU 38.4 · vuelta: OG 1.04 IBU 38.9 SRM 28.6"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.04 FG 1.01 IBU 38.9"
+    }
+  },
+  {
+    "estilo": "sweet-stout",
+    "codigo": "16A",
+    "nombre": "Sweet Stout",
+    "ogBuscada": 1.06,
+    "og": 1.06,
+    "fg": 1.016,
+    "abv": 5.8,
+    "ibu": 32.1,
+    "ibuBuscado": 30,
+    "ibuTinsethMotorOg": -2,
+    "srm": 37.8,
+    "srmDaniels": 30.7,
+    "srmMosher": 38.1,
+    "mcu": 111.5,
+    "abvSimple": 5.8,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.06,
+      "fgMin": 1.012,
+      "fgMax": 1.024,
+      "ibuMin": 20,
+      "ibuMax": 40,
+      "srmMin": 30,
+      "srmMax": 40,
+      "abvMin": 4,
+      "abvMax": 6
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 27.9,
+      "ibuMar": 32.1,
+      "perdidaPct": 13.1,
+      "ibuConCompensacion": 32.1,
+      "ibuTrasAplicar": 32.1,
+      "gramosExtra": 8.9
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 36,
+      "so4": 76,
+      "cl": 111,
+      "so4cl": 0.69,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.06 IBU 31.7 · vuelta: OG 1.06 IBU 32.1 SRM 37.8"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.06 FG 1.016 IBU 32.1"
+    }
+  },
+  {
+    "estilo": "oatmeal-stout",
+    "codigo": "16B",
+    "nombre": "Oatmeal Stout",
+    "ogBuscada": 1.055,
+    "og": 1.055,
+    "fg": 1.014,
+    "abv": 5.4,
+    "ibu": 33,
+    "ibuBuscado": 32,
+    "ibuTinsethMotorOg": -1,
+    "srm": 41.1,
+    "srmDaniels": 33.5,
+    "srmMosher": 42.4,
+    "mcu": 125.6,
+    "abvSimple": 5.4,
+    "rangos": {
+      "ogMin": 1.045,
+      "ogMax": 1.065,
+      "fgMin": 1.01,
+      "fgMax": 1.018,
+      "ibuMin": 25,
+      "ibuMax": 40,
+      "srmMin": 22,
+      "srmMax": 40,
+      "abvMin": 4.2,
+      "abvMax": 5.9
+    },
+    "fuera": [
+      "SRM 41.1"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Muy oscura para el estilo → «Cebada Tostada: 240 g (38.1 SRM, cerca del máximo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 28.6,
+      "ibuMar": 33,
+      "perdidaPct": 13.3,
+      "ibuConCompensacion": 33,
+      "ibuTrasAplicar": 33,
+      "gramosExtra": 9.1
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 34,
+      "so4": 75,
+      "cl": 109,
+      "so4cl": 0.69,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.055 IBU 32.5 · vuelta: OG 1.055 IBU 33 SRM 41.1"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.055 FG 1.014 IBU 33"
+    }
+  },
+  {
+    "estilo": "foreign-extra-stout",
+    "codigo": "16D",
+    "nombre": "Foreign Extra Stout",
+    "ogBuscada": 1.068,
+    "og": 1.068,
+    "fg": 1.017,
+    "abv": 6.7,
+    "ibu": 57.5,
+    "ibuBuscado": 55,
+    "ibuTinsethMotorOg": -2.1,
+    "srm": 48.5,
+    "srmDaniels": 40.5,
+    "srmMosher": 52.8,
+    "mcu": 160.3,
+    "abvSimple": 6.7,
+    "rangos": {
+      "ogMin": 1.056,
+      "ogMax": 1.075,
+      "fgMin": 1.01,
+      "fgMax": 1.018,
+      "ibuMin": 50,
+      "ibuMax": 70,
+      "srmMin": 30,
+      "srmMax": 40,
+      "abvMin": 6.3,
+      "abvMax": 8
+    },
+    "fuera": [
+      "SRM 48.5"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Muy oscura para el estilo → «Cebada Tostada: 270 g (39.0 SRM, cerca del máximo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 49.9,
+      "ibuMar": 57.5,
+      "perdidaPct": 13.2,
+      "ibuConCompensacion": 57.5,
+      "ibuTrasAplicar": 57.5,
+      "gramosExtra": 6.8
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 83,
+      "mg": 12,
+      "na": 40,
+      "so4": 76,
+      "cl": 110,
+      "so4cl": 0.69,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": false,
+      "detalle": "200 L: OG 1.068 IBU 56.4 · vuelta: OG 1.068 IBU 57.5 SRM 48.5"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.068 FG 1.017 IBU 57.5"
+    }
+  },
+  {
+    "estilo": "wee-heavy",
+    "codigo": "17C",
+    "nombre": "Wee Heavy",
+    "ogBuscada": 1.085,
+    "og": 1.085,
+    "fg": 1.023,
+    "abv": 8.3,
+    "ibu": 26.5,
+    "ibuBuscado": 25,
+    "ibuTinsethMotorOg": -1.7,
+    "srm": 19.3,
+    "srmDaniels": 16.8,
+    "srmMosher": 17.3,
+    "mcu": 41.9,
+    "abvSimple": 8.1,
+    "rangos": {
+      "ogMin": 1.07,
+      "ogMax": 1.13,
+      "fgMin": 1.018,
+      "fgMax": 1.04,
+      "ibuMin": 17,
+      "ibuMax": 35,
+      "srmMin": 14,
+      "srmMax": 25,
+      "abvMin": 6.5,
+      "abvMax": 10
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 23,
+      "ibuMar": 26.5,
+      "perdidaPct": 13.2,
+      "ibuConCompensacion": 26.5,
+      "ibuTrasAplicar": 26.5,
+      "gramosExtra": 9.2
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.36,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.085 IBU 25.7 · vuelta: OG 1.085 IBU 26.5 SRM 19.3"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.085 FG 1.023 IBU 26.5"
+    }
+  },
+  {
+    "estilo": "blonde-ale",
+    "codigo": "18A",
+    "nombre": "Blonde Ale",
+    "ogBuscada": 1.045,
+    "og": 1.045,
+    "fg": 1.009,
+    "abv": 4.8,
+    "ibu": 20.5,
+    "ibuBuscado": 20,
+    "ibuTinsethMotorOg": -0.5,
+    "srm": 4.8,
+    "srmDaniels": 5.5,
+    "srmMosher": 6.3,
+    "mcu": 5.5,
+    "abvSimple": 4.7,
+    "rangos": {
+      "ogMin": 1.038,
+      "ogMax": 1.054,
+      "fgMin": 1.008,
+      "fgMax": 1.013,
+      "ibuMin": 15,
+      "ibuMax": 28,
+      "srmMin": 3,
+      "srmMax": 6,
+      "abvMin": 3.8,
+      "abvMax": 5.5
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 16.7,
+      "ibuMar": 20.5,
+      "perdidaPct": 18.5,
+      "ibuConCompensacion": 20.5,
+      "ibuTrasAplicar": 20.5,
+      "gramosExtra": 6.1
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 131,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.045 IBU 20.2 · vuelta: OG 1.045 IBU 20.5 SRM 4.8"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.045 FG 1.009 IBU 20.5"
+    }
+  },
+  {
+    "estilo": "american-pale-ale",
+    "codigo": "18B",
+    "nombre": "American Pale Ale",
+    "ogBuscada": 1.052,
+    "og": 1.052,
+    "fg": 1.01,
+    "abv": 5.5,
+    "ibu": 39.4,
+    "ibuBuscado": 38,
+    "ibuTinsethMotorOg": -1.1,
+    "srm": 8,
+    "srmDaniels": 10.7,
+    "srmMosher": 8.2,
+    "mcu": 11.7,
+    "abvSimple": 5.5,
+    "rangos": {
+      "ogMin": 1.045,
+      "ogMax": 1.06,
+      "fgMin": 1.01,
+      "fgMax": 1.015,
+      "ibuMin": 30,
+      "ibuMax": 50,
+      "srmMin": 5,
+      "srmMax": 10,
+      "abvMin": 4.5,
+      "abvMax": 6.2
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 30.1,
+      "ibuMar": 39.4,
+      "perdidaPct": 23.6,
+      "ibuConCompensacion": 39.4,
+      "ibuTrasAplicar": 39.4,
+      "gramosExtra": 7.3
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.052 IBU 38.8 · vuelta: OG 1.052 IBU 39.4 SRM 8"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.052 FG 1.01 IBU 39.4"
+    }
+  },
+  {
+    "estilo": "california-common",
+    "codigo": "19B",
+    "nombre": "California Common",
+    "ogBuscada": 1.05,
+    "og": 1.05,
+    "fg": 1.009,
+    "abv": 5.4,
+    "ibu": 41.6,
+    "ibuBuscado": 40,
+    "ibuTinsethMotorOg": -1,
+    "srm": 12.5,
+    "srmDaniels": 12.8,
+    "srmMosher": 11.4,
+    "mcu": 22.2,
+    "abvSimple": 5.4,
+    "rangos": {
+      "ogMin": 1.048,
+      "ogMax": 1.054,
+      "fgMin": 1.011,
+      "fgMax": 1.014,
+      "ibuMin": 30,
+      "ibuMax": 45,
+      "srmMin": 9,
+      "srmMax": 14,
+      "abvMin": 4.5,
+      "abvMax": 5.5
+    },
+    "fuera": [
+      "FG 1.009"
+    ],
+    "consejos": [
+      {
+        "id": "fg",
+        "arregla": true,
+        "detalle": "Queda demasiado seca (FG baja) → «Macerar a 69 °C (FG 1.011, fuera de la guía del estilo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 34.2,
+      "ibuMar": 41.6,
+      "perdidaPct": 17.8,
+      "ibuConCompensacion": 41.6,
+      "ibuTrasAplicar": 41.6,
+      "gramosExtra": 9.1
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 129,
+      "cl": 95,
+      "so4cl": 1.35,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.05 IBU 41 · vuelta: OG 1.05 IBU 41.6 SRM 12.5"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.05 FG 1.009 IBU 41.6"
+    }
+  },
+  {
+    "estilo": "american-porter",
+    "codigo": "20A",
+    "nombre": "American Porter",
+    "ogBuscada": 1.06,
+    "og": 1.06,
+    "fg": 1.012,
+    "abv": 6.3,
+    "ibu": 41.2,
+    "ibuBuscado": 40,
+    "ibuTinsethMotorOg": -1.3,
+    "srm": 33.9,
+    "srmDaniels": 27.4,
+    "srmMosher": 33.1,
+    "mcu": 94.8,
+    "abvSimple": 6.3,
+    "rangos": {
+      "ogMin": 1.05,
+      "ogMax": 1.07,
+      "fgMin": 1.012,
+      "fgMax": 1.018,
+      "ibuMin": 25,
+      "ibuMax": 50,
+      "srmMin": 22,
+      "srmMax": 40,
+      "abvMin": 4.8,
+      "abvMax": 6.5
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 34.5,
+      "ibuMar": 41.2,
+      "perdidaPct": 16.3,
+      "ibuConCompensacion": 41.3,
+      "ibuTrasAplicar": 41.3,
+      "gramosExtra": 5.7
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 23,
+      "so4": 74,
+      "cl": 110,
+      "so4cl": 0.68,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.06 IBU 40.6 · vuelta: OG 1.06 IBU 41.2 SRM 33.9"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.06 FG 1.012 IBU 41.2"
+    }
+  },
+  {
+    "estilo": "american-stout",
+    "codigo": "20B",
+    "nombre": "American Stout",
+    "ogBuscada": 1.065,
+    "og": 1.065,
+    "fg": 1.012,
+    "abv": 7,
+    "ibu": 57.2,
+    "ibuBuscado": 55,
+    "ibuTinsethMotorOg": -1.9,
+    "srm": 53.6,
+    "srmDaniels": 45.4,
+    "srmMosher": 60.2,
+    "mcu": 184.9,
+    "abvSimple": 7,
+    "rangos": {
+      "ogMin": 1.05,
+      "ogMax": 1.075,
+      "fgMin": 1.01,
+      "fgMax": 1.022,
+      "ibuMin": 35,
+      "ibuMax": 75,
+      "srmMin": 30,
+      "srmMax": 40,
+      "abvMin": 5,
+      "abvMax": 7
+    },
+    "fuera": [
+      "SRM 53.6"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Muy oscura para el estilo → «Cebada Tostada: 180 g (39.0 SRM, cerca del máximo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 48,
+      "ibuMar": 57.2,
+      "perdidaPct": 16.1,
+      "ibuConCompensacion": 57.2,
+      "ibuTrasAplicar": 57.2,
+      "gramosExtra": 8.1
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 81,
+      "mg": 12,
+      "na": 56,
+      "so4": 74,
+      "cl": 110,
+      "so4cl": 0.68,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.065 IBU 56.2 · vuelta: OG 1.065 IBU 57.2 SRM 53.6"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.065 FG 1.012 IBU 57.2"
+    }
+  },
+  {
+    "estilo": "imperial-stout",
+    "codigo": "20C",
+    "nombre": "Imperial Stout",
+    "ogBuscada": 1.095,
+    "og": 1.095,
+    "fg": 1.018,
+    "abv": 10.3,
+    "ibu": 74.7,
+    "ibuBuscado": 70,
+    "ibuTinsethMotorOg": -5.1,
+    "srm": 60,
+    "srmDaniels": 61,
+    "srmMosher": 83.6,
+    "mcu": 263,
+    "abvSimple": 10.1,
+    "rangos": {
+      "ogMin": 1.075,
+      "ogMax": 1.115,
+      "fgMin": 1.018,
+      "fgMax": 1.03,
+      "ibuMin": 50,
+      "ibuMax": 90,
+      "srmMin": 30,
+      "srmMax": 40,
+      "abvMin": 8,
+      "abvMax": 12
+    },
+    "fuera": [
+      "SRM 60"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": false,
+        "detalle": "Muy oscura para el estilo → «Malta base → Pilsner Alemana y sin Carafa Special III (54.1 SRM)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 64.9,
+      "ibuMar": 74.7,
+      "perdidaPct": 13.1,
+      "ibuConCompensacion": 74.8,
+      "ibuTrasAplicar": 74.8,
+      "gramosExtra": 11
+    },
+    "agua": {
+      "ph": 5.45,
+      "ca": 82,
+      "mg": 12,
+      "na": 58,
+      "so4": 75,
+      "cl": 110,
+      "so4cl": 0.68,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": false,
+      "detalle": "200 L: OG 1.095 IBU 72.2 · vuelta: OG 1.095 IBU 74.7 SRM 60"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.095 FG 1.018 IBU 74.7"
+    }
+  },
+  {
+    "estilo": "american-ipa",
+    "codigo": "21A",
+    "nombre": "American IPA",
+    "ogBuscada": 1.062,
+    "og": 1.062,
+    "fg": 1.012,
+    "abv": 6.6,
+    "ibu": 65.1,
+    "ibuBuscado": 60,
+    "ibuTinsethMotorOg": -9.3,
+    "srm": 7.9,
+    "srmDaniels": 10.7,
+    "srmMosher": 8.1,
+    "mcu": 11.4,
+    "abvSimple": 6.6,
+    "rangos": {
+      "ogMin": 1.056,
+      "ogMax": 1.07,
+      "fgMin": 1.008,
+      "fgMax": 1.014,
+      "ibuMin": 40,
+      "ibuMax": 70,
+      "srmMin": 6,
+      "srmMax": 14,
+      "abvMin": 5.5,
+      "abvMax": 7.5
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 55.8,
+      "ibuMar": 65.1,
+      "perdidaPct": 14.3,
+      "ibuConCompensacion": 65.2,
+      "ibuTrasAplicar": 65.2,
+      "gramosExtra": 7.8
+    },
+    "agua": {
+      "ph": 5.32,
+      "ca": 128,
+      "mg": 14,
+      "na": 6,
+      "so4": 239,
+      "cl": 76,
+      "so4cl": 3.16,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.062 IBU 64.1 · vuelta: OG 1.062 IBU 65.1 SRM 7.9"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.062 FG 1.012 IBU 65.1"
+    }
+  },
+  {
+    "estilo": "double-ipa",
+    "codigo": "22A",
+    "nombre": "Double IPA",
+    "ogBuscada": 1.075,
+    "og": 1.075,
+    "fg": 1.014,
+    "abv": 8.2,
+    "ibu": 83.6,
+    "ibuBuscado": 85,
+    "ibuTinsethMotorOg": -7.7,
+    "srm": 6.2,
+    "srmDaniels": 8,
+    "srmMosher": 7.1,
+    "mcu": 8,
+    "abvSimple": 8,
+    "rangos": {
+      "ogMin": 1.065,
+      "ogMax": 1.085,
+      "fgMin": 1.008,
+      "fgMax": 1.018,
+      "ibuMin": 60,
+      "ibuMax": 100,
+      "srmMin": 6,
+      "srmMax": 14,
+      "abvMin": 7.5,
+      "abvMax": 10
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 73.8,
+      "ibuMar": 83.6,
+      "perdidaPct": 11.7,
+      "ibuConCompensacion": 83.5,
+      "ibuTrasAplicar": 83.5,
+      "gramosExtra": 8.7
+    },
+    "agua": {
+      "ph": 5.32,
+      "ca": 128,
+      "mg": 14,
+      "na": 6,
+      "so4": 241,
+      "cl": 75,
+      "so4cl": 3.22,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": false,
+      "detalle": "200 L: OG 1.075 IBU 82.1 · vuelta: OG 1.075 IBU 83.6 SRM 6.2"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.075 FG 1.014 IBU 83.6"
+    }
+  },
+  {
+    "estilo": "hazy-ipa",
+    "codigo": "21C",
+    "nombre": "Hazy IPA (NEIPA)",
+    "ogBuscada": 1.062,
+    "og": 1.062,
+    "fg": 1.014,
+    "abv": 6.3,
+    "ibu": 26.3,
+    "ibuBuscado": 40,
+    "ibuTinsethMotorOg": -0.4,
+    "srm": 5,
+    "srmDaniels": 5.8,
+    "srmMosher": 6.4,
+    "mcu": 5.8,
+    "abvSimple": 6.3,
+    "rangos": {
+      "ogMin": 1.06,
+      "ogMax": 1.085,
+      "fgMin": 1.01,
+      "fgMax": 1.015,
+      "ibuMin": 25,
+      "ibuMax": 60,
+      "srmMin": 3,
+      "srmMax": 7,
+      "abvMin": 6,
+      "abvMax": 9
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 25.4,
+      "ibuMar": 26.3,
+      "perdidaPct": 3.4,
+      "ibuConCompensacion": 26.3,
+      "ibuTrasAplicar": 26.3,
+      "gramosExtra": 0.7
+    },
+    "agua": {
+      "ph": 5.38,
+      "ca": 126,
+      "mg": 10,
+      "na": 6,
+      "so4": 85,
+      "cl": 175,
+      "so4cl": 0.48,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.062 IBU 25.9 · vuelta: OG 1.062 IBU 26.3 SRM 5"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.062 FG 1.014 IBU 26.3"
+    }
+  },
+  {
+    "estilo": "black-ipa",
+    "codigo": "21B",
+    "nombre": "Black IPA",
+    "ogBuscada": 1.065,
+    "og": 1.065,
+    "fg": 1.012,
+    "abv": 7,
+    "ibu": 67.5,
+    "ibuBuscado": 65,
+    "ibuTinsethMotorOg": -2.3,
+    "srm": 36.6,
+    "srmDaniels": 29.7,
+    "srmMosher": 36.6,
+    "mcu": 106.3,
+    "abvSimple": 7,
+    "rangos": {
+      "ogMin": 1.05,
+      "ogMax": 1.085,
+      "fgMin": 1.01,
+      "fgMax": 1.018,
+      "ibuMin": 50,
+      "ibuMax": 90,
+      "srmMin": 25,
+      "srmMax": 40,
+      "abvMin": 5.5,
+      "abvMax": 9
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 53.9,
+      "ibuMar": 67.5,
+      "perdidaPct": 20.1,
+      "ibuConCompensacion": 67.6,
+      "ibuTrasAplicar": 67.6,
+      "gramosExtra": 12
+    },
+    "agua": {
+      "ph": 5.42,
+      "ca": 82,
+      "mg": 12,
+      "na": 6,
+      "so4": 75,
+      "cl": 110,
+      "so4cl": 0.68,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": false,
+      "detalle": "200 L: OG 1.065 IBU 66.3 · vuelta: OG 1.065 IBU 67.5 SRM 36.6"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.065 FG 1.012 IBU 67.5"
+    }
+  },
+  {
+    "estilo": "witbier",
+    "codigo": "24A",
+    "nombre": "Witbier",
+    "ogBuscada": 1.048,
+    "og": 1.048,
+    "fg": 1.008,
+    "abv": 5.2,
+    "ibu": 14.5,
+    "ibuBuscado": 14,
+    "ibuTinsethMotorOg": -0.3,
+    "srm": 3,
+    "srmDaniels": 2.8,
+    "srmMosher": 5.5,
+    "mcu": 2.8,
+    "abvSimple": 5.3,
+    "rangos": {
+      "ogMin": 1.044,
+      "ogMax": 1.052,
+      "fgMin": 1.008,
+      "fgMax": 1.012,
+      "ibuMin": 8,
+      "ibuMax": 20,
+      "srmMin": 2,
+      "srmMax": 4,
+      "abvMin": 4.5,
+      "abvMax": 5.5
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 12.6,
+      "ibuMar": 14.5,
+      "perdidaPct": 13.1,
+      "ibuConCompensacion": 14.5,
+      "ibuTrasAplicar": 14.5,
+      "gramosExtra": 5.5
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 99,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 94,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.048 IBU 14.3 · vuelta: OG 1.048 IBU 14.5 SRM 3"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.048 FG 1.008 IBU 14.5"
+    },
+    "levaduraIdeal": "Witbier (WB-06 / 3944)"
+  },
+  {
+    "estilo": "belgian-pale-ale",
+    "codigo": "24B",
+    "nombre": "Belgian Pale Ale",
+    "ogBuscada": 1.052,
+    "og": 1.052,
+    "fg": 1.009,
+    "abv": 5.7,
+    "ibu": 25.5,
+    "ibuBuscado": 25,
+    "ibuTinsethMotorOg": -0.7,
+    "srm": 8.5,
+    "srmDaniels": 10.9,
+    "srmMosher": 8.5,
+    "mcu": 12.7,
+    "abvSimple": 5.6,
+    "rangos": {
+      "ogMin": 1.048,
+      "ogMax": 1.054,
+      "fgMin": 1.01,
+      "fgMax": 1.014,
+      "ibuMin": 20,
+      "ibuMax": 30,
+      "srmMin": 8,
+      "srmMax": 14,
+      "abvMin": 4.8,
+      "abvMax": 5.5
+    },
+    "fuera": [
+      "FG 1.009",
+      "ABV 5.7"
+    ],
+    "consejos": [
+      {
+        "id": "fg",
+        "arregla": true,
+        "detalle": "Queda demasiado seca (FG baja) → «Usar SafAle US-05 (atenúa 81 %: FG 1.010)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 21.4,
+      "ibuMar": 25.5,
+      "perdidaPct": 16.1,
+      "ibuConCompensacion": 25.5,
+      "ibuTrasAplicar": 25.5,
+      "gramosExtra": 8.5
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.052 IBU 25.2 · vuelta: OG 1.052 IBU 25.5 SRM 8.5"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.052 FG 1.009 IBU 25.5"
+    }
+  },
+  {
+    "estilo": "saison",
+    "codigo": "25B",
+    "nombre": "Saison",
+    "ogBuscada": 1.055,
+    "og": 1.055,
+    "fg": 1.008,
+    "abv": 6.2,
+    "ibu": 31.2,
+    "ibuBuscado": 30,
+    "ibuTinsethMotorOg": -1.3,
+    "srm": 3.7,
+    "srmDaniels": 3.8,
+    "srmMosher": 5.8,
+    "mcu": 3.8,
+    "abvSimple": 6.2,
+    "rangos": {
+      "ogMin": 1.048,
+      "ogMax": 1.065,
+      "fgMin": 1.002,
+      "fgMax": 1.008,
+      "ibuMin": 20,
+      "ibuMax": 35,
+      "srmMin": 5,
+      "srmMax": 14,
+      "abvMin": 5,
+      "abvMax": 7
+    },
+    "fuera": [
+      "SRM 3.7"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Le falta color → «Agregar 160 g de Caramelo 60L / Crystal 60L (6.0 SRM, cerca del mínimo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 26,
+      "ibuMar": 31.2,
+      "perdidaPct": 16.7,
+      "ibuConCompensacion": 31.3,
+      "ibuTrasAplicar": 31.3,
+      "gramosExtra": 11
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.055 IBU 30.8 · vuelta: OG 1.055 IBU 31.2 SRM 3.7"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.055 FG 1.008 IBU 31.2"
+    },
+    "levaduraIdeal": "Saison (Belle Saison / 3724)"
+  },
+  {
+    "estilo": "belgian-dubbel",
+    "codigo": "26B",
+    "nombre": "Belgian Dubbel",
+    "ogBuscada": 1.068,
+    "og": 1.068,
+    "fg": 1.012,
+    "abv": 7.5,
+    "ibu": 21,
+    "ibuBuscado": 20,
+    "ibuTinsethMotorOg": -1.1,
+    "srm": 20.7,
+    "srmDaniels": 17.6,
+    "srmMosher": 18.6,
+    "mcu": 46.2,
+    "abvSimple": 7.4,
+    "rangos": {
+      "ogMin": 1.062,
+      "ogMax": 1.075,
+      "fgMin": 1.008,
+      "fgMax": 1.018,
+      "ibuMin": 15,
+      "ibuMax": 25,
+      "srmMin": 10,
+      "srmMax": 17,
+      "abvMin": 6,
+      "abvMax": 7.6
+    },
+    "fuera": [
+      "SRM 20.7"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Muy oscura para el estilo → «Malta base → Pilsner Alemana y sin Special B (15.9 SRM)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 18.2,
+      "ibuMar": 21,
+      "perdidaPct": 13.3,
+      "ibuConCompensacion": 21,
+      "ibuTrasAplicar": 21,
+      "gramosExtra": 6.4
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 131,
+      "cl": 95,
+      "so4cl": 1.38,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.068 IBU 20.6 · vuelta: OG 1.068 IBU 21 SRM 20.7"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.068 FG 1.012 IBU 21"
+    }
+  },
+  {
+    "estilo": "belgian-tripel",
+    "codigo": "26C",
+    "nombre": "Belgian Tripel",
+    "ogBuscada": 1.08,
+    "og": 1.08,
+    "fg": 1.012,
+    "abv": 9,
+    "ibu": 34.4,
+    "ibuBuscado": 30,
+    "ibuTinsethMotorOg": -4.1,
+    "srm": 3.8,
+    "srmDaniels": 3.9,
+    "srmMosher": 5.9,
+    "mcu": 3.9,
+    "abvSimple": 8.9,
+    "rangos": {
+      "ogMin": 1.075,
+      "ogMax": 1.085,
+      "fgMin": 1.008,
+      "fgMax": 1.014,
+      "ibuMin": 20,
+      "ibuMax": 40,
+      "srmMin": 4.5,
+      "srmMax": 7,
+      "abvMin": 7.5,
+      "abvMax": 9.5
+    },
+    "fuera": [
+      "SRM 3.8"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": true,
+        "detalle": "Le falta color → «Agregar 70 g de Caramelo 60L / Crystal 60L (4.8 SRM, cerca del mínimo)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 28.8,
+      "ibuMar": 34.4,
+      "perdidaPct": 16.3,
+      "ibuConCompensacion": 34.4,
+      "ibuTrasAplicar": 34.4,
+      "gramosExtra": 5.1
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.36,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.08 IBU 33.6 · vuelta: OG 1.08 IBU 34.4 SRM 3.8"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.08 FG 1.012 IBU 34.4"
+    }
+  },
+  {
+    "estilo": "belgian-dark-strong-ale",
+    "codigo": "26D",
+    "nombre": "Belgian Dark Strong Ale",
+    "ogBuscada": 1.09,
+    "og": 1.09,
+    "fg": 1.015,
+    "abv": 9.9,
+    "ibu": 31.4,
+    "ibuBuscado": 28,
+    "ibuTinsethMotorOg": -3.1,
+    "srm": 33,
+    "srmDaniels": 26.7,
+    "srmMosher": 32.1,
+    "mcu": 91.5,
+    "abvSimple": 9.8,
+    "rangos": {
+      "ogMin": 1.075,
+      "ogMax": 1.11,
+      "fgMin": 1.01,
+      "fgMax": 1.024,
+      "ibuMin": 20,
+      "ibuMax": 35,
+      "srmMin": 12,
+      "srmMax": 22,
+      "abvMin": 8,
+      "abvMax": 12
+    },
+    "fuera": [
+      "SRM 33"
+    ],
+    "consejos": [
+      {
+        "id": "srm",
+        "arregla": false,
+        "detalle": "Muy oscura para el estilo → «Malta base → Pilsner Alemana y sin Special B (26.9 SRM)»"
+      }
+    ],
+    "medellin": {
+      "ibu": 27.3,
+      "ibuMar": 31.4,
+      "perdidaPct": 13.1,
+      "ibuConCompensacion": 31.4,
+      "ibuTrasAplicar": 31.4,
+      "gramosExtra": 4.2
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 100,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 95,
+      "so4cl": 1.36,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.09 IBU 30.5 · vuelta: OG 1.09 IBU 31.4 SRM 33"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.09 FG 1.015 IBU 31.4"
+    }
+  },
+  {
+    "estilo": "berliner-weisse",
+    "codigo": "23A",
+    "nombre": "Berliner Weisse",
+    "ogBuscada": 1.03,
+    "og": 1.03,
+    "fg": 1.005,
+    "abv": 3.2,
+    "ibu": 5.2,
+    "ibuBuscado": 5,
+    "ibuTinsethMotorOg": -0.1,
+    "srm": 2.4,
+    "srmDaniels": 2,
+    "srmMosher": 5.3,
+    "mcu": 2,
+    "abvSimple": 3.3,
+    "rangos": {
+      "ogMin": 1.028,
+      "ogMax": 1.032,
+      "fgMin": 1.003,
+      "fgMax": 1.006,
+      "ibuMin": 3,
+      "ibuMax": 8,
+      "srmMin": 2,
+      "srmMax": 3,
+      "abvMin": 2.8,
+      "abvMax": 3.8
+    },
+    "fuera": [],
+    "consejos": [],
+    "medellin": {
+      "ibu": 3.7,
+      "ibuMar": 5.2,
+      "perdidaPct": 28.8,
+      "ibuConCompensacion": 3.7,
+      "ibuTrasAplicar": 3.7,
+      "gramosExtra": 0
+    },
+    "agua": {
+      "ph": 5.35,
+      "ca": 99,
+      "mg": 10,
+      "na": 6,
+      "so4": 130,
+      "cl": 94,
+      "so4cl": 1.37,
+      "alerta": null,
+      "avisos": []
+    },
+    "escalado": {
+      "ok": true,
+      "detalle": "200 L: OG 1.03 IBU 5.1 · vuelta: OG 1.03 IBU 5.2 SRM 2.4"
+    },
+    "guardado": {
+      "ok": true,
+      "detalle": "OG 1.03 FG 1.005 IBU 5.2"
+    },
+    "levaduraIdeal": "Lactobacillus + ale (agriado)"
+  }
+]
