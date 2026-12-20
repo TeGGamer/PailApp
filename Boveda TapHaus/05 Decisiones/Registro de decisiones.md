@@ -1,10 +1,20 @@
 ---
 tags: [decisiones]
-actualizado: 2026-11-24
+actualizado: 2026-12-16
 ---
 # Registro de decisiones
 
 Las más nuevas van arriba. Para agregar una, usa la [[Plantilla decisión]].
+
+## 2026-12-16
+- **Decisión:** **TapHaus ya no tendrá `/bodega` (panel administrativo propio).** El sistema administrativo y panel de control de las cervecerías pasa a ser **Hola Negocios** (sistema aparte). El flujo queda en tres piezas:
+  1. **[[Bitácora de Olla]] (Paila):** el cervecero crea la receta, registra el rendimiento del lote en barriles de **20 L, 30 L o 60 L** (ej. de 450 L salen 10 de 20 L y 7 de 30 L, y los 40 L restantes quedan como pérdida) y el paso de barriles a envase (ej. usar 2 barriles de 20 L = 40 L para sacar **~110–115 polas de 330 ml** o **~48–50 botellas de 750 ml**), y sube ese inventario resultante a **Hola Negocios**.
+  2. **Hola Negocios:** recibe esa producción desde Paila y sirve como **panel de control** administrativo de la cervecería (inventario, sedes, precios, catálogos y ventas).
+  3. **TapHaus Web (`cliente`):** queda únicamente como vitrina comercial pública y **se alimenta desde Hola Negocios**.
+- **Por qué:** No duplicar en `/bodega` un ERP/POS que ya existe y está maduro en Hola Negocios; conectar la producción cervecera real de Paila directo con el inventario administrativo de Hola y publicar desde ahí hacia TapHaus.
+- **Alternativas descartadas:** Construir y mantener `/bodega` y `/pos` como backend/panel administrativo separado dentro de la web de TapHaus.
+- **Quién decidió:** Deivis
+- **Afecta a:** [[TapHaus]], [[Bitácora de Olla]], [[Pendientes]]
 
 ## 2026-11-24 (noche)
 - **Centro de datos:** esta bóveda de Obsidian es el centro de datos del proyecto.

@@ -13,8 +13,8 @@ actualizado: 2026-11-24
 - [ ] Lote 2: altitud y clima (GPS → ciudad más cercana → metros a mano)
 - [ ] Lote 3: tu agua (perfiles propios, formulario guiado, kit GH/KH, «No sé»). Arregla que la zona «a mano» use el agua de EPM.
 - [ ] Lote 4: agua objetivo y ajuste (aguas famosas, dilución con ósmosis, punto dulce)
-- [ ] Lote 5: botellas rápidas en Envasado
-- [ ] Lote 6: formato `lote.json` (puente a /bodega)
+- [ ] Lote 5: botellas rápidas en Envasado (330 ml, 750 ml y paso de barril a botella con merma)
+- [ ] Lote 6: cierre de lote y subida de inventario desde Paila hacia **Hola Negocios** (reemplaza el antiguo puente a `/bodega`; ver [[Registro de decisiones#2026-12-16]])
 
 ## Después: [[Módulo Cervecerías]]
 - [ ] Lotes de producción (en español e inglés)
