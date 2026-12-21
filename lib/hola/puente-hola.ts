@@ -130,6 +130,8 @@ export interface EstadoOperacionHola {
   intentos: number;
   ultimoError: string | null;
   holaMovimientoId: string | null;
+  holaNegocioId?: string;
+  holaSeccionId?: string;
   currentStock: number | string | null;
   enviandoDesde: string | null;
   reintentarDesde?: number;
@@ -466,6 +468,8 @@ export async function enviarPaqueteAHola(
         }
         const itemId = (conexion.itemIds[op.presentacionClave] ?? guardada.body.itemId).trim();
         if (!esUuidValido(itemId) || (r.apiUrl && r.apiUrl !== apiUrl) ||
+            (op.holaNegocioId !== undefined && op.holaNegocioId !== businessId) ||
+            (op.holaSeccionId !== undefined && op.holaSeccionId !== sectionId) ||
             (guardada.ruta !== ruta && !guardada.ruta.includes(":")) ||
             (guardada.body.itemId && guardada.body.itemId !== itemId)) {
           throw new Error("El destino cambió. Revisa la API, el negocio, la planta y los artículos del cierre.");
@@ -473,6 +477,8 @@ export async function enviarPaqueteAHola(
         r.apiUrl = apiUrl;
         guardada.ruta = ruta;
         guardada.body.itemId = itemId;
+        op.holaNegocioId ??= businessId;
+        op.holaSeccionId ??= sectionId;
         op.estado = "enviando";
         op.intentos++;
         op.enviandoDesde = new Date().toISOString();

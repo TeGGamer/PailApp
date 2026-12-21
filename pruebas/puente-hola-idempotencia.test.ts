@@ -92,6 +92,8 @@ test("doble clic concurrente guarda enviando antes del único POST y persiste el
   const post = async () => {
     llamadas++;
     assert.equal(primera().estado, "enviando");
+    assert.equal(primera().holaNegocioId, conexion.businessId);
+    assert.equal(primera().holaSeccionId, conexion.sectionId);
     await Promise.resolve();
     return respuesta();
   };
@@ -191,6 +193,9 @@ test("401 en la segunda de tres: solo se vuelve a enviar la pendiente", async ()
   assert.deepEqual(leerCierresHola()[0].operaciones.map((op) => op.estado), ["exito", "pendiente", "exito"]);
   assert.equal((await enviar(p, post)).enviados, 1);
   assert.deepEqual(ids, [...Object.values(conexion.itemIds), conexion.itemIds["keg-30l"]]);
+  const reintentada = leerCierresHola()[0].operaciones[1];
+  assert.equal(reintentada.holaNegocioId, conexion.businessId);
+  assert.equal(reintentada.holaSeccionId, conexion.sectionId);
 });
 
 test("429 queda pendiente y respeta la espera de Retry-After", async () => {
