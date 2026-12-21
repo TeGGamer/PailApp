@@ -57,7 +57,9 @@ const verificacionesDeTipo: [
   No<"customIngredientId", ParamsRegistrarBache["insumos"][number]>,
   Si<"creadoPorNombre", EnvioHolaRegistrado>,
   Si<"detallesOtros", AlergenosEfectivosBache>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+  Si<"localId", Cerveceria>,
+  Si<"fundadaEn", Cerveceria>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
 /** Ids del catálogo de estilos al congelar. Se pueden agregar ids; nunca quitar ni renombrar. */
 const IDS_ESTILOS_CONGELADOS = [

@@ -232,6 +232,8 @@ export interface CampoSync {
 /** Sin `owner_user_id` (el dueño es un rol) y sin `hola_store_id` ni `hola_api_url` (van al vínculo, Ola 2). */
 export interface Cerveceria {
   readonly id: string;
+  /** Lo genera el dispositivo. `UNIQUE (creado_por, local_id)` hace idempotente `crear_cerveceria`. */
+  readonly localId: string;
   nombre: string;
   /** ISO 3166-1 alfa-2, por defecto CO. */
   pais: string;
@@ -245,6 +247,8 @@ export interface Cerveceria {
   readonly creadoPor: string;
   /** Política H: si el único miembro borra su cuenta, la cervecería se archiva. */
   readonly archivadaEn: string | null;
+  /** Cuándo entró el primer `owner`. Después, el creador ya no puede volver a agregarse solo. */
+  readonly fundadaEn: string | null;
   readonly creadoEn: string;
   readonly updatedAt: string;
 }
@@ -612,6 +616,16 @@ export interface EnvaseParaCerrar {
   unidadEnCaja: "botella" | "lata" | null;
   unidadesPorCaja: number | null;
   cantidad: number;
+}
+
+/** Reversa de filas existentes más altas nuevas, en una sola operación. */
+export interface ParamsCorregirEnvasado {
+  breweryId: string;
+  batchId: string;
+  operacionId: string;
+  revertirIds: string[];
+  envasesNuevos: EnvaseParaCerrar[];
+  confirmarUmbral: boolean;
 }
 
 export interface ParamsCerrarEnvasado {
