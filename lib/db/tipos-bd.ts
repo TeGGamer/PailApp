@@ -514,6 +514,8 @@ export interface EnvioHolaRegistrado extends Autoria {
   quantityDelta: number;
   estado: EstadoEnvioHola;
   intentos: number;
+  /** `true` si la fila vino del registro local del Lote C (M1). Lo pone el servidor. */
+  readonly importado: boolean;
   /** El servidor lo fija al primer paso a `enviando`; `since` de la consulta = este valor − 24 h. */
   readonly primerIntentoEn: string | null;
   /** El servidor lo fija en cada paso a `enviando`; la ventana segura se mide desde aquí. */
