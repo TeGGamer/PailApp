@@ -31,7 +31,7 @@ Para cualquier IA que trabaje aquí (Claude, Gemini, Codex…):
 Si trabajas como agente de Aura (Cerebro, Forja, Yunque, Lupa o Escriba):
 
 1. Este AGENTS.md manda sobre tu prompt. Después lee `.aura/project.md`: comando de verificación, zonas prohibidas, decisiones pendientes y cómo integrarse con Hola.
-2. La sesión de Aura se abre en esta carpeta (`paila`), **nunca** en la raíz `D:\Aura\Taphaus Proyect`, porque ahí está `hola_negocios_api`.
+2. La sesión de Aura se abre en `paila` (Cerebro) o en el worktree asignado (los demás), **nunca** en la raíz `D:\Aura\Taphaus Proyect`, porque ahí está `hola_negocios_api`.
    - **`.aura/` no está en git** (está en `.gitignore`). Todos los agentes leen y escriben `.aura` por su ruta absoluta, `D:\Aura\Taphaus Proyect\paila\.aura`, **nunca** dentro de su worktree. Ahí viven `project.md`, `emparejamiento.md`, specs, tablero y traspasos.
 3. Dónde va cada cosa:
    - Specs: `.aura/specs/<slug>.md`.
