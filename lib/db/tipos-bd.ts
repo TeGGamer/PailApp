@@ -230,6 +230,10 @@ export interface Cerveceria {
   altitudMetros: number;
   /** numeric(5,2) entre 0 y 100, como texto decimal. Por defecto "10". */
   umbralMermaPct: string;
+  /** Quién la creó (sin FK). Impide que otro reclame una cervecería archivada sin miembros. */
+  readonly creadoPor: string | null;
+  /** Política H: si el único miembro borra su cuenta, la cervecería se archiva. */
+  readonly archivadaEn: string | null;
   readonly creadoEn: string;
   readonly updatedAt: string;
 }
@@ -239,6 +243,8 @@ export interface MiembroCerveceria {
   breweryId: string;
   userId: string;
   rol: RolMiembro;
+  /** De aquí sale el nombre de autoría; nunca lo manda el cliente en cada fila. */
+  nombreMostrado: string;
   readonly creadoEn: string;
 }
 
@@ -417,10 +423,13 @@ export type AccionCorreccionAlergeno = (typeof ACCIONES_CORRECCION_ALERGENO)[num
 
 /**
  * Nombre reservado: `bache_alergeno_correcciones`. Solo admite agregar, se escribe por RPC.
- * `quitar` solo `owner`; `agregar` y `confirmar_revision`, `owner` o `cervecero`.
+ * `quitar` solo `owner`; `agregar`, `owner` o `cervecero` (Deivis, 21-dic).
+ * `confirmar_revision`: pendiente de Deivis (Arquitecto propone solo `owner`).
  */
 export interface CorreccionAlergenoBache extends Autoria {
   readonly id: string;
+  /** Orden de las correcciones de un bache; lo pone el servidor. */
+  readonly secuencia: number;
   breweryId: string;
   batchId: string;
   operacionId: string;
