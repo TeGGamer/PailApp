@@ -117,7 +117,7 @@ SELECT public.corregir_alergenos_bache((SELECT cerv_a FROM pruebas.ids),
   (SELECT id FROM public.baches WHERE local_id = 'al-1'), gen_random_uuid(), 'agregar', 'mani', NULL, 'sí era ese lote');
 SELECT pruebas.igual('maní de vuelta', (SELECT 'mani' = ANY (codigos) FROM public.bache_alergenos_efectivos), true);
 
--- PENDIENTE DEIVIS a: confirmar_revision solo owner.
+-- confirmar_revision: solo owner (Deivis, 21-dic).
 SELECT public.corregir_alergenos_bache((SELECT cerv_a FROM pruebas.ids),
   (SELECT id FROM public.baches WHERE local_id = 'al-1'), gen_random_uuid(), 'confirmar_revision', NULL, NULL,
   'el clarificante es sílice, sin alérgenos');

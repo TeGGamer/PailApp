@@ -32,7 +32,7 @@ en la variable `PAILA_PRUEBAS_DB_URL`: **nunca se imprime, nunca se guarda en un
 se pega en un mensaje.** Nada de esto se corre contra el Supabase real.
 
 ```bash
-# Ida y vuelta de las 4 migraciones y después las pruebas 01 a 05:
+# Ida y vuelta de las 4 migraciones y después las pruebas 01 a 05 y 07:
 psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/ida_y_vuelta.sql
 
 # Si las migraciones ya están aplicadas, solo las pruebas:
@@ -55,6 +55,7 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
 | `03_envasado_hola.sql` | Merma negativa, umbral sin confirmar, firma del servidor, balance, envases que solo se agregan, reversa exacta, borrar con neto en Hola |
 | `04_alergenos.sql` | Forma de los alérgenos, código retirado, correcciones por rol, motivo, vista efectiva |
 | `05_politica_h.sql` | Al menos un owner, traspaso, archivo automático, reclamo de una cervecería ajena o archivada |
+| `07_purga.sql` | La purga a los 30 días: antes no borra nada, después borra todo de esa cervecería y nada de otra |
 | `06_concurrencia_manual.sql` | Carreras con dos sesiones |
 
 ## Decisiones de diseño
@@ -89,31 +90,41 @@ Aprobada por Cerebro el 21-dic, con condiciones. La revisa Centinela.
   - la lógica es la mínima: candado, conteo y archivar o fallar.
 - La prueba `01_aislamiento.sql` comprueba que sigue siendo la única.
 
-**Desvío de la condición de Cerebro, para que decida:** pidió quitarle todo a `authenticated` en
+**Desvío de la condición de Cerebro (aceptado el 21-dic):** pidió quitarle todo a `authenticated` en
 el esquema `interno`. Con USAGE revocado se rompen las escrituras. Las funciones de trigger
 INVOKER resuelven `interno.*` por nombre al ejecutarse, y eso exige USAGE del rol que escribe. Por
 eso `authenticated` conserva USAGE y EXECUTE. PUBLIC y `anon` no tienen nada. El esquema no se
 expone en PostgREST, así que ningún cliente puede llamar a nada de `interno`.
 
-## Columnas y funciones que no están en el contrato
+## Decisiones de Deivis (21-dic) y contrato aprobado
 
-| Qué | Por qué | Estado |
-|---|---|---|
-| `cervecerias.local_id` | Hace idempotente a `crear_cerveceria` cuando se reintenta sin conexión | Cerebro de acuerdo. PENDIENTE DEIVIS (contrato): `fix/contrato-cerveceria` @ f22ddb7, sin integrar |
-| `cervecerias.fundada_en` | El primer owner se agrega una sola vez: un fundador expulsado no vuelve a entrar solo | Igual que `local_id` |
-| `envios_hola.importado`, `primer_intento_en` y `ultimo_intento_en` | Pasar el registro local del Lote C sin reenviar lo que ya llegó (M1), y la ventana de conciliación (M6), según `lotec-arquitecto.md` | PENDIENTE DEIVIS (contrato) |
-| `*.creado_por_nombre` en envases, envíos y correcciones | Copia del nombre del autor (decisión de autoría sin FK) | — |
-| Firma de `crear_cerveceria` (sin `p_brewery_id`) y de `corregir_envasado` | Acordadas con Cerebro; `ParamsCorregirEnvasado` está en la misma rama de contrato | PENDIENTE DEIVIS (contrato) |
+El contrato está aprobado e integrado: `feat/bd-paila` @ 36899e4. Lo que agregó, y dónde está en
+el SQL:
 
-## Pendientes
+| En el contrato | En el SQL |
+|---|---|
+| `Cerveceria.localId` y `fundadaEn` | `cervecerias.local_id` (hace idempotente a `crear_cerveceria`) y `fundada_en` (un fundador expulsado no vuelve a entrar solo) |
+| `ParamsCorregirEnvasado` | `corregir_envasado(p_brewery_id, p_batch_id, p_operacion_id, p_revertir_ids, p_envases_nuevos, p_confirmar_umbral)` |
+| `clavePresentacion()` | CHECK de `envios_hola.presentacion_clave` (`barril-20000ml`) |
+| `EnvioHolaRegistrado.importado`, `primerIntentoEn`, `ultimoIntentoEn` y `ParamsImportarEnvioHola` | Columnas de `envios_hola`, puestas por el servidor; el INSERT acepta el estado del registro local, nunca `enviando` |
 
-- **PENDIENTE DEIVIS a**: `confirmar_revision` solo la hace un owner. Está así en la política de
-  INSERT de `bache_alergeno_correcciones` y en la RPC.
-- **PENDIENTE DEIVIS b**: purgar una cervecería archivada sin miembros. Hoy nadie la purga y un
-  bache cerrado no se borra.
-- **PENDIENTE DEIVIS c**: conservar el nombre de un ex miembro. Hoy se conserva la copia
-  `creado_por_nombre`, y `creado_por` queda con el uuid, sin FK.
-- **PENDIENTE DEIVIS (contrato)**: `local_id`, `fundada_en`, `ParamsCorregirEnvasado` y las tres columnas nuevas de `envios_hola` (tabla de arriba).
+Las respuestas de Deivis:
+- **a)** `confirmar_revision` y `quitar` los hace solo un owner; `agregar`, owner o cervecero. Está
+  en la política de INSERT de `bache_alergeno_correcciones` y en la RPC.
+- **b) Purga:** una cervecería archivada hace 30 días o más y sin miembros se purga entera con
+  `interno.purgar_cervecerias_archivadas()`. Es la única excepción a «lo cerrado no se borra» y a
+  «solo se agrega»: esas guardas preguntan `interno.en_purga()`, que sale de los datos.
+  - La corre el servidor (`service_role` o `postgres`); `authenticated` no la ejecuta.
+  - **Falta programarla** (pg_cron o una Edge Function, una vez al día): eso es de la Ola 2.
+    Hasta entonces se corre a mano.
+  - La copia descargable se le ofrece al último owner antes de irse: es de la app.
+  - Hola es dueño de su stock: la purga no manda reversas ni toca nada allá.
+- **c)** El nombre de un ex miembro queda en los registros cerrados: la copia `creado_por_nombre`
+  (y `merma_confirmada_por_nombre`) no se borra; `creado_por` queda con el uuid, sin FK.
+- **Correcciones de trazas:** fuera de la Ola 1.
+
+Fuera del contrato, por diseño: `*.creado_por_nombre` en envases, envíos y correcciones (copia del
+nombre del autor), y los helpers del esquema `interno`.
 
 Fuera de esta ola: la Edge Function de Hola, `hola_items`, `cerveceria_vinculos`, `vector`, la
 interfaz y la sincronización del cliente. `buscar_memoria_sensorial` existe solo como firma.

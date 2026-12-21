@@ -55,7 +55,7 @@ GRANT EXECUTE ON FUNCTION interno.texto_arr(jsonb), interno.operacion_hija(uuid,
 -- crear_cerveceria(ParamsCrearCerveceria): la cervecería y su primer owner, en una sola
 -- transacción (política H, guardas §3.5). Idempotente por (creado_por, local_id).
 -- No lleva p_brewery_id: la crea (firma acordada con Cerebro). Usa local_id y fundada_en:
--- PENDIENTE DEIVIS (contrato).
+-- contrato aprobado (Cerveceria.localId y fundadaEn).
 -- -------------------------------------------------------------------------------------
 CREATE FUNCTION public.crear_cerveceria(
   p_local_id        text,
@@ -407,8 +407,7 @@ $$;
 -- corregir_envasado: toda corrección es reversa de la fila vieja + alta nueva (P3).
 -- Recalcula la merma de envasado; los litros del lote y la merma del fermentador no cambian.
 -- Sirve también con el bache cerrado (2a: lo que ya fue a Hola se corrige por reversa).
--- Firma acordada con Cerebro = ParamsCorregirEnvasado de fix/contrato-cerveceria @ f22ddb7
--- (PENDIENTE DEIVIS (contrato): todavía no está en el contrato congelado).
+-- Firma = ParamsCorregirEnvasado del contrato aprobado.
 -- -------------------------------------------------------------------------------------
 CREATE FUNCTION public.corregir_envasado(
   p_brewery_id       uuid,
@@ -632,6 +631,51 @@ END;
 $$;
 
 -- -------------------------------------------------------------------------------------
+-- Purga (respuesta b de Deivis, 21-dic): borra de verdad las cervecerías archivadas hace 30
+-- días o más que no tienen miembros (interno.en_purga, 001). Las guardas de borrado la dejan
+-- pasar solo en ese caso. Borra hijos antes que padres, así cada guarda ve la cervecería.
+-- La copia descargable se le ofrece al último owner ANTES de irse (es de la app, no de acá).
+-- Hola es dueño de su stock: la purga no le manda reversas ni toca nada allá.
+-- La corre el servidor (service_role o postgres), una vez al día. Programarla (pg_cron o una
+-- Edge Function) es de la Ola 2. authenticated no la ejecuta: además, sin miembros, la RLS no
+-- le deja ver ni borrar nada de esa cervecería.
+-- -------------------------------------------------------------------------------------
+CREATE FUNCTION interno.purgar_cervecerias_archivadas()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  v_id uuid;
+  v_n  integer := 0;
+BEGIN
+  FOR v_id IN
+    SELECT c.id FROM public.cervecerias c
+     WHERE c.archivada_en <= now() - interval '30 days'
+     ORDER BY c.archivada_en
+       FOR UPDATE OF c SKIP LOCKED
+  LOOP
+    -- Con el candado tomado: si alguien entró en el medio, no se purga.
+    IF NOT interno.en_purga(v_id) THEN
+      CONTINUE;
+    END IF;
+    DELETE FROM public.envios_hola                 WHERE brewery_id = v_id;
+    DELETE FROM public.bache_alergeno_correcciones WHERE brewery_id = v_id;
+    DELETE FROM public.bache_envases               WHERE brewery_id = v_id;
+    DELETE FROM public.bache_insumos               WHERE brewery_id = v_id;
+    DELETE FROM public.baches                      WHERE brewery_id = v_id;
+    DELETE FROM public.bache_consecutivos          WHERE brewery_id = v_id;
+    DELETE FROM public.recetas                     WHERE brewery_id = v_id;
+    DELETE FROM public.insumos_propios             WHERE brewery_id = v_id;
+    DELETE FROM public.cervecerias                 WHERE id = v_id;
+    v_n := v_n + 1;
+  END LOOP;
+  RETURN v_n;
+END;
+$$;
+
+-- -------------------------------------------------------------------------------------
 -- EXECUTE: nunca PUBLIC ni anon (criterio 12)
 -- -------------------------------------------------------------------------------------
 REVOKE ALL ON FUNCTION
@@ -665,5 +709,6 @@ TO authenticated, service_role;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA interno FROM PUBLIC, anon;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA interno TO authenticated, service_role;
 REVOKE ALL ON FUNCTION interno.verificar_dueno_minimo() FROM authenticated, service_role;
+REVOKE ALL ON FUNCTION interno.purgar_cervecerias_archivadas() FROM authenticated;
 
 COMMIT;

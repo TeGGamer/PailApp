@@ -69,7 +69,7 @@ SELECT pruebas.falla('hacerse owner de una cervecería ajena', $q$
   SELECT cerv_a, '00000000-0000-4000-a000-0000000000ab', 'owner', 'Andrés' FROM pruebas.ids
 $q$, 'row-level security');
 
--- 7. El fundador expulsado no vuelve a entrar solo (fundada_en, PENDIENTE DEIVIS (contrato)).
+-- 7. El fundador expulsado no vuelve a entrar solo (fundada_en).
 RESET ROLE;
 SELECT pruebas.usuario('00000000-0000-4000-a000-0000000000f1', 'f1@pruebas.paila');
 SELECT pruebas.como('00000000-0000-4000-a000-0000000000f1');

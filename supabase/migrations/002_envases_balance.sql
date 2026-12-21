@@ -118,13 +118,17 @@ CREATE TRIGGER bache_envases_al_insertar BEFORE INSERT ON public.bache_envases
 
 -- Solo se agrega: UPDATE, DELETE y TRUNCATE se rechazan siempre, también a service_role.
 -- (El DELETE en cascada de un bache abierto que se borra de verdad también se rechaza: un
--- bache con envases se marca deleted_at. PENDIENTE DEIVIS b: la purga.)
+-- bache con envases se marca deleted_at.) Única excepción: el DELETE de la purga de una
+-- cervecería archivada (interno.en_purga, 001).
 CREATE FUNCTION interno.solo_agregar()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
+  IF TG_LEVEL = 'ROW' AND TG_OP = 'DELETE' AND interno.en_purga(OLD.brewery_id) THEN
+    RETURN OLD;
+  END IF;
   RAISE EXCEPTION '%: solo admite agregar filas (% rechazado)', TG_TABLE_NAME, TG_OP
     USING ERRCODE = '42501';
 END;
@@ -222,9 +226,9 @@ CREATE TABLE public.envios_hola (
   operacion_id       uuid NOT NULL,
   idempotency_key    text NOT NULL,
   tipo_envio         text NOT NULL CHECK (tipo_envio IN ('produccion', 'reversa')),
-  -- PENDIENTE DEIVIS (contrato), M4: clave canónica clavePresentacion(tipoUnidad, volumenMl) de
-  -- lib/db/unidades.ts (fix/contrato-cerveceria @ 65b1714), p. ej. `barril-20000ml`.
-  presentacion_clave text NOT NULL CHECK (presentacion_clave ~ '^(barril|botella|lata)-[1-9][0-9]{0,6}ml$'),
+  -- Clave canónica clavePresentacion(tipoUnidad, volumenMl) de lib/db/unidades.ts (M4),
+  -- p. ej. `barril-20000ml`. Las claves viejas del Lote C se traducen antes de importar.
+  presentacion_clave text NOT NULL CHECK (presentacion_clave ~ '^(barril|botella|lata)-[1-9][0-9]*ml$'),
   hola_item_id       text NOT NULL CHECK (interno.texto_ok(hola_item_id, 100)),
   vinculo_id         uuid NULL,                     -- sin FK hasta cerveceria_vinculos (Ola 2)
   hola_negocio_id    text NOT NULL CHECK (interno.texto_ok(hola_negocio_id, 100)),
@@ -235,8 +239,8 @@ CREATE TABLE public.envios_hola (
   intentos           integer NOT NULL DEFAULT 0 CHECK (intentos >= 0),
   ultimo_error       text NULL CHECK (ultimo_error IS NULL OR char_length(ultimo_error) <= 1000),
   hola_movimiento_id text NULL CHECK (hola_movimiento_id IS NULL OR char_length(hola_movimiento_id) <= 100),
-  -- PENDIENTE DEIVIS (contrato): importado, primer_intento_en y ultimo_intento_en no están en
-  -- EnvioHolaRegistrado (M1 y M6 de lotec-arquitecto.md). Cerebro los suma a fix/contrato-cerveceria.
+  -- importado, primer_intento_en y ultimo_intento_en: contrato aprobado (EnvioHolaRegistrado,
+  -- M1 y M6 de lotec-arquitecto.md).
   -- importado: la fila vino del registro local del Lote C con su estado (lo pone el servidor).
   importado          boolean NOT NULL DEFAULT false,
   -- Para la ventana de la conciliación (C1): `since` sale del primero, la ventana del último.
@@ -259,7 +263,7 @@ CREATE INDEX envios_hola_bache_idx ON public.envios_hola (batch_id, estado);
 
 -- Al insertar, la clave y la autoría las pone el servidor. Hay dos casos:
 --   * Un envío nuevo nace `pendiente`, sin intentos, sin error y sin tiempos.
---   * PENDIENTE DEIVIS (contrato), M1: una operación del registro local del Lote C trae su
+--   * M1 (ParamsImportarEnvioHola): una operación del registro local del Lote C trae su
 --     estado (`exito`, `dudosa`, `error`, o `pendiente` con intentos). Se conserva para no
 --     reenviar lo que ya llegó a Hola, y queda `importado = true`. `enviando` nunca se importa:
 --     el Lote C lo pasa a `dudosa` al reabrir. Los tiempos de una fila importada son del reloj
@@ -401,7 +405,7 @@ GRANT INSERT (brewery_id, batch_id, operacion_id, movimiento, revierte_id, tipo,
   ON public.bache_envases TO authenticated;
 GRANT INSERT (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave, hola_item_id,
               vinculo_id, hola_negocio_id, hola_seccion_id, quantity_delta,
-              -- PENDIENTE DEIVIS (contrato), M1: solo para importar el registro local.
+              -- Solo para importar el registro local (ParamsImportarEnvioHola, M1).
               estado, intentos, ultimo_error, hola_movimiento_id,
               primer_intento_en, ultimo_intento_en)
   ON public.envios_hola TO authenticated;

@@ -23,6 +23,7 @@ DROP FUNCTION IF EXISTS interno.baches_costo_completo();
 DROP FUNCTION IF EXISTS interno.bache_insumos_libre_costo();
 DROP FUNCTION IF EXISTS interno.bache_insumos_guarda();
 DROP FUNCTION IF EXISTS interno.baches_al_borrar();
+DROP FUNCTION IF EXISTS interno.en_purga(uuid);
 DROP FUNCTION IF EXISTS interno.baches_al_actualizar();
 DROP FUNCTION IF EXISTS interno.consecutivo_solo_sube();
 DROP FUNCTION IF EXISTS interno.baches_al_insertar();

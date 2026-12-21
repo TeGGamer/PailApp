@@ -145,7 +145,7 @@ SELECT pruebas.falla('dudosa impide borrar', $q$
   UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-2'
 $q$, 'en curso o dudosos');
 
--- 11. Importar el registro local del Lote C sin perder el estado (M1, PENDIENTE DEIVIS contrato).
+-- 11. Importar el registro local del Lote C sin perder el estado (M1, ParamsImportarEnvioHola).
 SELECT pruebas.pasa('importar un envío que ya llegó', $q$
   INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
                                   hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta,
@@ -194,7 +194,7 @@ SELECT pruebas.igual('nadie escribe los tiempos a mano',
   (SELECT primer_intento_en > '2000-01-02' FROM public.envios_hola
     WHERE operacion_id = '77777777-7777-4777-8777-777777777777'), true);
 
--- 13. La clave de presentación es la canónica del contrato (M4, PENDIENTE DEIVIS contrato).
+-- 13. La clave de presentación es la canónica del contrato (M4, clavePresentacion).
 SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
 SELECT pruebas.falla('clave vieja del Lote C rechazada', $q$
   INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,

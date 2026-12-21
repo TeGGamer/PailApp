@@ -13,6 +13,7 @@ DROP FUNCTION IF EXISTS public.registrar_bache(uuid, uuid, jsonb, jsonb, boolean
 DROP FUNCTION IF EXISTS public.buscar_baches_parecidos(uuid, uuid, text, date, integer);
 DROP FUNCTION IF EXISTS public.crear_cerveceria(text, text, text, text, text, text);
 
+DROP FUNCTION IF EXISTS interno.purgar_cervecerias_archivadas();
 DROP FUNCTION IF EXISTS interno.ml_envase_nuevo(jsonb);
 DROP FUNCTION IF EXISTS interno.resultado_envasado(integer, bigint, integer, numeric, boolean, text[]);
 DROP FUNCTION IF EXISTS interno.exigir_escritura(uuid, text[]);

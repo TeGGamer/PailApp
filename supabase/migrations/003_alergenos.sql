@@ -266,9 +266,7 @@ GRANT INSERT (brewery_id, batch_id, operacion_id, accion, codigo, detalle_otros,
 
 CREATE POLICY correcciones_select ON public.bache_alergeno_correcciones FOR SELECT TO authenticated
   USING (public.es_miembro(brewery_id));
--- agregar: owner o cervecero; quitar: solo owner (Deivis, 21-dic).
--- PENDIENTE DEIVIS a: confirmar_revision va solo con owner (propuesta de Arquitecto). Si Deivis
--- decide otra cosa, cambia solo esta línea.
+-- agregar: owner o cervecero; quitar y confirmar_revision: solo owner (Deivis, 21-dic).
 CREATE POLICY correcciones_insert ON public.bache_alergeno_correcciones FOR INSERT TO authenticated
   WITH CHECK (
     interno.puede_escribir(brewery_id, ARRAY['owner', 'cervecero'])

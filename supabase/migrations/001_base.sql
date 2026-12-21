@@ -90,8 +90,7 @@ GRANT EXECUTE ON FUNCTION interno.sin_repetidos(text[]),
 -- -------------------------------------------------------------------------------------
 CREATE TABLE public.cervecerias (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  -- PENDIENTE DEIVIS (contrato): local_id y fundada_en. Cerebro los aprobó y preparó el cambio
-  -- de contrato (fix/contrato-cerveceria @ f22ddb7), sin integrar hasta el OK de Deivis.
+  -- local_id y fundada_en: contrato aprobado por Deivis (Cerveceria.localId y fundadaEn).
   local_id         text NOT NULL CHECK (interno.texto_ok(local_id, 100)),
   nombre           text NOT NULL CHECK (interno.texto_ok(nombre, 120)),
   pais             text NOT NULL DEFAULT 'CO' CHECK (pais ~ '^[A-Z]{2}$'),
@@ -555,16 +554,32 @@ $$;
 CREATE TRIGGER baches_al_actualizar BEFORE UPDATE ON public.baches
   FOR EACH ROW EXECUTE FUNCTION interno.baches_al_actualizar();
 
--- Un bache cerrado no se borra nunca (se marca deleted_at; y si fue a Hola, 002 lo frena).
--- PENDIENTE DEIVIS b: la purga de una cervecería archivada tendrá que pasar por acá con una
--- vía única del servidor. Hoy no hay ninguna.
+-- Purga (respuesta b de Deivis, 21-dic): una cervecería archivada hace 30 días o más y sin
+-- miembros se purga. Es la única excepción a «lo cerrado no se borra» y a «solo se agrega»: las
+-- guardas de borrado preguntan esto. Sale de los datos, no de una variable de sesión, así que
+-- nadie lo puede fingir: sin miembros, ningún authenticated pasa la RLS de esa cervecería.
+-- La purga la hace interno.purgar_cervecerias_archivadas() (004).
+CREATE FUNCTION interno.en_purga(p_brewery_id uuid)
+RETURNS boolean
+LANGUAGE sql STABLE
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.cervecerias c
+     WHERE c.id = p_brewery_id
+       AND c.archivada_en <= now() - interval '30 days'
+       AND NOT EXISTS (SELECT 1 FROM public.cerveceria_miembros m WHERE m.brewery_id = c.id));
+$$;
+
+-- Un bache cerrado no se borra nunca (se marca deleted_at; y si fue a Hola, 002 lo frena),
+-- salvo en la purga de su cervecería.
 CREATE FUNCTION interno.baches_al_borrar()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  IF OLD.estado = 'cerrado' THEN
+  IF OLD.estado = 'cerrado' AND NOT interno.en_purga(OLD.brewery_id) THEN
     RAISE EXCEPTION 'un bache cerrado no se borra (decisión 2a)' USING ERRCODE = '23514';
   END IF;
   RETURN OLD;
@@ -612,7 +627,7 @@ BEGIN
   END IF;
 
   -- DELETE (el borrado en cascada de un bache abierto pasa; el de uno cerrado ya lo frenó baches)
-  IF v_estado = 'cerrado' THEN
+  IF v_estado = 'cerrado' AND NOT interno.en_purga(OLD.brewery_id) THEN
     RAISE EXCEPTION 'bache cerrado: sus líneas no se borran' USING ERRCODE = '23514';
   END IF;
   RETURN OLD;
@@ -829,7 +844,7 @@ GRANT INSERT (local_id, nombre, pais, zona_horaria, moneda, altitud_metros, umbr
 GRANT UPDATE (nombre, pais, zona_horaria, moneda, altitud_metros, umbral_merma_pct,
               fundada_en, archivada_en)
   ON public.cervecerias TO authenticated;
--- Sin DELETE: la purga es PENDIENTE DEIVIS b.
+-- Sin DELETE: la purga la hace el servidor (interno.purgar_cervecerias_archivadas, 004).
 
 CREATE POLICY cervecerias_select ON public.cervecerias FOR SELECT TO authenticated
   USING (public.es_miembro(id) OR (creado_por = auth.uid() AND fundada_en IS NULL));
