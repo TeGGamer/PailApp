@@ -222,7 +222,9 @@ CREATE TABLE public.envios_hola (
   operacion_id       uuid NOT NULL,
   idempotency_key    text NOT NULL,
   tipo_envio         text NOT NULL CHECK (tipo_envio IN ('produccion', 'reversa')),
-  presentacion_clave text NOT NULL CHECK (interno.texto_ok(presentacion_clave, 60)),
+  -- PENDIENTE DEIVIS (contrato), M4: clave canónica clavePresentacion(tipoUnidad, volumenMl) de
+  -- lib/db/unidades.ts (fix/contrato-cerveceria @ 65b1714), p. ej. `barril-20000ml`.
+  presentacion_clave text NOT NULL CHECK (presentacion_clave ~ '^(barril|botella|lata)-[1-9][0-9]{0,6}ml$'),
   hola_item_id       text NOT NULL CHECK (interno.texto_ok(hola_item_id, 100)),
   vinculo_id         uuid NULL,                     -- sin FK hasta cerveceria_vinculos (Ola 2)
   hola_negocio_id    text NOT NULL CHECK (interno.texto_ok(hola_negocio_id, 100)),

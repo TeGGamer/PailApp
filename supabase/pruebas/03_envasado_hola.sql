@@ -194,4 +194,13 @@ SELECT pruebas.igual('nadie escribe los tiempos a mano',
   (SELECT primer_intento_en > '2000-01-02' FROM public.envios_hola
     WHERE operacion_id = '77777777-7777-4777-8777-777777777777'), true);
 
+-- 13. La clave de presentación es la canónica del contrato (M4, PENDIENTE DEIVIS contrato).
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT pruebas.falla('clave vieja del Lote C rechazada', $q$
+  INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                  hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta)
+  SELECT brewery_id, id, gen_random_uuid(), 'produccion', 'keg-20l', 'item-5', 'negocio-1', 'seccion-1', 1
+    FROM public.baches WHERE local_id = 'e-2'
+$q$, 'presentacion_clave');
+
 ROLLBACK;
