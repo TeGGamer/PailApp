@@ -486,7 +486,7 @@ export async function enviarPaqueteAHola(
         delete op.reintentarDesde;
         guardar(lista);
 
-        const respuestaConcluyente = await enviarOperacion(new URL(ruta, base).href, {
+        const respuestaConcluyente = await enviarOperacion(base.href.replace(/\/+$/, "") + ruta, {
           itemId, quantityDelta: op.quantityDelta, movementType: "production", notes: guardada.body.notes,
         }, token, op, fetchImpl);
         // Otra pestaña pudo confirmar movimientos mientras esperábamos el POST.

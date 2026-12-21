@@ -434,3 +434,19 @@ test("la URL de Hola exige HTTPS salvo en loopback y rechaza credenciales, consu
   assert.equal((await enviarA("http://127.0.0.1:9")).ok, true);
   assert.deepEqual(urls, [`http://127.0.0.1:9${p.operacionesApiHola[0].ruta}`]);
 });
+
+test("el POST de inventario conserva el prefijo de la API de Hola con o sin barra final", async () => {
+  for (const apiUrl of ["https://x.com/api", "https://x.com/api/"]) {
+    const destino = { ...conexion, apiUrl };
+    const paquete = await prepararCierreHola({ ...entrada, conexion: destino }, true);
+    const urls: string[] = [];
+    const res = await enviarPaqueteAHola(paquete, destino, token, async (url) => {
+      urls.push(String(url));
+      return respuesta();
+    });
+    assert.equal(res.enviados, 1);
+    assert.deepEqual(urls, [
+      `https://x.com/api/business/${conexion.businessId}/sections/${conexion.sectionId}/inventory/adjust`,
+    ]);
+  }
+});
