@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { afterEach, beforeEach, test } from "node:test";
 import { ajustesPlantaDe } from "../lib/brewing/ajustes-planta";
 import { calcularCierreLote } from "../lib/brewing/cierre-lote";
@@ -100,6 +101,66 @@ test("si no se guarda enviando, avisa y no hay POST", async () => {
   assert.match(res.errores.join(" "), /almacenamiento/);
   assert.equal(llamadas, 0);
   assert.equal(primera().intentos, 0);
+});
+
+test("sin window o sin localStorage devuelve error y no hace ningún POST", async () => {
+  const paquete = await prepararCierreHola(entrada);
+  Reflect.deleteProperty(globalThis, "window");
+  let llamadas = 0;
+  for (const caso of ["sin window", "sin localStorage"]) {
+    if (caso === "sin localStorage") {
+      Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+    }
+    const res = await enviar(paquete, async () => { llamadas++; return respuesta(); });
+    assert.equal(res.ok, false, caso);
+    assert.equal(res.enviados, 0, caso);
+    assert.match(res.errores.join(" "), /almacenamiento local/, caso);
+    assert.equal(llamadas, 0, caso);
+  }
+});
+
+test("sin Web Locks, un POST lento conserva el éxito de otra pestaña del mismo cierre", async (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "navigator", original);
+    else Reflect.deleteProperty(globalThis, "navigator");
+  });
+
+  // Cada pestaña tiene su propio enCurso y comparte el mismo localStorage.
+  const cargarModulo = createRequire(import.meta.url);
+  const ruta = cargarModulo.resolve("../lib/hola/puente-hola.ts");
+  const previo = cargarModulo.cache[ruta];
+  delete cargarModulo.cache[ruta];
+  let b: typeof import("../lib/hola/puente-hola");
+  try {
+    b = cargarModulo(ruta);
+  } finally {
+    if (previo) cargarModulo.cache[ruta] = previo;
+    else delete cargarModulo.cache[ruta];
+  }
+
+  const paquete = await prepararCierreHola({
+    ...entrada, cierre: calcularCierreLote({ litrosLote: 450, barriles20: 1, barriles30: 1 }),
+  });
+  const llamadas: string[] = [];
+  const a = await enviar(paquete, async () => {
+    llamadas.push("A");
+    if (llamadas.length === 1) {
+      await b.enviarPaqueteAHola(paquete, conexion, token, async () => {
+        llamadas.push("B");
+        return Response.json({ movement: { id: "mov-B" }, currentStock: 17 });
+      });
+    }
+    return respuesta();
+  });
+  const [registro] = leerCierresHola();
+  assert.deepEqual(llamadas, ["A", "B"]);
+  assert.equal(a.enviados, 1);
+  assert.deepEqual(registro.operaciones.map((op) => op.estado), ["exito", "exito"]);
+  assert.equal(registro.operaciones[1].holaMovimientoId, "mov-B");
+  assert.equal(registro.operaciones[1].currentStock, 17);
+  assert.ok(registro.enviadoEn);
 });
 
 test("401 en la segunda de tres: solo se vuelve a enviar la pendiente", async () => {

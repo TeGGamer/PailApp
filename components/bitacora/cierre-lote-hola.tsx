@@ -39,6 +39,8 @@ interface PropsCierreLoteHola {
   alCambiarPlanta: (parcial: Partial<AjustesPlanta>) => void;
 }
 
+// La disponibilidad de Web Locks es fija durante la vida de la página.
+const suscribirEntorno = () => () => {};
 const VACIO_CIERRES: RegistroCierreHola[] = [];
 const oyentesCierres = new Set<() => void>();
 let cacheCierres: RegistroCierreHola[] | null = null;
@@ -153,6 +155,7 @@ export function CierreLoteHola({
     botellas750Reales: real750,
   });
 
+  const sinWebLocks = useSyncExternalStore(suscribirEntorno, () => !navigator.locks, () => false);
   const cierres = useSyncExternalStore(suscribirCierres, leerCierresStore, () => VACIO_CIERRES);
   const conexion = useSyncExternalStore(suscribirConexion, leerConexionStore, () => CONEXION_HOLA_DEFECTO);
   const [mostrarBarril50, setMostrarBarril50] = useState(b50 > 0 || u50 > 0);
@@ -543,6 +546,13 @@ export function CierreLoteHola({
             Copiar JSON
           </button>
         </div>
+
+        {sinWebLocks && (
+          <p className="th-aviso mt-3" role="status">
+            <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden />
+            Usa una sola pestaña para enviar a Hola
+          </p>
+        )}
 
         <details className="th-plegable mt-3">
           <summary>Conexión directa a Hola Negocios API ({conexion.apiUrl})</summary>

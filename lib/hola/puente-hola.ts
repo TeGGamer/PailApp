@@ -469,8 +469,24 @@ export async function enviarPaqueteAHola(
         await enviarOperacion(apiUrl + ruta, {
           itemId, quantityDelta: op.quantityDelta, movementType: "production", notes: guardada.body.notes,
         }, token, op, fetchImpl);
-        actualizarFecha(r);
-        guardar(lista);
+        // Otra pestaña pudo confirmar movimientos mientras esperábamos el POST.
+        // Solo este intento puede completar su propia operación.
+        const actual = cargar();
+        const registro = buscarRegistro(actual, paquete.loteId);
+        const vigente = registro.operaciones.find((o) => o.operacionId === op.operacionId);
+        if (vigente?.estado !== "enviando" || vigente.intentos !== op.intentos ||
+            vigente.enviandoDesde !== op.enviandoDesde) {
+          errores.push(`${etiqueta}: el intento cambió durante el envío. Verifica el movimiento en Hola.`);
+          continue;
+        }
+        vigente.estado = op.estado;
+        vigente.ultimoError = op.ultimoError;
+        vigente.holaMovimientoId = op.holaMovimientoId;
+        vigente.currentStock = op.currentStock;
+        vigente.confirmadoEn = op.confirmadoEn;
+        vigente.reintentarDesde = op.reintentarDesde;
+        actualizarFecha(registro);
+        guardar(actual);
         if (op.ultimoError) errores.push(`${etiqueta}: ${op.ultimoError}`);
         else enviados++;
       }
