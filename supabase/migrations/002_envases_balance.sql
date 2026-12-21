@@ -278,8 +278,11 @@ CREATE TRIGGER envios_hola_al_insertar BEFORE INSERT ON public.envios_hola
 -- no tiene UPDATE. Aun así, la máquina de estados vale para todos:
 --   * solo cambian estado, intentos, ultimo_error y hola_movimiento_id;
 --   * `exito` es final;
+--   * enviando -> pendiente: Hola respondió 401 o 429, que llegan antes de escribir (E-011
+--     puntos 5 y 6), así que se puede reintentar;
 --   * de `dudosa` no se vuelve a `enviando` sin pasar por una confirmación (Lote C):
---     dudosa -> exito | error (confirmada a mano o por la consulta de movimientos).
+--     dudosa -> exito | error | pendiente (confirmada a mano, «Llegó» o «No llegó», o por la
+--     consulta de movimientos).
 CREATE FUNCTION interno.envios_al_actualizar()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -294,9 +297,9 @@ BEGIN
   END IF;
   IF NEW.estado IS DISTINCT FROM OLD.estado AND NOT (
        (OLD.estado = 'pendiente' AND NEW.estado IN ('enviando', 'error'))
-    OR (OLD.estado = 'enviando'  AND NEW.estado IN ('exito', 'error', 'dudosa'))
+    OR (OLD.estado = 'enviando'  AND NEW.estado IN ('exito', 'error', 'dudosa', 'pendiente'))
     OR (OLD.estado = 'error'     AND NEW.estado IN ('enviando', 'pendiente'))
-    OR (OLD.estado = 'dudosa'    AND NEW.estado IN ('exito', 'error'))) THEN
+    OR (OLD.estado = 'dudosa'    AND NEW.estado IN ('exito', 'error', 'pendiente'))) THEN
     RAISE EXCEPTION 'envios_hola: transición % -> % no permitida', OLD.estado, NEW.estado
       USING ERRCODE = '23514';
   END IF;

@@ -127,6 +127,19 @@ UPDATE public.envios_hola SET estado = 'dudosa'   WHERE presentacion_clave = 'ba
 SELECT pruebas.falla('de dudosa no se vuelve a enviando', $q$
   UPDATE public.envios_hola SET estado = 'enviando' WHERE presentacion_clave = 'barril-49000ml'
 $q$, 'no permitida');
+-- Transiciones que usa el Lote C (M2 de lotec-arquitecto.md).
+SELECT pruebas.pasa('dudosa -> pendiente («No llegó»)', $q$
+  UPDATE public.envios_hola SET estado = 'pendiente' WHERE presentacion_clave = 'barril-49000ml'
+$q$);
+SELECT pruebas.pasa('enviando -> pendiente (401 o 429)', $q$
+  UPDATE public.envios_hola SET estado = 'enviando', intentos = 2 WHERE presentacion_clave = 'barril-49000ml';
+  UPDATE public.envios_hola SET estado = 'pendiente' WHERE presentacion_clave = 'barril-49000ml'
+$q$);
+UPDATE public.envios_hola SET estado = 'enviando', intentos = 3 WHERE presentacion_clave = 'barril-49000ml';
+UPDATE public.envios_hola SET estado = 'dudosa'   WHERE presentacion_clave = 'barril-49000ml';
+SELECT pruebas.falla('los intentos no bajan', $q$
+  UPDATE public.envios_hola SET intentos = 1 WHERE presentacion_clave = 'barril-49000ml'
+$q$, 'solo suben');
 SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
 SELECT pruebas.falla('dudosa impide borrar', $q$
   UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-2'
