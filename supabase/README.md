@@ -101,6 +101,7 @@ expone en PostgREST, así que ningún cliente puede llamar a nada de `interno`.
 |---|---|---|
 | `cervecerias.local_id` | Hace idempotente a `crear_cerveceria` cuando se reintenta sin conexión | Cerebro de acuerdo. PENDIENTE DEIVIS (contrato): `fix/contrato-cerveceria` @ f22ddb7, sin integrar |
 | `cervecerias.fundada_en` | El primer owner se agrega una sola vez: un fundador expulsado no vuelve a entrar solo | Igual que `local_id` |
+| `envios_hola.importado`, `primer_intento_en` y `ultimo_intento_en` | Pasar el registro local del Lote C sin reenviar lo que ya llegó (M1), y la ventana de conciliación (M6), según `lotec-arquitecto.md` | PENDIENTE DEIVIS (contrato) |
 | `*.creado_por_nombre` en envases, envíos y correcciones | Copia del nombre del autor (decisión de autoría sin FK) | — |
 | Firma de `crear_cerveceria` (sin `p_brewery_id`) y de `corregir_envasado` | Acordadas con Cerebro; `ParamsCorregirEnvasado` está en la misma rama de contrato | PENDIENTE DEIVIS (contrato) |
 
@@ -112,7 +113,7 @@ expone en PostgREST, así que ningún cliente puede llamar a nada de `interno`.
   bache cerrado no se borra.
 - **PENDIENTE DEIVIS c**: conservar el nombre de un ex miembro. Hoy se conserva la copia
   `creado_por_nombre`, y `creado_por` queda con el uuid, sin FK.
-- **PENDIENTE DEIVIS (contrato)**: `local_id`, `fundada_en` y `ParamsCorregirEnvasado` (tabla de arriba).
+- **PENDIENTE DEIVIS (contrato)**: `local_id`, `fundada_en`, `ParamsCorregirEnvasado` y las tres columnas nuevas de `envios_hola` (tabla de arriba).
 
 Fuera de esta ola: la Edge Function de Hola, `hola_items`, `cerveceria_vinculos`, `vector`, la
 interfaz y la sincronización del cliente. `buscar_memoria_sensorial` existe solo como firma.
