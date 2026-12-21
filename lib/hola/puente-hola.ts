@@ -524,10 +524,11 @@ async function enviarOperacion(
       op.estado = "pendiente";
       op.ultimoError = "Ingresa un token de sesión nuevo y vuelve a enviar.";
     } else if (resp.status === 429) {
-      const valor = resp.headers.get("Retry-After") ?? "";
-      const hasta = /^\d+$/.test(valor) ? Date.now() + Number(valor) * 1000 : Date.parse(valor);
+      const ahora = Date.now();
+      const valor = resp.headers.get("Retry-After")?.trim() ?? "";
+      const espera = /^\d+$/.test(valor) ? Number(valor) * 1000 : Date.parse(valor) - ahora;
       op.estado = "pendiente";
-      op.reintentarDesde = hasta > Date.now() && hasta < 8.64e15 ? hasta : Date.now() + 60_000;
+      op.reintentarDesde = ahora + (Number.isNaN(espera) ? 60_000 : Math.min(15 * 60_000, Math.max(1000, espera)));
       op.ultimoError = `Espera hasta ${new Date(op.reintentarDesde).toLocaleString()} para reintentar.`;
     } else if ([400, 403, 404].includes(resp.status)) {
       const detalle = await resp.text().catch(() => "");

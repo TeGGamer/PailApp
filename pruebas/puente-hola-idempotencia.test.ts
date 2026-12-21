@@ -403,3 +403,14 @@ test("sin candado la reapertura espera 65 s y acepta el éxito tardío del mismo
   assert.equal(primera().estado, "exito");
   assert.equal(primera().holaMovimientoId, "mov-1");
 });
+
+for (const [valor, espera] of [[" 0 ", 1000], ["999999999", 900_000], [new Date(8.64e15).toUTCString(), 900_000]] as const) {
+  test(`429 limita Retry-After ${valor} a ${espera} ms`, async (t) => {
+    const p = await prepararCierreHola(entrada);
+    const ahora = Date.now();
+    t.mock.timers.enable({ apis: ["Date"], now: ahora });
+    await enviar(p, async () => new Response("", { status: 429, headers: { "Retry-After": valor } }));
+    assert.equal(primera().estado, "pendiente");
+    assert.equal(primera().reintentarDesde, ahora + espera);
+  });
+}
