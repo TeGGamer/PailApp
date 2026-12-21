@@ -525,6 +525,32 @@ export interface EnvioHolaRegistrado extends Autoria {
   readonly creadoEn: string;
 }
 
+/**
+ * Importar al servidor un envío que ya estaba en el registro local del Lote C (M1). Es la única vía
+ * en la que el cliente manda estado e intentos: nunca `enviando`, y siempre con al menos un intento
+ * (o `pendiente` sin intentos). El servidor marca la fila `importado = true`. Un envío nuevo nace
+ * limpio: el servidor descarta estado, error, id de Hola y tiempos que mande el cliente.
+ */
+export interface ParamsImportarEnvioHola {
+  breweryId: string;
+  batchId: string;
+  operacionId: string;
+  tipoEnvio: TipoEnvioHola;
+  /** Ya traducida con `CLAVE_PRESENTACION_DESDE_LOTE_C`. */
+  presentacionClave: string;
+  holaItemId: string;
+  holaNegocioId: string;
+  holaSeccionId: string;
+  quantityDelta: number;
+  estado: Exclude<EstadoEnvioHola, "enviando">;
+  intentos: number;
+  ultimoError: string | null;
+  holaMovimientoId: string | null;
+  /** Pista para `since`; se rechaza si está más de 1 día en el futuro. */
+  primerIntentoEn: string | null;
+  ultimoIntentoEn: string | null;
+}
+
 /* ───────── Sincronización y cola local (E-019 punto 10) ───────── */
 
 export interface ResumenBacheCandidato {
