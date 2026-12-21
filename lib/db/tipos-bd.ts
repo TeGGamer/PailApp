@@ -30,6 +30,7 @@ export const TABLAS_OLA_1 = [
   "bache_envases",
   "bache_consecutivos",
   "envios_hola",
+  "bache_alergeno_correcciones",
 ] as const;
 
 export const VISTAS_OLA_1 = ["bache_envases_neto", "bache_alergenos_efectivos"] as const;
@@ -43,11 +44,11 @@ export const NOMBRES_RESERVADOS = [
   "cerveceria_vinculos",
   "origen_pais",
   "origen_moneda",
-  "bache_alergeno_correcciones",
 ] as const;
 
 export const RPC_FASE_0 = [
   "es_miembro",
+  "crear_cerveceria",
   "asignar_numero_bache",
   "registrar_bache",
   "buscar_baches_parecidos",
@@ -56,6 +57,7 @@ export const RPC_FASE_0 = [
   "consultar_bache_exacto",
   "historial_uso_insumo",
   "buscar_memoria_sensorial",
+  "corregir_alergenos_bache",
 ] as const;
 
 /** Claves de localStorage de los almacenes locales (Ola 1). */
@@ -89,7 +91,11 @@ export type EtapaInsumo = (typeof ETAPAS_INSUMO)[number];
 export const USOS_LINEA = ["macerado", "hervor", "fwh", "whirlpool", "dryhop", "fermentacion"] as const;
 export type UsoLinea = (typeof USOS_LINEA)[number];
 
-/** Mapeo fijo para las líneas que vienen de las listas viejas de la receta. */
+/**
+ * Mapeo fijo para las líneas que vienen de las listas viejas de la receta. Un dry hop viejo queda
+ * como `fermentacion` aunque haya sido en maduración o en barril; desde el esquema 3 la etapa la
+ * pone el cervecero.
+ */
 export const ETAPA_DESDE_USO: Readonly<Record<UsoLinea, EtapaInsumo>> = {
   macerado: "macerado",
   fwh: "pre_hervor",
@@ -133,6 +139,7 @@ export const LIMITES_TEXTO = {
   alergenosDetalle: 200,
   trazasNota: 300,
   motivoCorreccionMin: 5,
+  nombreMostrado: 80,
 } as const;
 
 /* ───────── Alérgenos (E-021, E-022, E-023 E, E-024) ───────── */
@@ -205,8 +212,12 @@ export function erroresAlergenos(a: AlergenosDeInsumo): string[] {
 
 /* ───────── Base común ───────── */
 
+/**
+ * El `id` (uuid) lo genera el servidor. El dispositivo identifica y referencia todo por
+ * `localId`, y el servidor lo resuelve con `(brewery_id, local_id)` dentro de la cervecería.
+ */
 export interface CampoSync {
-  id: string;
+  readonly id: string;
   breweryId: string;
   localId: string;
   readonly version: number;
@@ -231,7 +242,7 @@ export interface Cerveceria {
   /** numeric(5,2) entre 0 y 100, como texto decimal. Por defecto "10". */
   umbralMermaPct: string;
   /** Quién la creó (sin FK). Impide que otro reclame una cervecería archivada sin miembros. */
-  readonly creadoPor: string | null;
+  readonly creadoPor: string;
   /** Política H: si el único miembro borra su cuenta, la cervecería se archiva. */
   readonly archivadaEn: string | null;
   readonly creadoEn: string;
@@ -359,6 +370,7 @@ export interface BacheRegistrado extends CampoSync, Autoria {
   mermaFermentadorMl: number | null;
   readonly mermaEnvasadoMl: number | null;
   readonly mermaConfirmadaPor: string | null;
+  readonly mermaConfirmadaPorNombre: string | null;
   readonly mermaConfirmadaEn: string | null;
   // Costos
   moneda: CodigoMoneda;
@@ -415,6 +427,9 @@ export interface AlergenosEfectivosBache {
   readonly alergenosRevisados: boolean;
   /** `true` si hay códigos con `mostrar_en_vitrina = false`. Obliga a la línea «Puede contener…». */
   readonly tieneAlergenosOcultos: boolean;
+  /** Detalles de «otros» de las líneas y de las correcciones. Solo para el panel de Paila. */
+  readonly detallesOtros: readonly string[];
+  /** La vitrina nunca dice «sin trazas»: una lista vacía también puede ser «nadie lo miró». */
   readonly trazas: readonly CodigoAlergeno[];
 }
 
@@ -422,7 +437,8 @@ export const ACCIONES_CORRECCION_ALERGENO = ["agregar", "quitar", "confirmar_rev
 export type AccionCorreccionAlergeno = (typeof ACCIONES_CORRECCION_ALERGENO)[number];
 
 /**
- * Nombre reservado: `bache_alergeno_correcciones`. Solo admite agregar, se escribe por RPC.
+ * Tabla `bache_alergeno_correcciones` (Ola 1). Solo admite agregar: INSERT con RLS y triggers que
+ * validan todo; la RPC `corregir_alergenos_bache` es la vía cómoda.
  * `quitar` solo `owner`; `agregar`, `owner` o `cervecero` (Deivis, 21-dic).
  * `confirmar_revision`: pendiente de Deivis (Arquitecto propone solo `owner`).
  */
@@ -459,6 +475,7 @@ export interface EnvaseDeBache {
   cantidad: number;
   barrilId: string | null;
   readonly creadoPor: string | null;
+  readonly creadoPorNombre: string;
   readonly creadoEn: string;
 }
 
@@ -475,7 +492,7 @@ export type TipoEnvioHola = "produccion" | "reversa";
 export type EstadoEnvioHola = "pendiente" | "enviando" | "exito" | "error" | "dudosa";
 
 /** Cada envío copia a dónde fue (E-019 punto 8): la conciliación de una `dudosa` usa lo copiado. */
-export interface EnvioHolaRegistrado {
+export interface EnvioHolaRegistrado extends Autoria {
   readonly id: string;
   breweryId: string;
   batchId: string;
@@ -513,9 +530,21 @@ export type EstadoSincronizacion =
   | { estado: "sincronizado" }
   | { estado: "conflicto"; versionLocal: number; versionServidor: number }
   | { estado: "posible_duplicado"; candidatos: ResumenBacheCandidato[] }
-  | { estado: "error"; mensaje: string };
+  /** Falla pasajera (red, 5xx): se reintenta. */
+  | { estado: "error"; mensaje: string }
+  /** La RLS o una regla la rechaza para siempre: no se reintenta y se muestra al cervecero. */
+  | { estado: "rechazada"; motivo: MotivoRechazoCola; mensaje: string };
 
-export type EntidadCola = "insumo_propio" | "receta" | "bache" | "envase" | "envio_hola";
+export const MOTIVOS_RECHAZO_COLA = ["sin_permiso", "archivada", "invalida"] as const;
+export type MotivoRechazoCola = (typeof MOTIVOS_RECHAZO_COLA)[number];
+
+export type EntidadCola =
+  | "insumo_propio"
+  | "receta"
+  | "bache"
+  | "envase"
+  | "envio_hola"
+  | "correccion_alergeno";
 
 /**
  * Operación de la cola local. Lleva su `breweryId` y nunca cambia de cervecería; la cervecería
@@ -535,12 +564,46 @@ export interface OperacionCola {
 
 /* ───────── Parámetros y resultados de las RPC (todas con `breweryId`) ───────── */
 
+/** Referencias por `localId`: sin conexión el dispositivo todavía no tiene los id del servidor. */
 export interface ParamsRegistrarBache {
   breweryId: string;
   operacionId: string;
-  bache: Omit<BacheRegistrado, keyof CampoSync | keyof Autoria | "numeroBache" | "anio" | "codigo" | "mermaEnvasadoMl" | "mermaConfirmadaPor" | "mermaConfirmadaEn"> & { localId: string };
-  insumos: Omit<InsumoDeBache, "id" | "batchId" | "breweryId">[];
+  bache: Omit<
+    BacheRegistrado,
+    | keyof CampoSync
+    | keyof Autoria
+    | "recipeId"
+    | "numeroBache"
+    | "anio"
+    | "codigo"
+    | "mermaEnvasadoMl"
+    | "mermaConfirmadaPor"
+    | "mermaConfirmadaPorNombre"
+    | "mermaConfirmadaEn"
+  > & { localId: string; recipeLocalId: string | null };
+  insumos: (Omit<InsumoDeBache, "id" | "batchId" | "breweryId" | "customIngredientId"> & {
+    customIngredientLocalId: string | null;
+  })[];
   confirmadoDistinto?: boolean;
+}
+
+export interface ParamsCrearCerveceria {
+  localId: string;
+  nombre: string;
+  pais: string;
+  zonaHoraria: string;
+  moneda: CodigoMoneda;
+  nombreMostrado: string;
+}
+
+export interface ParamsCorregirAlergenosBache {
+  breweryId: string;
+  batchId: string;
+  operacionId: string;
+  accion: AccionCorreccionAlergeno;
+  codigo: CodigoAlergeno | null;
+  detalleOtros: string | null;
+  motivo: string;
 }
 
 export interface EnvaseParaCerrar {

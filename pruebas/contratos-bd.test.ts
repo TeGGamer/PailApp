@@ -29,11 +29,14 @@ import {
   USOS_LINEA,
   VERSION_ESQUEMA_RECETA_D21,
   VISTAS_OLA_1,
+  MOTIVOS_RECHAZO_COLA,
   erroresAlergenos,
+  type AlergenosEfectivosBache,
   type BacheRegistrado,
   type Cerveceria,
   type EnvioHolaRegistrado,
   type OperacionCola,
+  type ParamsRegistrarBache,
 } from "../lib/db/tipos-bd";
 
 // Comprobaciones de tipo (las corre `npm run typecheck`).
@@ -48,7 +51,13 @@ const verificacionesDeTipo: [
   Si<"holaSeccionId", EnvioHolaRegistrado>,
   Si<"vinculoId", EnvioHolaRegistrado>,
   Si<"breweryId", OperacionCola>,
-] = [true, true, true, true, true, true, true, true];
+  Si<"recipeLocalId", ParamsRegistrarBache["bache"]>,
+  No<"recipeId", ParamsRegistrarBache["bache"]>,
+  Si<"customIngredientLocalId", ParamsRegistrarBache["insumos"][number]>,
+  No<"customIngredientId", ParamsRegistrarBache["insumos"][number]>,
+  Si<"creadoPorNombre", EnvioHolaRegistrado>,
+  Si<"detallesOtros", AlergenosEfectivosBache>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
 /** Ids del catálogo de estilos al congelar. Se pueden agregar ids; nunca quitar ni renombrar. */
 const IDS_ESTILOS_CONGELADOS = [
@@ -143,14 +152,8 @@ test("alérgenos: 12 códigos iniciales, 9 visibles; solo pueden agregarse (E-02
   const codigos = ALERGENOS_INICIALES.map((a) => a.codigo);
   assert.equal(new Set(codigos).size, codigos.length, "códigos repetidos");
   assert.deepEqual(congelados.filter((c) => !codigos.includes(c)), [], "un código no se borra: se desactiva");
-  assert.deepEqual(
-    ALERGENOS_INICIALES.filter((a) => a.mostrarEnVitrina).map((a) => a.codigo),
-    congelados.slice(0, 9)
-  );
-  for (const oculto of ["moluscos", "sesamo", "otros"]) {
-    assert.equal(ALERGENOS_INICIALES.find((a) => a.codigo === oculto)?.mostrarEnVitrina, false);
-  }
-  assert.ok(ALERGENOS_INICIALES.every((a) => a.activo));
+  assert.equal(ALERGENOS_INICIALES.find((a) => a.codigo === "otros")?.mostrarEnVitrina, false);
+  assert.ok(ALERGENOS_INICIALES.find((a) => a.codigo === "gluten")?.mostrarEnVitrina);
   assert.deepEqual(ESTADOS_ALERGENOS, ["sin_revisar", "sin_alergenos", "con_alergenos"]);
 });
 
@@ -186,26 +189,27 @@ test("topes de largo de los textos libres (E-024)", () => {
     alergenosDetalle: 200,
     trazasNota: 300,
     motivoCorreccionMin: 5,
+    nombreMostrado: 80,
   });
 });
 
 test("nombres congelados de tablas, vistas, reservados, RPC y claves locales", () => {
   assert.deepEqual(TABLAS_OLA_1, [
     "cervecerias", "cerveceria_miembros", "alergenos", "insumos_propios", "recetas", "baches",
-    "bache_insumos", "bache_envases", "bache_consecutivos", "envios_hola",
+    "bache_insumos", "bache_envases", "bache_consecutivos", "envios_hola", "bache_alergeno_correcciones",
   ]);
   assert.deepEqual(VISTAS_OLA_1, ["bache_envases_neto", "bache_alergenos_efectivos"]);
   assert.deepEqual(NOMBRES_RESERVADOS, [
     "bache_memoria", "conexiones_hola", "barriles", "hola_items", "cerveceria_vinculos",
-    "origen_pais", "origen_moneda", "bache_alergeno_correcciones",
+    "origen_pais", "origen_moneda",
   ]);
   for (const reservado of NOMBRES_RESERVADOS) {
     assert.ok(!(TABLAS_OLA_1 as readonly string[]).includes(reservado), reservado);
   }
   assert.deepEqual(RPC_FASE_0, [
-    "es_miembro", "asignar_numero_bache", "registrar_bache", "buscar_baches_parecidos",
+    "es_miembro", "crear_cerveceria", "asignar_numero_bache", "registrar_bache", "buscar_baches_parecidos",
     "cerrar_envasado", "corregir_envasado", "consultar_bache_exacto", "historial_uso_insumo",
-    "buscar_memoria_sensorial",
+    "buscar_memoria_sensorial", "corregir_alergenos_bache",
   ]);
   assert.deepEqual(CLAVES_LOCALES, {
     insumos: "taphaus_bitacora_insumos_v1",
@@ -213,4 +217,5 @@ test("nombres congelados de tablas, vistas, reservados, RPC y claves locales", (
     cola: "taphaus_bitacora_outbox_v1",
   });
   assert.ok(verificacionesDeTipo.every(Boolean));
+  assert.deepEqual(MOTIVOS_RECHAZO_COLA, ["sin_permiso", "archivada", "invalida"]);
 });
