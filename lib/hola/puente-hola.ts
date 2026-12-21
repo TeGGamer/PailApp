@@ -1,7 +1,7 @@
 /**
  * Puente de producción Paila → Hola Negocios (`hola_negocios_api`).
  *
- * Genera el paquete canónico `paila.produccion.hola.v1` a partir del cierre real de lote
+ * Genera el paquete canónico `paila.produccion.hola.v1.1` a partir del cierre real de lote
  * (barriles 20/30/50/60 L y botellas 330/750 ml) y construye las operaciones exactas para
  * `POST /business/:businessId/sections/:sectionId/inventory/adjust` con `movementType: "production"`.
  */
@@ -12,7 +12,7 @@ import type { ResultadoCosteoLote } from "@/lib/brewing/planta";
 import type { RecetaCervecera } from "@/lib/brewing/types";
 import type { CodigoMoneda } from "@/lib/regiones/monedas";
 
-export const FORMATO_PAILA_HOLA = "paila.produccion.hola.v1";
+export const FORMATO_PAILA_HOLA = "paila.produccion.hola.v1.1";
 export const CLAVE_CONEXION_HOLA = "taphaus_bitacora_conexion_hola_v1";
 export const CLAVE_LOTES_HOLA = "taphaus_bitacora_lotes_hola_v1";
 export const URL_API_HOLA_DEFECTO = "https://api.holatienda.co";
@@ -72,6 +72,7 @@ export interface LineaInventarioHola {
 }
 
 export interface OperacionApiHola {
+  operacionId: string;
   presentacionClave: ClavePresentacionHola;
   metodo: "POST";
   ruta: string;
@@ -136,6 +137,7 @@ export interface EntradaPaqueteHola {
   moneda: CodigoMoneda;
   conexion?: Partial<ConexionHola>;
   loteId?: string;
+  operacionesPrevias?: OperacionApiHola[];
   fechaProduccion?: string;
   cerradoEn?: string;
 }
@@ -151,7 +153,24 @@ export function normalizarApiUrlHola(url: string): string {
   return limpia || URL_API_HOLA_DEFECTO;
 }
 
+function nuevoIdHola(): string {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  // En una LAN sin HTTPS no siempre hay randomUUID.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(bytes, (v, i) =>
+    ([4, 6, 8, 10].includes(i) ? "-" : "") + v.toString(16).padStart(2, "0")
+  ).join("");
+}
+
+function conClave(operacionId: string, texto: string): string {
+  const nota = `[paila:${operacionId}] ${texto.trim()}`;
+  return nota.length <= 400 ? nota : `${nota.slice(0, 397)}...`;
+}
+
 function notaOperacionHola(
+  operacionId: string,
   nombreCerveza: string,
   fecha: string,
   loteId: string,
@@ -162,7 +181,7 @@ function notaOperacionHola(
     `Paila · ${nombreCerveza} (${fecha}) · ${etiqueta} · ` +
     `Lote ${cierre.litrosLote} L → ${cierre.litrosVendiblesTotales} L vendibles ` +
     `(merma total ${cierre.mermaTotalLitros} L) · ${loteId}`;
-  return base.length <= 400 ? base : `${base.slice(0, 397)}...`;
+  return conClave(operacionId, base);
 }
 
 function nuevoLoteId(recetaId: string, fecha: string): string {
@@ -171,11 +190,7 @@ function nuevoLoteId(recetaId: string, fecha: string): string {
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 24);
-  const sufijo =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID().slice(0, 6)
-      : Math.random().toString(36).slice(2, 8);
-  return `paila-${limpio || "lote"}-${fecha}-${sufijo}`;
+  return `paila-${limpio || "lote"}-${fecha}-${nuevoIdHola()}`;
 }
 
 export function construirPaqueteHola(entrada: EntradaPaqueteHola): PaqueteProduccionHola {
@@ -241,7 +256,10 @@ export function construirPaqueteHola(entrada: EntradaPaqueteHola): PaqueteProduc
       precioSugeridoPublico: item.precioSugeridoPublico,
       holaItemId,
     });
+    const operacionId = entrada.operacionesPrevias?.find((op) => op.presentacionClave === item.clave)?.operacionId
+      ?? nuevoIdHola();
     operacionesApiHola.push({
+      operacionId,
       presentacionClave: item.clave,
       metodo: "POST",
       ruta,
@@ -249,7 +267,7 @@ export function construirPaqueteHola(entrada: EntradaPaqueteHola): PaqueteProduc
         itemId: holaItemId ?? "",
         quantityDelta: item.cantidad,
         movementType: "production",
-        notes: notaOperacionHola(nombreCerveza, fechaProduccion, loteId, def.etiqueta, cierre),
+        notes: notaOperacionHola(operacionId, nombreCerveza, fechaProduccion, loteId, def.etiqueta, cierre),
       },
     });
   }
@@ -290,6 +308,72 @@ export function construirPaqueteHola(entrada: EntradaPaqueteHola): PaqueteProduc
     lineasInventario,
     operacionesApiHola,
   };
+}
+
+
+export interface MovimientoHola {
+  id: string;
+  itemId: string;
+  movementType: "production" | "adjustment" | "transfer" | "initial" | "sale" | "sale_void";
+  quantity: string;
+  notes: string | null;
+  fromSectionId: string | null;
+  toSectionId: string | null;
+  actorId: string | null;
+  createdAt: string;
+}
+
+export interface ConsultaMovimientosHola {
+  buscarPorClave(clave: string, filtro: { itemId?: string; desde: string }): Promise<MovimientoHola[]>;
+}
+
+export function milesimasHola(quantity: string): number | null {
+  if (typeof quantity !== "string" || !/^-?\d{1,9}(\.\d{1,3})?$/.test(quantity)) return null;
+  const [entero, decimal = ""] = quantity.replace(/^-/, "").split(".");
+  const valor = Number(entero) * 1000 + Number(decimal.padEnd(3, "0"));
+  return quantity.startsWith("-") ? -valor : valor;
+}
+
+export function deltaParaSeccion(mov: MovimientoHola, sectionId: string): number | null {
+  const valor = milesimasHola(mov.quantity);
+  if (valor === null || mov.movementType !== "transfer") return valor;
+  if (mov.fromSectionId === sectionId) return -valor;
+  return mov.toSectionId === sectionId ? valor : null;
+}
+
+// Supuesto hasta conocer el timeout del servidor de Hola (E-014).
+export const VENTANA_HOLA_MS = 5 * 60_000;
+
+// Solo consulta. No se conecta al envío hasta verificar el GET real en desarrollo.
+// Antes de un futuro reenvío automático hay que volver a consultar la misma clave.
+export async function consultarOperacionHola(
+  consulta: ConsultaMovimientosHola,
+  op: OperacionApiHola,
+  sectionId: string,
+  desde: string,
+  ahora = Date.now(),
+  ventanaMs = VENTANA_HOLA_MS
+) {
+  const clave = `paila:${op.operacionId}`;
+  const ilegible = { estado: "dudosa", aviso: "No se pudo leer el movimiento de Hola." } as const;
+  try {
+    const movimientos = await consulta.buscarPorClave(clave, { itemId: op.body.itemId, desde });
+    if (movimientos.length === 0) {
+      return { estado: ahora - Date.parse(desde) >= ventanaMs ? "pendiente" : "dudosa" } as const;
+    }
+    if (movimientos.some((m) =>
+      !m.id || !m.notes?.startsWith(`[${clave}]`) || m.itemId !== op.body.itemId ||
+      m.movementType !== op.body.movementType || m.toSectionId !== sectionId ||
+      deltaParaSeccion(m, sectionId) !== op.body.quantityDelta * 1000
+    )) return ilegible;
+    return {
+      estado: "exito",
+      holaMovimientoId: movimientos[0].id,
+      aviso: movimientos.length > 1 ? "Posible duplicado en Hola. Revisa los movimientos." : null,
+    } as const;
+  } catch {
+    return ilegible;
+  }
 }
 
 export interface ResultadoEnvioHola {
