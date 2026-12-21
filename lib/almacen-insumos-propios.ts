@@ -18,6 +18,10 @@ export function idCerveceria({ cerveceria }: ContextoLocal): string {
   return id;
 }
 
+function pertenece(ctx: ContextoLocal, breweryId: string) {
+  return breweryId === idCerveceria(ctx) || (!!ctx.cerveceria.localId && breweryId === ctx.cerveceria.localId);
+}
+
 export function recortar(texto: string, limite: number): string {
   return Array.from(texto.trim()).slice(0, limite).join("");
 }
@@ -40,14 +44,34 @@ function leerLista<T>(almacen: AlmacenTexto, clave: Clave): T[] {
   return datos;
 }
 
+/**
+ * Al recibir el id remoto se conserva la misma cervecería. Los filtros admiten
+ * ambas claves, así que tras un corte se puede retomar sin perder operaciones.
+ */
+export function adoptarIdCerveceria({ almacen, cerveceria: { id, localId } }: ContextoLocal) {
+  if (!id.trim() || !localId.trim() || id === localId) return;
+  for (const clave of Object.values(CLAVES_LOCALES)) {
+    const filas = leerLista<{ breweryId: string; payload?: unknown }>(almacen, clave);
+    let cambio = false;
+    for (const fila of filas) {
+      if (fila.breweryId !== localId) continue;
+      fila.breweryId = id;
+      cambio = true;
+      if (clave === CLAVES_LOCALES.cola && fila.payload && typeof fila.payload === "object" &&
+          "breweryId" in fila.payload && fila.payload.breweryId === localId) {
+        fila.payload.breweryId = id;
+      }
+    }
+    if (cambio) almacen.setItem(clave, JSON.stringify(filas));
+  }
+}
+
 export function leerLocales<T extends CampoSync>(ctx: ContextoLocal, clave: Clave, incluirBajas = false): T[] {
-  const id = idCerveceria(ctx);
-  return leerLista<T>(ctx.almacen, clave).filter((r) => r.breweryId === id && (incluirBajas || !r.deletedAt));
+  return leerLista<T>(ctx.almacen, clave).filter((r) => pertenece(ctx, r.breweryId) && (incluirBajas || !r.deletedAt));
 }
 
 export function leerCola(ctx: ContextoLocal): OperacionCola[] {
-  const id = idCerveceria(ctx);
-  return leerLista<OperacionCola>(ctx.almacen, CLAVES_LOCALES.cola).filter((o) => o.breweryId === id);
+  return leerLista<OperacionCola>(ctx.almacen, CLAVES_LOCALES.cola).filter((o) => pertenece(ctx, o.breweryId));
 }
 
 function reintentable(op: OperacionCola) {
@@ -61,8 +85,7 @@ export function operacionesPendientes(ctx: ContextoLocal) {
 /** Una operación rechazada sigue visible, pero ni siquiera una respuesta tardía la reactiva. */
 export function registrarResultado(ctx: ContextoLocal, operacionId: string, resultado: EstadoSincronizacion) {
   const lista = leerLista<OperacionCola>(ctx.almacen, CLAVES_LOCALES.cola);
-  const id = idCerveceria(ctx);
-  const op = lista.find((o) => o.breweryId === id && o.operacionId === operacionId);
+  const op = lista.find((o) => pertenece(ctx, o.breweryId) && o.operacionId === operacionId);
   if (!op || !reintentable(op)) return false;
   op.sincronizacion = resultado;
   op.intentos++;
@@ -94,9 +117,9 @@ export function cambiarLocal<T extends CampoSync>(
   const repetida = cola.find((op) => op.operacionId === operacionId);
   const lista = leerLista<T>(almacen, clave);
   const id = localId ?? repetida?.localId ?? nuevoIdLocal();
-  const previo = lista.find((r) => r.breweryId === breweryId && r.localId === id);
+  const previo = lista.find((r) => pertenece(ctx, r.breweryId) && r.localId === id);
   if (repetida) {
-    if (repetida.breweryId !== breweryId || repetida.entidad !== entidad || repetida.localId !== id ||
+    if (!pertenece(ctx, repetida.breweryId) || repetida.entidad !== entidad || repetida.localId !== id ||
         repetida.accion !== accion || !previo) throw new Error("La operación pertenece a otro registro.");
     return previo;
   }
@@ -112,7 +135,7 @@ export function cambiarLocal<T extends CampoSync>(
     updatedAt: previo?.updatedAt ?? "", deletedAt: accion === "baja" ? ahora : null,
     ultimaOperacionId: operacionId,
   };
-  const { registro, payload } = construir(sync, previo, lista.filter((r) => r.breweryId === breweryId));
+  const { registro, payload } = construir(sync, previo, lista.filter((r) => pertenece(ctx, r.breweryId)));
   cola.push({
     operacionId, breweryId, entidad, localId: id, accion, payload, creadaEn: ahora,
     intentos: 0, sincronizacion: { estado: "pendiente" },

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  borrarInsumoPropio, guardarInsumoPropio, leerCola, leerInsumosPropios,
+  adoptarIdCerveceria, borrarInsumoPropio, guardarInsumoPropio, leerCola, leerInsumosPropios,
   operacionesPendientes, registrarResultado, type ContextoLocal,
 } from "../lib/almacen-insumos-propios";
 import { CLAVES_LOCALES, LIMITES_TEXTO } from "../lib/db/tipos-bd";
@@ -153,4 +153,28 @@ test("parecidos incluye un día y 10 %, con numeración anual provisional y baja
   assert.equal(leerBaches(ctx).length, 2);
   assert.equal(leerBaches(ctx, true).find((x) => x.localId === a.localId)?.notasCata, "Seca");
   assert.ok(Object.values(CLAVES_LOCALES).every((k) => k.startsWith("taphaus_bitacora_")));
+});
+
+test("recibir el id del servidor conserva la vista y adoptar dos veces no duplica ni cambia operaciones", () => {
+  const local = contexto();
+  const propio = guardarInsumoPropio(local, ingrediente, "alta");
+  registrarBache(local, base, "bache");
+  const otro = { ...local, cerveceria: { ...local.cerveceria, localId: "local-b" } };
+  guardarInsumoPropio(otro, ingrediente, "otra");
+  const remoto = { ...local, cerveceria: { ...local.cerveceria, id: "servidor-a" } };
+  assert.equal(leerInsumosPropios(remoto)[0].localId, propio.localId);
+  assert.equal(leerBaches(remoto).length, 1);
+  assert.equal(guardarInsumoPropio(remoto, ingrediente, "alta").localId, propio.localId);
+  assert.deepEqual(operacionesPendientes(remoto).map((o) => o.operacionId), ["alta", "bache"]);
+  adoptarIdCerveceria(remoto);
+  adoptarIdCerveceria(remoto);
+  assert.equal(leerInsumosPropios(remoto)[0].breweryId, "servidor-a");
+  assert.equal(leerBaches(remoto)[0].breweryId, "servidor-a");
+  const cola = operacionesPendientes(remoto);
+  assert.deepEqual(cola.map((o) => o.operacionId), ["alta", "bache"]);
+  for (const op of cola) {
+    assert.equal(op.breweryId, "servidor-a");
+    assert.equal((op.payload as { breweryId: string }).breweryId, "servidor-a");
+  }
+  assert.equal(leerCola(otro)[0].breweryId, "local-b");
 });
