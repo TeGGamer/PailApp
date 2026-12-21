@@ -403,6 +403,8 @@ export async function enviarPaqueteAHola(
   bearerToken: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<ResultadoEnvioHola> {
+  if (typeof window === "undefined") return { ok: false, enviados: 0, errores: [FALLO_LOCAL] };
+
   const errores: string[] = [];
   const apiUrl = normalizarApiUrlHola(conexion.apiUrl);
   const businessId = conexion.businessId.trim();
@@ -428,15 +430,12 @@ export async function enviarPaqueteAHola(
 
   if (errores.length > 0) return { ok: false, enviados: 0, errores };
 
-  // Sin navegador solo se admite un transporte inyectado para pruebas en memoria.
-  const enMemoria = typeof window === "undefined" && fetchImpl !== fetch;
   let enviados = 0;
   try {
     return await exclusivo(async () => {
-      const memoria = [registroNuevo(paquete)];
       const ruta = `/business/${businessId}/sections/${sectionId}/inventory/adjust`;
       for (const api of paquete.operacionesApiHola) {
-        const lista = enMemoria ? memoria : cargar();
+        const lista = cargar();
         const r = buscarRegistro(lista, paquete.loteId);
         const op = r.operaciones.find((o) => o.operacionId === api.operacionId);
         if (!op || !mismasCantidades(r, paquete)) throw new Error("El cierre cambió. Revísalo antes de enviar.");
@@ -465,13 +464,13 @@ export async function enviarPaqueteAHola(
         op.enviandoDesde = new Date().toISOString();
         op.ultimoError = null;
         delete op.reintentarDesde;
-        if (!enMemoria) guardar(lista);
+        guardar(lista);
 
         await enviarOperacion(apiUrl + ruta, {
           itemId, quantityDelta: op.quantityDelta, movementType: "production", notes: guardada.body.notes,
         }, token, op, fetchImpl);
         actualizarFecha(r);
-        if (!enMemoria) guardar(lista);
+        guardar(lista);
         if (op.ultimoError) errores.push(`${etiqueta}: ${op.ultimoError}`);
         else enviados++;
       }

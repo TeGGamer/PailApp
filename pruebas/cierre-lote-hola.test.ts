@@ -16,7 +16,7 @@ import { calcularFisicaAltitud, calcularMetricasReceta, calcularTermodinamicaYAg
 import { costearLoteEnMoneda } from "../lib/regiones/costeo-moneda";
 import { defectosPlantaRegion, REGION_DEFECTO } from "../lib/regiones/region";
 import {
-  construirPaqueteHola,
+  prepararCierreHola,
   enviarPaqueteAHola,
   FORMATO_PAILA_HOLA,
   type ConexionHola,
@@ -154,7 +154,7 @@ test("normalización y receta nueva manejan los campos de cierre y empaque 750 m
   assert.equal(nueva.planta?.cierreBotellas750Reales, undefined);
 });
 
-test("puente Hola: genera paquete paila.produccion.hola.v1, notas <= 400 y envía a inventory/adjust", async () => {
+test("puente Hola: genera paquete paila.produccion.hola.v1, notas <= 400 y envía a inventory/adjust", async (t) => {
   const fisica = calcularFisicaAltitud(recetaBase);
   const agua = calcularTermodinamicaYAgua(recetaBase, fisica);
   const metricas = calcularMetricasReceta(recetaBase, fisica, agua);
@@ -183,7 +183,16 @@ test("puente Hola: genera paquete paila.produccion.hola.v1, notas <= 400 y enví
     },
   };
 
-  const paquete = construirPaqueteHola({
+  const datos = new Map<string, string>();
+  const localStorage = {
+    getItem: (clave: string) => datos.get(clave) ?? null,
+    setItem: (clave: string, valor: string) => datos.set(clave, valor),
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage } });
+  const quitarVentana = () => { Reflect.deleteProperty(globalThis, "window"); };
+  t.after(quitarVentana);
+
+  const paquete = await prepararCierreHola({
     receta: recetaBase,
     metricas,
     cierre,
@@ -218,6 +227,7 @@ test("puente Hola: genera paquete paila.produccion.hola.v1, notas <= 400 y enví
     "https://api.holatienda.co/business/11111111-1111-4111-8111-111111111111/sections/22222222-2222-4222-8222-222222222222/inventory/adjust"
   );
 
+  quitarVentana();
   // Render SSR del componente sin fallar
   const html = renderToStaticMarkup(
     createElement(CierreLoteHola, {
