@@ -1,0 +1,135 @@
+-- Pruebas 03 · envasado (balance en ml, merma negativa, umbral), envases que solo se agregan,
+-- reversa exacta y «no borrar con neto ≠ 0 enviado a Hola».
+BEGIN;
+\ir 00_ayudas.sql
+
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('e-1', '2026-09-01', 100000), '[]'::jsonb);
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('e-2', '2026-08-01', 100000), '[]'::jsonb);
+
+-- 1. Merma negativa: se bloquea y no escribe nada (100 L, se envasan 101 L).
+SELECT pruebas.igual('merma negativa bloquea',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-1'),
+     gen_random_uuid(), 100000, 0,
+     '[{"tipo":"barril","volumenMl":50500,"cantidad":2}]'::jsonb) ->> 'ok')::boolean, false);
+SELECT pruebas.igual('nada escrito tras el bloqueo', (SELECT count(*) FROM public.bache_envases), 0::bigint);
+
+-- 2. Umbral sin confirmar (merma 20 % > 10 %): pide confirmación y no escribe.
+SELECT pruebas.igual('umbral pide confirmación',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-1'),
+     gen_random_uuid(), 100000, 10000,
+     '[{"tipo":"barril","volumenMl":20000,"cantidad":4}]'::jsonb) ->> 'requiereConfirmacion')::boolean, true);
+SELECT pruebas.igual('sigue sin envases', (SELECT count(*) FROM public.bache_envases), 0::bigint);
+
+-- 3. Con confirmación: escribe y firma el servidor (criterio 11).
+SELECT pruebas.igual('umbral confirmado',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-1'),
+     '33333333-3333-4333-8333-333333333333', 100000, 10000,
+     '[{"tipo":"barril","volumenMl":20000,"cantidad":3},
+       {"tipo":"caja","volumenMl":330,"unidadEnCaja":"botella","unidadesPorCaja":24,"cantidad":2}]'::jsonb)
+   ->> 'ok')::boolean, true);
+SELECT pruebas.igual('merma calculada por el servidor (100000 - 10000 - 60000 - 15840)',
+  (SELECT merma_envasado_ml FROM public.baches WHERE local_id = 'e-1'), 14160);
+SELECT pruebas.igual('firma la confirmación quien llama',
+  (SELECT merma_confirmada_por FROM public.baches WHERE local_id = 'e-1'),
+  '00000000-0000-4000-a000-0000000000a1'::uuid);
+SELECT pruebas.igual('neto de botellas de 330 ml',
+  (SELECT unidades FROM public.bache_envases_neto n JOIN public.baches b ON b.id = n.batch_id
+    WHERE b.local_id = 'e-1' AND n.tipo_unidad = 'botella' AND n.volumen_ml = 330), 48);
+
+-- 4. El cliente no puede firmar por otro: el servidor reemplaza el valor.
+UPDATE public.baches SET merma_confirmada_por = NULL WHERE local_id = 'e-1';
+SELECT pruebas.falla('sin confirmación, el balance diferido rechaza', $q$ SET CONSTRAINTS ALL IMMEDIATE $q$,
+                     'nadie la confirmó');
+UPDATE public.baches SET merma_confirmada_por = '00000000-0000-4000-a000-0000000000b1' WHERE local_id = 'e-1';
+SELECT pruebas.igual('la firma es de auth.uid()',
+  (SELECT merma_confirmada_por FROM public.baches WHERE local_id = 'e-1'),
+  '00000000-0000-4000-a000-0000000000a1'::uuid);
+
+-- 5. Balance: una merma inventada no cuadra.
+SELECT pruebas.falla('merma inventada', $q$
+  UPDATE public.baches SET merma_envasado_ml = 1 WHERE local_id = 'e-1'
+$q$, 'no cuadra el balance');
+
+-- 6. Envases: solo se agregan.
+SELECT pruebas.falla('UPDATE de un envase', $q$ UPDATE public.bache_envases SET cantidad = 9 $q$,
+                     'permission denied');
+SELECT pruebas.falla('DELETE de un envase', $q$ DELETE FROM public.bache_envases $q$, 'permission denied');
+RESET ROLE;
+SELECT pruebas.falla('UPDATE de un envase como postgres', $q$ UPDATE public.bache_envases SET cantidad = 9 $q$,
+                     'solo admite agregar');
+SELECT pruebas.falla('TRUNCATE de envases', $q$ TRUNCATE public.bache_envases CASCADE $q$, 'solo admite agregar');
+
+-- 7. Una reversa copia exactamente la fila que revierte.
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT pruebas.falla('reversa que no copia la fila', $q$
+  INSERT INTO public.bache_envases (brewery_id, batch_id, operacion_id, movimiento, revierte_id, tipo, volumen_ml, cantidad)
+  SELECT e.brewery_id, e.batch_id, gen_random_uuid(), 'reversa', e.id, e.tipo, e.volumen_ml, 1
+    FROM public.bache_envases e WHERE e.tipo = 'barril' LIMIT 1
+$q$, 'copia exactamente');
+
+-- 8. corregir_envasado: un barril de 20 L pasa a 40 botellas de 500 ml. Cuadra igual.
+SELECT pruebas.igual('corrección por reversa + alta',
+  (public.corregir_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-1'),
+     gen_random_uuid(),
+     ARRAY(SELECT id FROM public.bache_envases WHERE tipo = 'barril'),
+     '[{"tipo":"barril","volumenMl":20000,"cantidad":2},
+       {"tipo":"botella","volumenMl":500,"cantidad":40}]'::jsonb,
+     true) ->> 'ok')::boolean, true);
+SELECT pruebas.igual('merma de envasado sin cambio', (SELECT merma_envasado_ml FROM public.baches WHERE local_id = 'e-1'), 14160);
+
+-- 9. Envío a Hola y borrado: con neto ≠ 0 en Hola no se marca deleted_at.
+INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta)
+SELECT brewery_id, id, '44444444-4444-4444-8444-444444444444', 'produccion', 'barril-20000ml',
+       'item-1', 'negocio-1', 'seccion-1', 2
+  FROM public.baches WHERE local_id = 'e-1';
+SELECT pruebas.igual('la clave la pone el servidor',
+  (SELECT idempotency_key FROM public.envios_hola), 'paila:44444444-4444-4444-8444-444444444444');
+SELECT pruebas.falla('el cliente no cambia el estado del envío', $q$
+  UPDATE public.envios_hola SET estado = 'exito'
+$q$, 'permission denied');
+RESET ROLE;                                          -- la Edge Function (Ola 2) usa service_role
+UPDATE public.envios_hola SET estado = 'enviando', intentos = 1;
+UPDATE public.envios_hola SET estado = 'exito';
+SELECT pruebas.falla('exito es final', $q$ UPDATE public.envios_hola SET estado = 'error' $q$, 'no permitida');
+
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT pruebas.falla('no se borra con neto en Hola', $q$
+  UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-1'
+$q$, 'reversa completa');
+
+-- La reversa completa (-2) deja el neto en 0 y entonces sí se puede marcar borrado.
+INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta)
+SELECT brewery_id, id, gen_random_uuid(), 'reversa', 'barril-20000ml', 'item-1', 'negocio-1', 'seccion-1', -2
+  FROM public.baches WHERE local_id = 'e-1';
+RESET ROLE;
+UPDATE public.envios_hola SET estado = 'enviando' WHERE tipo_envio = 'reversa';
+UPDATE public.envios_hola SET estado = 'exito' WHERE tipo_envio = 'reversa';
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT pruebas.pasa('con neto 0 en Hola se puede borrar', $q$
+  UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-1'
+$q$);
+
+-- 10. Un envío dudoso también impide borrar.
+SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-2'),
+  gen_random_uuid(), 100000, 2000, '[{"tipo":"barril","volumenMl":49000,"cantidad":2}]'::jsonb);
+INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta)
+SELECT brewery_id, id, gen_random_uuid(), 'produccion', 'barril-49000ml', 'item-2', 'negocio-1', 'seccion-1', 2
+  FROM public.baches WHERE local_id = 'e-2';
+RESET ROLE;
+UPDATE public.envios_hola SET estado = 'enviando' WHERE presentacion_clave = 'barril-49000ml';
+UPDATE public.envios_hola SET estado = 'dudosa'   WHERE presentacion_clave = 'barril-49000ml';
+SELECT pruebas.falla('de dudosa no se vuelve a enviando', $q$
+  UPDATE public.envios_hola SET estado = 'enviando' WHERE presentacion_clave = 'barril-49000ml'
+$q$, 'no permitida');
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT pruebas.falla('dudosa impide borrar', $q$
+  UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-2'
+$q$, 'en curso o dudosos');
+
+ROLLBACK;
