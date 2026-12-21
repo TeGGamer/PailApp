@@ -1,0 +1,243 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+import { ajustesPlantaDe } from "../lib/brewing/ajustes-planta";
+import { calcularCierreLote } from "../lib/brewing/cierre-lote";
+import { calcularCosteoLote } from "../lib/brewing/planta";
+import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
+import {
+  borrarCierreHola, CLAVE_LOTES_HOLA, confirmarOperacionHola, consultarOperacionHola,
+  deltaParaSeccion, enviarPaqueteAHola, leerCierresHola, milesimasHola, prepararCierreHola,
+  recuperarCierresHola, VENTANA_HOLA_MS,
+  type ConsultaMovimientosHola, type MovimientoHola, type PaqueteProduccionHola,
+} from "../lib/hola/puente-hola";
+
+const receta = RECETAS_EJEMPLO[0];
+const conexion = {
+  apiUrl: "https://hola.invalid",
+  businessId: crypto.randomUUID(),
+  sectionId: crypto.randomUUID(),
+  itemIds: { "keg-20l": crypto.randomUUID(), "keg-30l": crypto.randomUUID(), "keg-50l": crypto.randomUUID() },
+};
+const entrada = {
+  receta, conexion, moneda: "COP" as const,
+  metricas: { abv: 5, ibuRealAltura: 20, srm: 4, og: 1.05, fg: 1.01 },
+  costeo: calcularCosteoLote(receta, ajustesPlantaDe(receta)),
+  cierre: calcularCierreLote({ litrosLote: 450, barriles20: 10 }),
+};
+const token = "solo-en-memoria";
+const enviar = (p: PaqueteProduccionHola, transporte: typeof fetch) =>
+  enviarPaqueteAHola(p, conexion, token, transporte);
+const respuesta = (status = 201) => Response.json({
+  movement: { id: "mov-1" }, currentStock: "12.000", detalle: token,
+}, { status });
+const primera = () => leerCierresHola()[0].operaciones[0];
+
+let datos: string;
+let falla = false;
+beforeEach(() => {
+  datos = "[]";
+  falla = false;
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {
+    localStorage: {
+      getItem: (clave: string) => clave === CLAVE_LOTES_HOLA ? datos : null,
+      setItem(clave: string, valor: string) {
+        assert.equal(clave, CLAVE_LOTES_HOLA);
+        if (falla && valor.includes('"enviando"')) throw new Error("Sin cuota");
+        datos = valor;
+      },
+    },
+  } });
+});
+afterEach(() => { Reflect.deleteProperty(globalThis, "window"); });
+
+test("copiar, descargar y enviar reutilizan lote y operaciones, hasta pedir otra producción", async () => {
+  const copiar = await prepararCierreHola(entrada);
+  const editar = { ...entrada, cierre: { ...entrada.cierre, barriles20Netos: 9 } };
+  const descargar = await prepararCierreHola(editar);
+  const subir = await prepararCierreHola(editar);
+  assert.equal(subir.formato, "paila.produccion.hola.v1.1");
+  for (const p of [descargar, subir]) {
+    assert.equal(p.loteId, copiar.loteId);
+    assert.equal(p.operacionesApiHola[0].operacionId, copiar.operacionesApiHola[0].operacionId);
+    assert.equal(p.operacionesApiHola[0].body.quantityDelta, 9);
+  }
+  await enviar(subir, async () => respuesta(401));
+  await assert.rejects(prepararCierreHola(entrada), /congeladas/);
+  assert.equal((await prepararCierreHola(editar)).loteId, copiar.loteId);
+  assert.notEqual((await prepararCierreHola(entrada, true)).loteId, copiar.loteId);
+});
+
+test("un nombre de 500 caracteres no corta la clave UUID", async () => {
+  const p = await prepararCierreHola({ ...entrada, receta: { ...receta, nombre: "x".repeat(500) } });
+  const op = p.operacionesApiHola[0];
+  assert.match(op.operacionId, /^[\da-f-]{36}$/);
+  assert.ok(op.body.notes.startsWith(`[paila:${op.operacionId}] Paila · `));
+  assert.ok(op.body.notes.length <= 400);
+});
+
+test("doble clic concurrente guarda enviando antes del único POST y persiste el resultado sin token", async () => {
+  const p = await prepararCierreHola(entrada);
+  let llamadas = 0;
+  const post = async () => {
+    llamadas++;
+    assert.equal(primera().estado, "enviando");
+    await Promise.resolve();
+    return respuesta();
+  };
+  await Promise.all([enviar(p, post), enviar(p, post)]);
+  assert.equal(llamadas, 1);
+  assert.equal(primera().estado, "exito");
+  assert.equal(primera().holaMovimientoId, "mov-1");
+  assert.equal(primera().currentStock, "12.000");
+  assert.ok(!datos.includes(token));
+});
+
+test("si no se guarda enviando, avisa y no hay POST", async () => {
+  const p = await prepararCierreHola(entrada);
+  falla = true;
+  let llamadas = 0;
+  const res = await enviar(p, async () => { llamadas++; return respuesta(); });
+  assert.match(res.errores.join(" "), /almacenamiento/);
+  assert.equal(llamadas, 0);
+  assert.equal(primera().intentos, 0);
+});
+
+test("401 en la segunda de tres: solo se vuelve a enviar la pendiente", async () => {
+  const p = await prepararCierreHola({
+    ...entrada, cierre: calcularCierreLote({ litrosLote: 450, barriles20: 1, barriles30: 1, barriles50: 1 }),
+  });
+  const ids: string[] = [];
+  const post: typeof fetch = async (_, init) => {
+    ids.push(JSON.parse(String(init?.body)).itemId);
+    return respuesta(ids.length === 2 ? 401 : 201);
+  };
+  await enviar(p, post);
+  assert.deepEqual(leerCierresHola()[0].operaciones.map((op) => op.estado), ["exito", "pendiente", "exito"]);
+  assert.equal((await enviar(p, post)).enviados, 1);
+  assert.deepEqual(ids, [...Object.values(conexion.itemIds), conexion.itemIds["keg-30l"]]);
+});
+
+test("429 queda pendiente y respeta la espera de Retry-After", async () => {
+  const p = await prepararCierreHola(entrada);
+  const inicio = Date.now();
+  await enviar(p, async () => new Response("", { status: 429, headers: { "Retry-After": "120" } }));
+  await enviar(p, async () => respuesta());
+  assert.equal(primera().estado, "pendiente");
+  assert.equal(primera().intentos, 1);
+  assert.ok(primera().reintentarDesde! >= inicio + 120_000);
+});
+
+for (const status of [400, 403, 404, 503]) {
+  test(`HTTP ${status} no se reintenta`, async () => {
+    const p = await prepararCierreHola(entrada);
+    await enviar(p, async () => Response.json({ code: "INSUFFICIENT_ORIGIN_STOCK" }, { status }));
+    await enviar(p, async () => respuesta());
+    assert.equal(primera().estado, status === 503 ? "dudosa" : "error");
+    assert.equal(primera().intentos, 1);
+    if (status === 400) assert.match(primera().ultimoError!, /insuficiente/);
+  });
+}
+
+test("a los 60 s se aborta y queda dudosa hasta la confirmación manual", async (t) => {
+  const p = await prepararCierreHola(entrada);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  // Web Locks puede conceder el turno de forma asíncrona. Avanzar el reloj
+  // solo una vez que el POST tenga un temporizador y su listener de aborto.
+  let abortadaAntes = false;
+  await enviar(p, async (_, init) => new Promise((_, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(new Error("timeout")));
+    t.mock.timers.tick(59_999);
+    abortadaAntes = Boolean(init?.signal?.aborted);
+    t.mock.timers.tick(1);
+  }));
+  assert.equal(abortadaAntes, false);
+  await enviar(p, async () => respuesta());
+  assert.equal(primera().estado, "dudosa");
+  assert.equal(primera().intentos, 1);
+  await confirmarOperacionHola(p.loteId, primera().operacionId, false);
+  assert.equal(primera().estado, "pendiente");
+  await enviar(p, async () => { throw new Error("sin red"); });
+  await confirmarOperacionHola(p.loteId, primera().operacionId, true);
+  assert.equal(primera().estado, "exito");
+});
+
+test("reabrir transforma enviando en dudosa, protege del borrado y del límite de 50", async () => {
+  const p = await prepararCierreHola(entrada);
+  datos = datos.replace('"pendiente"', '"enviando"');
+  await assert.rejects(borrarCierreHola(p.loteId));
+  await recuperarCierresHola();
+  assert.equal(primera().estado, "dudosa");
+  await assert.rejects(borrarCierreHola(p.loteId));
+  for (let i = 0; i < 50; i++) await prepararCierreHola(entrada, true);
+  assert.equal(leerCierresHola().find((r) => r.loteId === p.loteId)?.operaciones[0].estado, "dudosa");
+});
+
+test("v1 solo da por recibidos los cierres con enviadoEn y conserva la identidad al migrar", async () => {
+  await prepararCierreHola(entrada);
+  const viejo = JSON.parse(datos)[0];
+  delete viejo.operaciones;
+  viejo.paquete.formato = "paila.produccion.hola.v1";
+  delete viejo.paquete.operacionesApiHola[0].operacionId;
+  viejo.paquete.operacionesApiHola[0].body.notes = "Paila · anterior";
+  datos = JSON.stringify([viejo, { ...viejo, loteId: "otro", enviadoEn: viejo.cerradoEn }]);
+  const lista = await recuperarCierresHola();
+  assert.deepEqual(lista.map((r) => r.operaciones[0].estado), ["dudosa", "exito"]);
+  assert.equal(primera().operacionId, lista[0].operaciones[0].operacionId);
+});
+
+const ahora = Date.now();
+const desde = new Date(ahora - 1000).toISOString();
+const movimiento: MovimientoHola = {
+  id: crypto.randomUUID(), itemId: conexion.itemIds["keg-20l"], movementType: "production",
+  quantity: "10.000", notes: null, fromSectionId: null, toSectionId: conexion.sectionId,
+  actorId: crypto.randomUUID(), createdAt: new Date(ahora).toISOString(),
+};
+
+test("milésimas exactas y sentido de la transferencia", () => {
+  assert.equal(milesimasHola("10.000"), 10000);
+  assert.equal(milesimasHola("-2.5"), -2500);
+  for (const q of ["1e3", "abc", "1.1234", "1000000000"]) assert.equal(milesimasHola(q), null);
+  const mov = { ...movimiento, movementType: "transfer" as const, fromSectionId: "a", toSectionId: "b" };
+  assert.equal(deltaParaSeccion(mov, "a"), -10000);
+  assert.equal(deltaParaSeccion(mov, "b"), 10000);
+});
+
+function simularConsulta(filas: MovimientoHola[]): ConsultaMovimientosHola {
+  const get = (notesPrefix: string, since: string, itemId?: string) => {
+    if (!since || !since.endsWith("Z") || !Number.isFinite(Date.parse(since)) ||
+        ahora - Date.parse(since) > 90 * 86_400_000 || notesPrefix.length < 8) {
+      throw Object.assign(new Error("VALIDATION_ERROR"), { status: 400 });
+    }
+    const items = filas.filter((m) => m.notes?.startsWith(notesPrefix) &&
+      (m.fromSectionId === conexion.sectionId || m.toSectionId === conexion.sectionId) &&
+      (!itemId || m.itemId === itemId) && Date.parse(m.createdAt) >= Date.parse(since)
+    ).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+    return { items, nextCursor: null };
+  };
+  return {
+    async buscarPorClave(clave, filtro) {
+      return get(`[${clave}]`, filtro.desde, filtro.itemId).items;
+    },
+  };
+}
+
+test("consulta por clave: exige since, espera, vuelve a consultar y detecta duplicados sin reenviar", async () => {
+  const p = await prepararCierreHola(entrada);
+  const api = p.operacionesApiHola[0];
+  const filas: MovimientoHola[] = [];
+  const consulta = simularConsulta(filas);
+  const clave = `paila:${api.operacionId}`;
+  await assert.rejects(consulta.buscarPorClave(clave, { desde: "" }), { status: 400 });
+  const revisar = (tiempo: number) => consultarOperacionHola(consulta, api, conexion.sectionId, desde, tiempo);
+  assert.equal((await revisar(ahora)).estado, "dudosa");
+  assert.equal((await revisar(ahora + VENTANA_HOLA_MS)).estado, "pendiente");
+  filas.push({ ...movimiento, notes: api.body.notes });
+  assert.equal((await revisar(ahora + VENTANA_HOLA_MS + 1)).estado, "exito");
+  filas.push({ ...filas[0], id: crypto.randomUUID() });
+  const doble = await revisar(ahora);
+  assert.equal(doble.estado, "exito");
+  assert.match(doble.aviso!, /duplicado/);
+  filas[0].quantity = "1e3";
+  assert.equal((await revisar(ahora)).estado, "dudosa");
+  assert.equal(primera().intentos, 0);
+});

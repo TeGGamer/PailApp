@@ -121,7 +121,23 @@ export interface PaqueteProduccionHola {
   operacionesApiHola: OperacionApiHola[];
 }
 
+export interface EstadoOperacionHola {
+  operacionId: string;
+  presentacionClave: ClavePresentacionHola;
+  quantityDelta: number;
+  estado: "pendiente" | "enviando" | "exito" | "error" | "dudosa";
+  intentos: number;
+  ultimoError: string | null;
+  holaMovimientoId: string | null;
+  currentStock: number | string | null;
+  enviandoDesde: string | null;
+  reintentarDesde?: number;
+  confirmadoEn?: string;
+}
+
 export interface RegistroCierreHola {
+  operaciones: EstadoOperacionHola[];
+  apiUrl?: string;
   loteId: string;
   fechaProduccion: string;
   cerradoEn: string;
@@ -310,7 +326,6 @@ export function construirPaqueteHola(entrada: EntradaPaqueteHola): PaqueteProduc
   };
 }
 
-
 export interface MovimientoHola {
   id: string;
   itemId: string;
@@ -413,42 +428,107 @@ export async function enviarPaqueteAHola(
 
   if (errores.length > 0) return { ok: false, enviados: 0, errores };
 
+  // Sin navegador solo se admite un transporte inyectado para pruebas en memoria.
+  const enMemoria = typeof window === "undefined" && fetchImpl !== fetch;
   let enviados = 0;
-  for (const op of paquete.operacionesApiHola) {
-    const itemId = (conexion.itemIds[op.presentacionClave] ?? op.body.itemId).trim();
-    const url = `${apiUrl}/business/${businessId}/sections/${sectionId}/inventory/adjust`;
-    const controlador = new AbortController();
-    const timer = setTimeout(() => controlador.abort(), 20_000);
-    try {
-      const resp = await fetchImpl(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          ...op.body,
-          itemId,
-        }),
-        signal: controlador.signal,
-      });
-      if (!resp.ok) {
-        const detalle = await resp.text().catch(() => "");
-        errores.push(
-          `${PRESENTACIONES_HOLA[op.presentacionClave].etiqueta}: HTTP ${resp.status}${detalle ? ` (${detalle.slice(0, 120)})` : ""}`
-        );
-        continue;
-      }
-      enviados += 1;
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      errores.push(`${PRESENTACIONES_HOLA[op.presentacionClave].etiqueta}: ${msg}`);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+  try {
+    return await exclusivo(async () => {
+      const memoria = [registroNuevo(paquete)];
+      const ruta = `/business/${businessId}/sections/${sectionId}/inventory/adjust`;
+      for (const api of paquete.operacionesApiHola) {
+        const lista = enMemoria ? memoria : cargar();
+        const r = buscarRegistro(lista, paquete.loteId);
+        const op = r.operaciones.find((o) => o.operacionId === api.operacionId);
+        if (!op || !mismasCantidades(r, paquete)) throw new Error("El cierre cambió. Revísalo antes de enviar.");
+        const etiqueta = PRESENTACIONES_HOLA[op.presentacionClave].etiqueta;
+        if (op.estado === "exito") continue;
+        if (op.estado !== "pendiente" || (op.reintentarDesde ?? 0) > Date.now()) {
+          errores.push(`${etiqueta}: ${op.ultimoError ?? "Verifica el movimiento en Hola."}`);
+          continue;
+        }
 
-  return { ok: errores.length === 0 && enviados === paquete.operacionesApiHola.length, enviados, errores };
+        const guardada = r.paquete.operacionesApiHola.find((o) => o.operacionId === op.operacionId)!;
+        if (!guardada.body.notes.startsWith(`[paila:${op.operacionId}] `) || guardada.body.notes.length > 400) {
+          throw new Error("No se pudo verificar la clave del movimiento guardado.");
+        }
+        const itemId = (conexion.itemIds[op.presentacionClave] ?? guardada.body.itemId).trim();
+        if (!esUuidValido(itemId) || (r.apiUrl && r.apiUrl !== apiUrl) ||
+            (guardada.ruta !== ruta && !guardada.ruta.includes(":")) ||
+            (guardada.body.itemId && guardada.body.itemId !== itemId)) {
+          throw new Error("El destino cambió. Revisa la API, el negocio, la planta y los artículos del cierre.");
+        }
+        r.apiUrl = apiUrl;
+        guardada.ruta = ruta;
+        guardada.body.itemId = itemId;
+        op.estado = "enviando";
+        op.intentos++;
+        op.enviandoDesde = new Date().toISOString();
+        op.ultimoError = null;
+        delete op.reintentarDesde;
+        if (!enMemoria) guardar(lista);
+
+        await enviarOperacion(apiUrl + ruta, {
+          itemId, quantityDelta: op.quantityDelta, movementType: "production", notes: guardada.body.notes,
+        }, token, op, fetchImpl);
+        actualizarFecha(r);
+        if (!enMemoria) guardar(lista);
+        if (op.ultimoError) errores.push(`${etiqueta}: ${op.ultimoError}`);
+        else enviados++;
+      }
+      return { ok: errores.length === 0, enviados, errores };
+    });
+  } catch (error) {
+    errores.push(error instanceof Error ? error.message : FALLO_LOCAL);
+    return { ok: false, enviados, errores };
+  }
+}
+
+async function enviarOperacion(
+  url: string, body: OperacionApiHola["body"], token: string, op: EstadoOperacionHola, fetchImpl: typeof fetch
+) {
+  const controlador = new AbortController();
+  const timer = setTimeout(() => controlador.abort(), 60_000);
+  try {
+    const resp = await fetchImpl(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+      signal: controlador.signal,
+    });
+    if (resp.ok) {
+      const datos = await resp.json().catch(() => null);
+      op.estado = "exito";
+      op.confirmadoEn = new Date().toISOString();
+      const id = datos?.movement?.id;
+      const stock = datos?.currentStock;
+      op.holaMovimientoId = typeof id === "string" && !id.includes(token) ? id : null;
+      op.currentStock = typeof stock === "number" || (typeof stock === "string" && milesimasHola(stock) !== null)
+        ? stock : null;
+    } else if (resp.status === 401) {
+      op.estado = "pendiente";
+      op.ultimoError = "Ingresa un token de sesión nuevo y vuelve a enviar.";
+    } else if (resp.status === 429) {
+      const valor = resp.headers.get("Retry-After") ?? "";
+      const hasta = /^\d+$/.test(valor) ? Date.now() + Number(valor) * 1000 : Date.parse(valor);
+      op.estado = "pendiente";
+      op.reintentarDesde = hasta > Date.now() && hasta < 8.64e15 ? hasta : Date.now() + 60_000;
+      op.ultimoError = `Espera hasta ${new Date(op.reintentarDesde).toLocaleString()} para reintentar.`;
+    } else if ([400, 403, 404].includes(resp.status)) {
+      const detalle = await resp.text().catch(() => "");
+      op.estado = "error";
+      op.ultimoError = detalle.includes("INSUFFICIENT_ORIGIN_STOCK")
+        ? "Stock insuficiente en la planta de origen. No se reintentará."
+        : `Hola rechazó el movimiento (HTTP ${resp.status}). No se reintentará.`;
+    } else {
+      op.estado = "dudosa";
+      op.ultimoError = `Respuesta HTTP ${resp.status}. Verifica en Hola si llegó.`;
+    }
+  } catch {
+    op.estado = "dudosa";
+    op.ultimoError = "Sin respuesta de Hola. Verifica si llegó antes de reintentar.";
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /* ───────── Persistencia local (sin guardar tokens en localStorage) ───────── */
@@ -493,58 +573,175 @@ export function guardarConexionHola(conexion: ConexionHola): boolean {
   }
 }
 
-export function leerCierresHola(): RegistroCierreHola[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(CLAVE_LOTES_HOLA);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (x): x is RegistroCierreHola =>
-        !!x &&
-        typeof x === "object" &&
-        typeof (x as RegistroCierreHola).loteId === "string" &&
-        typeof (x as RegistroCierreHola).paquete === "object" &&
-        (x as RegistroCierreHola).paquete !== null
-    );
-  } catch {
-    return [];
-  }
-}
-
-function escribirCierresHola(lista: RegistroCierreHola[]): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    window.localStorage.setItem(CLAVE_LOTES_HOLA, JSON.stringify(lista.slice(0, 50)));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function guardarCierreHola(paquete: PaqueteProduccionHola, enviadoEn: string | null = null): RegistroCierreHola[] {
-  const actual = leerCierresHola().filter((r) => r.loteId !== paquete.loteId);
-  const nuevo: RegistroCierreHola = {
+function registroNuevo(paquete: PaqueteProduccionHola): RegistroCierreHola {
+  return {
     loteId: paquete.loteId,
     fechaProduccion: paquete.fechaProduccion,
     cerradoEn: paquete.cerradoEn,
-    enviadoEn,
+    enviadoEn: null,
     paquete,
+    operaciones: paquete.operacionesApiHola.map(({ operacionId, presentacionClave, body }) => ({
+      operacionId, presentacionClave, quantityDelta: body.quantityDelta,
+      estado: "pendiente", intentos: 0, ultimoError: null, holaMovimientoId: null,
+      currentStock: null, enviandoDesde: null,
+    })),
   };
-  const siguiente = [nuevo, ...actual].slice(0, 50);
-  escribirCierresHola(siguiente);
+}
+
+const FALLO_LOCAL = "No se pudo guardar o leer el cierre. Revisa el almacenamiento local antes de continuar.";
+const OCUPADO = "Hay otra operación de Hola en curso. Espera a que termine.";
+let enCurso = false;
+
+// Una sola lista en localStorage. Evitar que dos pestañas sobrescriban cambios
+// incluso cuando envían lotes distintos. No encolar un segundo clic de envío.
+async function exclusivo<T>(accion: () => T | Promise<T>, esperar = false): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks) {
+    // Devolver siempre una promesa, incluso si la validación falla sincrónicamente.
+    return navigator.locks.request(CLAVE_LOTES_HOLA, { ifAvailable: !esperar }, async (lock) => {
+      if (!lock) throw new Error(OCUPADO);
+      return accion();
+    });
+  }
+  if (enCurso) throw new Error(OCUPADO);
+  enCurso = true;
+  try {
+    return await accion();
+  } finally {
+    enCurso = false;
+  }
+}
+
+function cargar(): RegistroCierreHola[] {
+  try {
+    const lista: RegistroCierreHola[] = JSON.parse(window.localStorage.getItem(CLAVE_LOTES_HOLA) ?? "[]");
+    for (const r of lista) {
+      if (String(r.paquete.formato) === "paila.produccion.hola.v1") {
+        r.paquete.formato = FORMATO_PAILA_HOLA;
+        for (const op of r.paquete.operacionesApiHola) {
+          op.operacionId = nuevoIdHola();
+          op.body.notes = conClave(op.operacionId, op.body.notes);
+        }
+        r.operaciones = registroNuevo(r.paquete).operaciones;
+        for (const op of r.operaciones) {
+          op.estado = r.enviadoEn ? "exito" : "dudosa";
+          op.intentos = 1; // v1 no distingue un fallo de una exportación sin envío
+        }
+      }
+      if (r.paquete.formato !== FORMATO_PAILA_HOLA || !Array.isArray(r.operaciones) ||
+          !r.paquete.cerveza || !r.paquete.rendimiento || !Array.isArray(r.paquete.operacionesApiHola) ||
+          r.operaciones.length !== r.paquete.operacionesApiHola.length ||
+          r.operaciones.some((o, i) => !esUuidValido(o.operacionId) ||
+            !Object.hasOwn(PRESENTACIONES_HOLA, o.presentacionClave) ||
+            !Number.isSafeInteger(o.quantityDelta) || o.quantityDelta < 1 ||
+            o.operacionId !== r.paquete.operacionesApiHola[i].operacionId ||
+            o.presentacionClave !== r.paquete.operacionesApiHola[i].presentacionClave ||
+            o.quantityDelta !== r.paquete.operacionesApiHola[i].body.quantityDelta)
+      ) throw new Error(FALLO_LOCAL);
+    }
+    return lista;
+  } catch {
+    throw new Error(FALLO_LOCAL);
+  }
+}
+
+export function leerCierresHola(): RegistroCierreHola[] {
+  try {
+    return cargar();
+  } catch {
+    return []; // Solo vista. Las escrituras usan cargar() y fallan si no se pudo leer.
+  }
+}
+
+function guardar(lista: RegistroCierreHola[]) {
+  const conservar = (r: RegistroCierreHola) =>
+    r.operaciones.some((o) => o.estado !== "exito" && o.estado !== "error");
+  const siguiente = lista.filter((r, i) => i < 50 || conservar(r));
+  try {
+    window.localStorage.setItem(CLAVE_LOTES_HOLA, JSON.stringify(siguiente));
+  } catch {
+    throw new Error(FALLO_LOCAL);
+  }
   return siguiente;
 }
 
-export function marcarCierreEnviado(loteId: string, enviadoEn = new Date().toISOString()): RegistroCierreHola[] {
-  const siguiente = leerCierresHola().map((r) => (r.loteId === loteId ? { ...r, enviadoEn } : r));
-  escribirCierresHola(siguiente);
-  return siguiente;
+export function recuperarCierresHola() {
+  return exclusivo(() => {
+    const lista = cargar();
+    for (const r of lista) {
+      for (const op of r.operaciones) {
+        if (op.estado === "enviando") {
+          op.estado = "dudosa";
+          op.ultimoError = "Se interrumpió el envío. Verifica en Hola si llegó.";
+        }
+      }
+    }
+    return lista.length ? guardar(lista) : lista;
+  }, true);
 }
 
-export function borrarCierreHola(loteId: string): RegistroCierreHola[] {
-  const siguiente = leerCierresHola().filter((r) => r.loteId !== loteId);
-  escribirCierresHola(siguiente);
-  return siguiente;
+export function cierreCongelado(r: RegistroCierreHola) {
+  return r.operaciones.some((o) => o.estado !== "pendiente" || o.intentos > 0);
+}
+
+function mismasCantidades(r: RegistroCierreHola, paquete: PaqueteProduccionHola) {
+  return r.operaciones.length === paquete.operacionesApiHola.length &&
+    r.operaciones.every((o, i) => o.presentacionClave === paquete.operacionesApiHola[i].presentacionClave &&
+      o.quantityDelta === paquete.operacionesApiHola[i].body.quantityDelta);
+}
+
+export function prepararCierreHola(entrada: EntradaPaqueteHola, nuevo = false) {
+  return exclusivo(() => {
+    const lista = cargar();
+    const previo = nuevo ? undefined : lista.find((r) => r.paquete.cerveza.recetaId === entrada.receta.id);
+    const paquete = construirPaqueteHola({
+      ...entrada,
+      loteId: previo?.loteId,
+      cerradoEn: previo?.cerradoEn,
+      fechaProduccion: previo?.fechaProduccion,
+      operacionesPrevias: previo?.paquete.operacionesApiHola,
+    });
+    if (previo && cierreCongelado(previo)) {
+      if (!mismasCantidades(previo, paquete)) {
+        throw new Error("Las cantidades ya están congeladas. Para otra producción, inicia un cierre nuevo.");
+      }
+      return previo.paquete;
+    }
+    const registro = registroNuevo(paquete);
+    guardar([registro, ...lista.filter((r) => r !== previo)]);
+    return paquete;
+  });
+}
+
+function buscarRegistro(lista: RegistroCierreHola[], loteId: string) {
+  const r = lista.find((x) => x.loteId === loteId);
+  if (!r) throw new Error("Ya no se encuentra este cierre.");
+  return r;
+}
+
+function actualizarFecha(r: RegistroCierreHola) {
+  if (r.operaciones.every((o) => o.estado === "exito")) r.enviadoEn ??= new Date().toISOString();
+}
+
+export function confirmarOperacionHola(loteId: string, operacionId: string, llego: boolean) {
+  return exclusivo(() => {
+    const lista = cargar();
+    const r = buscarRegistro(lista, loteId);
+    const op = r.operaciones.find((o) => o.operacionId === operacionId);
+    if (op?.estado !== "dudosa") throw new Error("La operación ya no está en duda.");
+    op.estado = llego ? "exito" : "pendiente";
+    op.ultimoError = null;
+    actualizarFecha(r);
+    return guardar(lista);
+  });
+}
+
+export function borrarCierreHola(loteId: string) {
+  return exclusivo(() => {
+    const lista = cargar();
+    const r = buscarRegistro(lista, loteId);
+    if (r.operaciones.some((o) => o.estado === "enviando" || o.estado === "dudosa")) {
+      throw new Error("Confirma primero las operaciones en curso o dudosas.");
+    }
+    return guardar(lista.filter((x) => x !== r));
+  });
 }
