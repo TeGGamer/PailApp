@@ -232,6 +232,8 @@ export interface CampoSync {
 /** Sin `owner_user_id` (el dueño es un rol) y sin `hola_store_id` ni `hola_api_url` (van al vínculo, Ola 2). */
 export interface Cerveceria {
   readonly id: string;
+  /** Lo genera el dispositivo. `UNIQUE (creado_por, local_id)` hace idempotente `crear_cerveceria`. */
+  readonly localId: string;
   nombre: string;
   /** ISO 3166-1 alfa-2, por defecto CO. */
   pais: string;
@@ -245,6 +247,8 @@ export interface Cerveceria {
   readonly creadoPor: string;
   /** Política H: si el único miembro borra su cuenta, la cervecería se archiva. */
   readonly archivadaEn: string | null;
+  /** Cuándo entró el primer `owner`. Después, el creador ya no puede volver a agregarse solo. */
+  readonly fundadaEn: string | null;
   readonly creadoEn: string;
   readonly updatedAt: string;
 }
@@ -500,6 +504,7 @@ export interface EnvioHolaRegistrado extends Autoria {
   /** `paila:<operacionId>`. */
   readonly idempotencyKey: string;
   tipoEnvio: TipoEnvioHola;
+  /** Clave canónica `clavePresentacion()` de `lib/db/unidades.ts` (p. ej. `barril-20000ml`). */
   presentacionClave: string;
   holaItemId: string;
   /** NULL hasta que exista `cerveceria_vinculos` (Ola 2). */
@@ -509,9 +514,41 @@ export interface EnvioHolaRegistrado extends Autoria {
   quantityDelta: number;
   estado: EstadoEnvioHola;
   intentos: number;
+  /** `true` si la fila vino del registro local del Lote C (M1). Lo pone el servidor. */
+  readonly importado: boolean;
+  /** El servidor lo fija al primer paso a `enviando`; `since` de la consulta = este valor − 24 h. */
+  readonly primerIntentoEn: string | null;
+  /** El servidor lo fija en cada paso a `enviando`; la ventana segura se mide desde aquí. */
+  readonly ultimoIntentoEn: string | null;
   ultimoError: string | null;
   holaMovimientoId: string | null;
   readonly creadoEn: string;
+}
+
+/**
+ * Importar al servidor un envío que ya estaba en el registro local del Lote C (M1). Es la única vía
+ * en la que el cliente manda estado e intentos: nunca `enviando`, y siempre con al menos un intento
+ * (o `pendiente` sin intentos). El servidor marca la fila `importado = true`. Un envío nuevo nace
+ * limpio: el servidor descarta estado, error, id de Hola y tiempos que mande el cliente.
+ */
+export interface ParamsImportarEnvioHola {
+  breweryId: string;
+  batchId: string;
+  operacionId: string;
+  tipoEnvio: TipoEnvioHola;
+  /** Ya traducida con `CLAVE_PRESENTACION_DESDE_LOTE_C`. */
+  presentacionClave: string;
+  holaItemId: string;
+  holaNegocioId: string;
+  holaSeccionId: string;
+  quantityDelta: number;
+  estado: Exclude<EstadoEnvioHola, "enviando">;
+  intentos: number;
+  ultimoError: string | null;
+  holaMovimientoId: string | null;
+  /** Pista para `since`; se rechaza si está más de 1 día en el futuro. */
+  primerIntentoEn: string | null;
+  ultimoIntentoEn: string | null;
 }
 
 /* ───────── Sincronización y cola local (E-019 punto 10) ───────── */
@@ -612,6 +649,16 @@ export interface EnvaseParaCerrar {
   unidadEnCaja: "botella" | "lata" | null;
   unidadesPorCaja: number | null;
   cantidad: number;
+}
+
+/** Reversa de filas existentes más altas nuevas, en una sola operación. */
+export interface ParamsCorregirEnvasado {
+  breweryId: string;
+  batchId: string;
+  operacionId: string;
+  revertirIds: string[];
+  envasesNuevos: EnvaseParaCerrar[];
+  confirmarUmbral: boolean;
 }
 
 export interface ParamsCerrarEnvasado {

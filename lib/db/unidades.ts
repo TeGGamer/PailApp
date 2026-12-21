@@ -19,3 +19,30 @@ export function litrosAMl(litros: number): number {
   if (!Number.isSafeInteger(ml)) throw new RangeError("El volumen es demasiado grande.");
   return ml;
 }
+
+/** Tipos de unidad que cuenta la vista `bache_envases_neto` (una caja se cuenta por sus unidades). */
+export type TipoUnidadEnvase = "barril" | "botella" | "lata";
+
+/**
+ * Clave canónica de una presentación: `<tipoUnidad>-<volumenMl>ml` (p. ej. `barril-20000ml`).
+ * Es la que usan `envios_hola.presentacion_clave` y la regla de «neto ≠ 0 en Hola» (E-025, M4).
+ */
+export function clavePresentacion(tipoUnidad: TipoUnidadEnvase, volumenMl: number): string {
+  if (!["barril", "botella", "lata"].includes(tipoUnidad)) {
+    throw new RangeError("Tipo de unidad desconocido.");
+  }
+  if (!Number.isSafeInteger(volumenMl) || volumenMl <= 0) {
+    throw new RangeError("El volumen tiene que ser un entero positivo en ml.");
+  }
+  return `${tipoUnidad}-${volumenMl}ml`;
+}
+
+/** Traducción fija de las claves del Lote C (formato v1.1) a la clave canónica. Solo crece. */
+export const CLAVE_PRESENTACION_DESDE_LOTE_C: Readonly<Record<string, string>> = {
+  "keg-20l": "barril-20000ml",
+  "keg-30l": "barril-30000ml",
+  "keg-50l": "barril-50000ml",
+  "keg-60l": "barril-60000ml",
+  "bottle-330ml": "botella-330ml",
+  "bottle-750ml": "botella-750ml",
+};
