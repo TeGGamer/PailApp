@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test, type TestContext } from "node:test";
 import { ajustesPlantaDe } from "../lib/brewing/ajustes-planta";
 import { calcularCierreLote } from "../lib/brewing/cierre-lote";
 import { calcularCosteoLote } from "../lib/brewing/planta";
@@ -129,7 +129,7 @@ test("sin window o sin localStorage devuelve error y no hace ningún POST", asyn
   }
 });
 
-test("sin Web Locks, un POST lento conserva el éxito de otra pestaña del mismo cierre", async (t) => {
+function otraPestanaSinCandado(t: TestContext) {
   const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
   t.after(() => {
@@ -150,6 +150,11 @@ test("sin Web Locks, un POST lento conserva el éxito de otra pestaña del mismo
     else delete cargarModulo.cache[ruta];
   }
 
+  return b;
+}
+
+test("sin Web Locks, un POST lento conserva el éxito de otra pestaña del mismo cierre", async (t) => {
+  const b = otraPestanaSinCandado(t);
   const paquete = await prepararCierreHola({
     ...entrada, cierre: calcularCierreLote({ litrosLote: 450, barriles20: 1, barriles30: 1 }),
   });
@@ -379,4 +384,22 @@ test("después de apartar se puede enviar el cierre válido", async () => {
   await apartarCierresDanados();
   assert.equal((await enviar(p, async () => respuesta())).enviados, 1);
   assert.equal(primera().estado, "exito");
+});
+
+test("sin candado la reapertura espera 65 s y acepta el éxito tardío del mismo intento", async (t) => {
+  const b = otraPestanaSinCandado(t);
+  const p = await prepararCierreHola(entrada);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const estados: string[] = [];
+  const res = await enviar(p, async () => {
+    t.mock.timers.tick(10_000);
+    estados.push((await b.recuperarCierresHola())[0].operaciones[0].estado);
+    t.mock.timers.tick(60_000);
+    estados.push((await b.recuperarCierresHola())[0].operaciones[0].estado);
+    return respuesta();
+  });
+  assert.deepEqual(estados, ["enviando", "dudosa"]);
+  assert.equal(res.enviados, 1);
+  assert.equal(primera().estado, "exito");
+  assert.equal(primera().holaMovimientoId, "mov-1");
 });

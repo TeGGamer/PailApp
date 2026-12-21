@@ -467,7 +467,7 @@ export async function enviarPaqueteAHola(
         delete op.reintentarDesde;
         guardar(lista);
 
-        await enviarOperacion(apiUrl + ruta, {
+        const respuestaConcluyente = await enviarOperacion(apiUrl + ruta, {
           itemId, quantityDelta: op.quantityDelta, movementType: "production", notes: guardada.body.notes,
         }, token, op, fetchImpl);
         // Otra pestaña pudo confirmar movimientos mientras esperábamos el POST.
@@ -475,8 +475,8 @@ export async function enviarPaqueteAHola(
         const actual = cargar();
         const registro = buscarRegistro(actual, paquete.loteId);
         const vigente = registro.operaciones.find((o) => o.operacionId === op.operacionId);
-        if (vigente?.estado !== "enviando" || vigente.intentos !== op.intentos ||
-            vigente.enviandoDesde !== op.enviandoDesde) {
+        if (!vigente || vigente.intentos !== op.intentos || vigente.enviandoDesde !== op.enviandoDesde ||
+            (vigente.estado !== "enviando" && !(vigente.estado === "dudosa" && respuestaConcluyente))) {
           errores.push(`${etiqueta}: el intento cambió durante el envío. Verifica el movimiento en Hola.`);
           continue;
         }
@@ -539,9 +539,11 @@ async function enviarOperacion(
       op.estado = "dudosa";
       op.ultimoError = `Respuesta HTTP ${resp.status}. Verifica en Hola si llegó.`;
     }
+    return resp.ok || (resp.status >= 400 && resp.status < 500);
   } catch {
     op.estado = "dudosa";
     op.ultimoError = "Sin respuesta de Hola. Verifica si llegó antes de reintentar.";
+    return false;
   } finally {
     clearTimeout(timer);
   }
@@ -784,6 +786,9 @@ export function recuperarCierresHola() {
     for (const r of lista) {
       for (const op of r.operaciones) {
         if (op.estado === "enviando") {
+          // Sin candado, otra pestaña todavía puede estar esperando el POST (60 s más 5 s de margen).
+          const sinCandado = typeof navigator === "undefined" || !navigator.locks;
+          if (sinCandado && op.enviandoDesde && Date.now() - Date.parse(op.enviandoDesde) < 65_000) continue;
           op.estado = "dudosa";
           op.ultimoError = "Se interrumpió el envío. Verifica en Hola si llegó.";
         }
