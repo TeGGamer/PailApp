@@ -276,4 +276,12 @@ CREATE POLICY correcciones_insert ON public.bache_alergeno_correcciones FOR INSE
     AND (accion = 'agregar' OR public.es_miembro(brewery_id, ARRAY['owner']))
   );
 
+-- Permisos de `interno` (acuerdo con Cerebro, 21-dic): nada para PUBLIC ni anon. authenticated
+-- conserva USAGE y EXECUTE porque las funciones de trigger y las políticas son INVOKER y llaman
+-- a `interno.*` por nombre. La única DEFINER no la ejecuta nadie: un trigger no necesita EXECUTE
+-- para dispararse.
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA interno FROM PUBLIC, anon;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA interno TO authenticated, service_role;
+REVOKE ALL ON FUNCTION interno.verificar_dueno_minimo() FROM authenticated, service_role;
+
 COMMIT;

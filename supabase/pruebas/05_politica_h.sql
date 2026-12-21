@@ -34,7 +34,7 @@ SELECT pruebas.pasa('traspaso: subir y después bajar', $q$
 $q$);
 
 -- 4. Un owner que se va por su cuenta, quedando otro owner: pasa. Prueba la función de H,
---    que tiene que ver a los demás aunque quien se va ya no pueda (PENDIENTE CEREBRO 1).
+--    que tiene que ver a los demás aunque quien se va ya no pueda (excepción DEFINER aprobada).
 SELECT pruebas.como('00000000-0000-4000-a000-0000000000ab');
 SELECT pruebas.pasa('ab devuelve el rol a a1', $q$
   UPDATE public.cerveceria_miembros SET rol = 'owner'
@@ -69,7 +69,7 @@ SELECT pruebas.falla('hacerse owner de una cervecería ajena', $q$
   SELECT cerv_a, '00000000-0000-4000-a000-0000000000ab', 'owner', 'Andrés' FROM pruebas.ids
 $q$, 'row-level security');
 
--- 7. El fundador expulsado no vuelve a entrar solo (fundada_en, PENDIENTE CEREBRO 2).
+-- 7. El fundador expulsado no vuelve a entrar solo (fundada_en, PENDIENTE DEIVIS (contrato)).
 RESET ROLE;
 SELECT pruebas.usuario('00000000-0000-4000-a000-0000000000f1', 'f1@pruebas.paila');
 SELECT pruebas.como('00000000-0000-4000-a000-0000000000f1');

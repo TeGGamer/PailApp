@@ -74,15 +74,35 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
 - **Idempotencia (R1).** `operacion_id` es único por cervecería. Las operaciones compuestas derivan
   un id estable por fila con `md5(operacion_id || ':' || parte)`.
 
+## Excepción: una sola función de trigger `SECURITY DEFINER`
+
+Aprobada por Cerebro el 21-dic, con condiciones. La revisa Centinela.
+
+- Es `interno.verificar_dueno_minimo()`, de la política H, con el archivado automático. Es la
+  única, aparte de `public.es_miembro`.
+- Por qué: cuando un owner se va por su cuenta, la RLS ya no le deja ver la cervecería ni a los
+  demás miembros. Con INVOKER contaría 0 owners.
+- Cómo está acotada:
+  - `RETURNS trigger`, así que no se puede llamar como RPC;
+  - `search_path = ''` y nombres calificados;
+  - no la ejecuta nadie: un trigger no necesita EXECUTE para dispararse;
+  - la lógica es la mínima: candado, conteo y archivar o fallar.
+- La prueba `01_aislamiento.sql` comprueba que sigue siendo la única.
+
+**Desvío de la condición de Cerebro, para que decida:** pidió quitarle todo a `authenticated` en
+el esquema `interno`. Con USAGE revocado se rompen las escrituras. Las funciones de trigger
+INVOKER resuelven `interno.*` por nombre al ejecutarse, y eso exige USAGE del rol que escribe. Por
+eso `authenticated` conserva USAGE y EXECUTE. PUBLIC y `anon` no tienen nada. El esquema no se
+expone en PostgREST, así que ningún cliente puede llamar a nada de `interno`.
+
 ## Columnas y funciones que no están en el contrato
 
 | Qué | Por qué | Estado |
 |---|---|---|
-| `cervecerias.local_id` | Hace idempotente a `crear_cerveceria` cuando se reintenta sin conexión | PENDIENTE CEREBRO 2 |
-| `cervecerias.fundada_en` | El primer owner se agrega una sola vez: un fundador expulsado no vuelve a entrar solo | PENDIENTE CEREBRO 2 |
+| `cervecerias.local_id` | Hace idempotente a `crear_cerveceria` cuando se reintenta sin conexión | Cerebro de acuerdo. PENDIENTE DEIVIS (contrato): `fix/contrato-cerveceria` @ f22ddb7, sin integrar |
+| `cervecerias.fundada_en` | El primer owner se agrega una sola vez: un fundador expulsado no vuelve a entrar solo | Igual que `local_id` |
 | `*.creado_por_nombre` en envases, envíos y correcciones | Copia del nombre del autor (decisión de autoría sin FK) | — |
-| `interno.verificar_dueno_minimo()` es `SECURITY DEFINER` | Si un owner se va por su cuenta, la RLS le esconde a los demás y contaría 0 owners | PENDIENTE CEREBRO 1 |
-| Firma de `crear_cerveceria` y de `corregir_envasado` | No están detalladas en el contrato | PENDIENTE CEREBRO 3 |
+| Firma de `crear_cerveceria` (sin `p_brewery_id`) y de `corregir_envasado` | Acordadas con Cerebro; `ParamsCorregirEnvasado` está en la misma rama de contrato | PENDIENTE DEIVIS (contrato) |
 
 ## Pendientes
 
@@ -92,7 +112,7 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
   bache cerrado no se borra.
 - **PENDIENTE DEIVIS c**: conservar el nombre de un ex miembro. Hoy se conserva la copia
   `creado_por_nombre`, y `creado_por` queda con el uuid, sin FK.
-- **PENDIENTE CEREBRO 1, 2 y 3**: ver la tabla de arriba.
+- **PENDIENTE DEIVIS (contrato)**: `local_id`, `fundada_en` y `ParamsCorregirEnvasado` (tabla de arriba).
 
 Fuera de esta ola: la Edge Function de Hola, `hola_items`, `cerveceria_vinculos`, `vector`, la
 interfaz y la sincronización del cliente. `buscar_memoria_sensorial` existe solo como firma.

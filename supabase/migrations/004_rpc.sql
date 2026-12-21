@@ -54,7 +54,8 @@ GRANT EXECUTE ON FUNCTION interno.texto_arr(jsonb), interno.operacion_hija(uuid,
 -- -------------------------------------------------------------------------------------
 -- crear_cerveceria(ParamsCrearCerveceria): la cervecería y su primer owner, en una sola
 -- transacción (política H, guardas §3.5). Idempotente por (creado_por, local_id).
--- No lleva p_brewery_id: la crea. PENDIENTE CEREBRO 2 y 3.
+-- No lleva p_brewery_id: la crea (firma acordada con Cerebro). Usa local_id y fundada_en:
+-- PENDIENTE DEIVIS (contrato).
 -- -------------------------------------------------------------------------------------
 CREATE FUNCTION public.crear_cerveceria(
   p_local_id        text,
@@ -406,7 +407,8 @@ $$;
 -- corregir_envasado: toda corrección es reversa de la fila vieja + alta nueva (P3).
 -- Recalcula la merma de envasado; los litros del lote y la merma del fermentador no cambian.
 -- Sirve también con el bache cerrado (2a: lo que ya fue a Hola se corrige por reversa).
--- PENDIENTE CEREBRO 3: la firma no está en el contrato.
+-- Firma acordada con Cerebro = ParamsCorregirEnvasado de fix/contrato-cerveceria @ f22ddb7
+-- (PENDIENTE DEIVIS (contrato): todavía no está en el contrato congelado).
 -- -------------------------------------------------------------------------------------
 CREATE FUNCTION public.corregir_envasado(
   p_brewery_id       uuid,
@@ -655,5 +657,13 @@ GRANT EXECUTE ON FUNCTION
   public.buscar_memoria_sensorial(uuid, text, integer),
   public.corregir_alergenos_bache(uuid, uuid, uuid, text, text, text, text)
 TO authenticated, service_role;
+
+-- Permisos de `interno` (acuerdo con Cerebro, 21-dic): nada para PUBLIC ni anon. authenticated
+-- conserva USAGE y EXECUTE porque las funciones de trigger y las políticas son INVOKER y llaman
+-- a `interno.*` por nombre. La única DEFINER no la ejecuta nadie: un trigger no necesita EXECUTE
+-- para dispararse.
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA interno FROM PUBLIC, anon;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA interno TO authenticated, service_role;
+REVOKE ALL ON FUNCTION interno.verificar_dueno_minimo() FROM authenticated, service_role;
 
 COMMIT;

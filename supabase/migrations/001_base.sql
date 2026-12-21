@@ -17,7 +17,7 @@ BEGIN;
 -- de acá es una RPC. Las RPC congeladas (RPC_FASE_0) viven en `public`.
 -- -------------------------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS interno;
-REVOKE ALL ON SCHEMA interno FROM PUBLIC;
+REVOKE ALL ON SCHEMA interno FROM PUBLIC, anon;
 GRANT USAGE ON SCHEMA interno TO authenticated, service_role;
 
 -- Supabase da por defecto privilegios amplios en `public` a anon y authenticated. Acá los
@@ -90,7 +90,8 @@ GRANT EXECUTE ON FUNCTION interno.sin_repetidos(text[]),
 -- -------------------------------------------------------------------------------------
 CREATE TABLE public.cervecerias (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  -- PENDIENTE CEREBRO 2: local_id y fundada_en no están en el contrato (ver README).
+  -- PENDIENTE DEIVIS (contrato): local_id y fundada_en. Cerebro los aprobó y preparó el cambio
+  -- de contrato (fix/contrato-cerveceria @ f22ddb7), sin integrar hasta el OK de Deivis.
   local_id         text NOT NULL CHECK (interno.texto_ok(local_id, 100)),
   nombre           text NOT NULL CHECK (interno.texto_ok(nombre, 120)),
   pais             text NOT NULL DEFAULT 'CO' CHECK (pais ~ '^[A-Z]{2}$'),
@@ -756,7 +757,8 @@ CREATE TRIGGER miembros_fundar AFTER INSERT ON public.cerveceria_miembros
 --   sentencia de plpgsql toma una foto nueva).
 -- * Sin owners y sin ningún miembro: la cervecería se archiva sola (el único dueño borró su
 --   cuenta o se fue). Sin owners pero con miembros: error, el traspaso es obligatorio.
--- PENDIENTE CEREBRO 1: es SECURITY DEFINER porque, cuando un owner se va por su cuenta, la RLS
+-- EXCEPCIÓN APROBADA (Cerebro, 21-dic; la revisa Centinela). Es SECURITY DEFINER porque,
+-- cuando un owner se va por su cuenta, la RLS
 -- ya no le deja ver la cervecería ni a los demás miembros, y contaría 0. Es una función de
 -- trigger (no se puede llamar como RPC), en el esquema `interno` y con search_path vacío.
 CREATE FUNCTION interno.verificar_dueno_minimo()
@@ -952,5 +954,13 @@ CREATE POLICY consecutivos_insert ON public.bache_consecutivos FOR INSERT TO aut
   WITH CHECK (interno.puede_escribir(brewery_id));
 CREATE POLICY consecutivos_update ON public.bache_consecutivos FOR UPDATE TO authenticated
   USING (interno.puede_escribir(brewery_id)) WITH CHECK (interno.puede_escribir(brewery_id));
+
+-- Permisos de `interno` (acuerdo con Cerebro, 21-dic): nada para PUBLIC ni anon. authenticated
+-- conserva USAGE y EXECUTE porque las funciones de trigger y las políticas son INVOKER y llaman
+-- a `interno.*` por nombre. La única DEFINER no la ejecuta nadie: un trigger no necesita EXECUTE
+-- para dispararse.
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA interno FROM PUBLIC, anon;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA interno TO authenticated, service_role;
+REVOKE ALL ON FUNCTION interno.verificar_dueno_minimo() FROM authenticated, service_role;
 
 COMMIT;

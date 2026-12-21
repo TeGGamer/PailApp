@@ -79,9 +79,13 @@ RESET ROLE;
 SELECT pruebas.igual('DEFINER en public',
   (SELECT string_agg(p.proname, ',' ORDER BY p.proname) FROM pg_proc p
     WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef), 'es_miembro');
-SELECT pruebas.igual('DEFINER en interno (PENDIENTE CEREBRO 1)',
+SELECT pruebas.igual('DEFINER en interno (excepción aprobada)',
   (SELECT string_agg(p.proname, ',' ORDER BY p.proname) FROM pg_proc p
     WHERE p.pronamespace = 'interno'::regnamespace AND p.prosecdef), 'verificar_dueno_minimo');
+
+SELECT pruebas.igual('anon sin USAGE en interno', has_schema_privilege('anon', 'interno', 'USAGE'), false);
+SELECT pruebas.igual('nadie ejecuta la DEFINER de H',
+  has_function_privilege('authenticated', 'interno.verificar_dueno_minimo()', 'EXECUTE'), false);
 
 -- 10. Las vistas son security_invoker.
 SELECT pruebas.igual('vistas security_invoker',

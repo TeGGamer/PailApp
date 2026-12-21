@@ -369,4 +369,12 @@ CREATE POLICY envios_hola_select ON public.envios_hola FOR SELECT TO authenticat
 CREATE POLICY envios_hola_insert ON public.envios_hola FOR INSERT TO authenticated
   WITH CHECK (interno.puede_escribir(brewery_id) AND creado_por = auth.uid());
 
+-- Permisos de `interno` (acuerdo con Cerebro, 21-dic): nada para PUBLIC ni anon. authenticated
+-- conserva USAGE y EXECUTE porque las funciones de trigger y las políticas son INVOKER y llaman
+-- a `interno.*` por nombre. La única DEFINER no la ejecuta nadie: un trigger no necesita EXECUTE
+-- para dispararse.
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA interno FROM PUBLIC, anon;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA interno TO authenticated, service_role;
+REVOKE ALL ON FUNCTION interno.verificar_dueno_minimo() FROM authenticated, service_role;
+
 COMMIT;
