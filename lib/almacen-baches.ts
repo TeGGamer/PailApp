@@ -1,0 +1,208 @@
+import {
+  cambiarLocal, copiarAlergenos, leerInsumosPropios, leerLocales, nuevoIdLocal, recortar,
+  type ContextoLocal,
+} from "./almacen-insumos-propios";
+import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS, CATALOGO_LUPULOS, levaduraEfectivaDe } from "./brewing/catalogo-insumos";
+import type { ResultadoMetricasReceta } from "./brewing/calculos";
+import { eficienciaDe, litrosFrios, type CoccionRegistrada } from "./brewing/eficiencia";
+import type { RecetaCervecera } from "./brewing/types";
+import {
+  CLAVES_LOCALES, DIA_RELATIVO_MAX, ESTILO_BASE_PROPIO_DEFECTO, ESTILO_SIN_ESTILO, ETAPA_DESDE_USO,
+  ETAPAS_INSUMO, LIMITES_TEXTO, UNIDADES_LINEA,
+  type AlergenosDeInsumo, type BacheRegistrado, type CamposRecetaD21, type ParamsRegistrarBache,
+} from "./db/tipos-bd";
+import { litrosAMl } from "./db/unidades";
+
+type Receta = RecetaCervecera & CamposRecetaD21;
+type Linea = ParamsRegistrarBache["insumos"][number];
+export interface BacheLocal extends BacheRegistrado {
+  recipeLocalId: string | null;
+  insumos: Linea[];
+}
+
+const catalogos = {
+  fermentable: CATALOGO_FERMENTABLES, lupulo: CATALOGO_LUPULOS, levadura: CATALOGO_LEVADURAS,
+};
+
+export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
+  const propios = leerInsumosPropios(ctx);
+  const lineas: Linea[] = [];
+  function agregar(datos: Pick<Linea, "tipo" | "nombre" | "cantidad" | "unidad" | "etapa"> & Partial<Linea>) {
+    const { tipo, cantidad, etapa, diaRelativo = null } = datos;
+    if (!Number.isFinite(cantidad) || cantidad <= 0 || !ETAPAS_INSUMO.includes(etapa) ||
+        !UNIDADES_LINEA.includes(datos.unidad) || (diaRelativo !== null &&
+          (!Number.isInteger(diaRelativo) || diaRelativo < 0 || diaRelativo > DIA_RELATIVO_MAX))) {
+      throw new Error("Cantidad, unidad, etapa o día inválido.");
+    }
+    const catalogo = tipo === "libre" || tipo === "adicion" || tipo === "sal" ? undefined :
+      catalogos[tipo].find((c) => c.id === datos.insumoCatalogoId);
+    const ref = datos.customIngredientLocalId ?? (catalogo ? null : datos.insumoCatalogoId);
+    const propio = propios.find((i) => i.localId === ref && i.tipo === tipo);
+    if ((tipo === "libre" || datos.customIngredientLocalId) && !propio) {
+      throw new Error("Falta el insumo propio de esta cervecería.");
+    }
+    if (propio && propio.moneda !== ctx.cerveceria.moneda) throw new Error("La moneda del insumo no coincide.");
+    const ficha: { alergenos?: AlergenosDeInsumo; id: string } | undefined = catalogo;
+    const nombre = recortar(propio?.nombre ?? datos.nombre, LIMITES_TEXTO.nombreInsumo);
+    if (!nombre) throw new Error("Falta el nombre del insumo.");
+    lineas.push({
+      tipo, nombre, cantidad, etapa, diaRelativo, unidad: tipo === "libre" ? propio!.unidadCosto : datos.unidad,
+      uso: datos.uso ?? null, minutos: datos.minutos ?? null, nota: recortar(datos.nota ?? "", LIMITES_TEXTO.nota) || null,
+      alfaAcidos: datos.alfaAcidos ?? null, lovibond: datos.lovibond ?? null,
+      cultivoTipo: datos.cultivoTipo ?? null, cultivoPapel: datos.cultivoPapel ?? null,
+      atenuacionPct: datos.atenuacionPct ?? null, costoLinea: null,
+      costoUnitario: propio ? propio.costoUnitario : datos.costoUnitario ?? null,
+      esPropio: !!propio || (!catalogo && tipo !== "sal" && tipo !== "adicion"),
+      customIngredientLocalId: propio?.localId ?? null, insumoCatalogoId: propio ? null : catalogo?.id ?? null,
+      alergenos: copiarAlergenos(propio?.alergenos ?? ficha?.alergenos),
+    });
+  }
+
+  for (const f of receta.fermentables) {
+    if (f.kg === 0) continue;
+    agregar({ tipo: "fermentable", nombre: f.nombre, insumoCatalogoId: f.insumoId, cantidad: f.kg,
+      unidad: "kg", lovibond: f.lovibond, costoUnitario: String(f.costoKgCop), uso: "macerado", etapa: "macerado" });
+  }
+  for (const l of receta.lupulos) {
+    if (l.gramos === 0) continue;
+    agregar({ tipo: "lupulo", nombre: l.nombre, insumoCatalogoId: l.insumoId, cantidad: l.gramos, unidad: "g",
+      uso: l.uso, etapa: ETAPA_DESDE_USO[l.uso], minutos: l.minutos, alfaAcidos: l.alfaAcidos,
+      costoUnitario: String(l.costoKgCop) });
+  }
+  const cepa = levaduraEfectivaDe(receta);
+  agregar({ tipo: "levadura", insumoCatalogoId: receta.levaduraId, nombre: cepa.nombre, unidad: "sobre",
+    cantidad: receta.sobresLevadura, atenuacionPct: cepa.atenuacionPct, etapa: "fermentacion", uso: "fermentacion",
+    cultivoPapel: "primaria", cultivoTipo: receta.cultivoPrimarioTipo ?? null,
+    costoUnitario: ctx.cerveceria.moneda === "COP" ? String(cepa.costoSobreCop) : null });
+  for (const c of receta.cultivosAdicionales ?? []) {
+    agregar({ ...c, tipo: "levadura", cultivoTipo: c.tipo, cultivoPapel: c.papel, customIngredientLocalId: c.insumoPropioLocalId });
+  }
+  for (const f of receta.ingredientesLibres ?? []) {
+    agregar({ ...f, tipo: "libre", customIngredientLocalId: f.insumoPropioLocalId });
+  }
+  for (const a of receta.adicionesHervor ?? []) {
+    if (a.cantidad > 0) agregar({ ...a, tipo: "adicion", etapa: "hervor", uso: "hervor" });
+  }
+  for (const [nombre, cantidad] of Object.entries({ ...receta.planta?.sales })) {
+    if (nombre !== "acidoMl" && cantidad > 0) {
+      agregar({ tipo: "sal", nombre, cantidad, unidad: "g", etapa: "macerado", uso: "macerado" });
+    }
+  }
+  return lineas;
+}
+
+export function leerBaches(ctx: ContextoLocal, incluirBajas = false) {
+  return leerLocales<BacheLocal>(ctx, CLAVES_LOCALES.baches, incluirBajas);
+}
+
+type BusquedaLocal = Pick<BacheLocal, "recipeLocalId" | "nombreReceta" | "fechaCoccion" | "litrosPlanMl">;
+
+function dia(fecha: string) {
+  const ms = Date.parse(fecha);
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== fecha) throw new Error("Fecha de cocción inválida.");
+  return ms / 86_400_000;
+}
+
+export function buscarBachesParecidos(ctx: ContextoLocal, datos: BusquedaLocal) {
+  const fecha = dia(datos.fechaCoccion);
+  return leerBaches(ctx).filter((b) =>
+    (datos.recipeLocalId && b.recipeLocalId ? b.recipeLocalId === datos.recipeLocalId :
+      b.nombreReceta.trim().toLowerCase() === datos.nombreReceta.trim().toLowerCase()) &&
+    Math.abs(dia(b.fechaCoccion) - fecha) <= 1 &&
+    Math.abs(b.litrosPlanMl - datos.litrosPlanMl) * 10 <= datos.litrosPlanMl
+  );
+}
+
+export class PosibleDuplicado extends Error {
+  constructor(readonly candidatos: BacheLocal[]) {
+    super("Hay baches parecidos. Confirma si es otro antes de guardar.");
+  }
+}
+
+export interface EntradaBache {
+  receta: Receta;
+  fechaCoccion: string;
+  metricas: Pick<ResultadoMetricasReceta, "og" | "fg" | "ibuRealAltura" | "srm">;
+  /** Registro del historial de cocciones. No se modifica ni se borra con el bache. */
+  coccion?: CoccionRegistrada;
+  confirmadoDistinto?: boolean;
+  notasProceso?: string;
+  notasCata?: string;
+  trazas?: string[];
+  trazasNota?: string;
+}
+
+function resumen(b: Pick<BacheRegistrado, "nombreReceta" | "fechaCoccion" | "litrosPlanMl" | "estado">) {
+  return `${b.fechaCoccion} · ${b.nombreReceta} · ${b.litrosPlanMl} ml · ${b.estado}`;
+}
+
+export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operacionId = nuevoIdLocal()) {
+  return cambiarLocal<BacheLocal>(ctx, "bache", undefined, operacionId, "rpc", (sync, _, todos) => {
+    const { receta, fechaCoccion, metricas, coccion } = entrada;
+    if (coccion && (coccion.recetaId !== receta.id || coccion.fecha !== fechaCoccion)) {
+      throw new Error("La cocción no corresponde a esta receta y fecha.");
+    }
+    const datos = {
+      fechaCoccion, recipeLocalId: receta.id || null, nombreReceta: receta.nombre.trim(),
+      litrosPlanMl: litrosAMl(receta.volumenFinalLitros),
+    };
+    if (!datos.litrosPlanMl || !datos.nombreReceta) throw new Error("Falta el volumen o el nombre de la receta.");
+    const candidatos = buscarBachesParecidos(ctx, datos);
+    if (candidatos.length && !entrada.confirmadoDistinto) throw new PosibleDuplicado(candidatos);
+    const anio = fechaCoccion.slice(0, 4);
+    const numero = 1 + todos.filter((b) => b.fechaCoccion.startsWith(anio)).length;
+    const insumos = extraerInsumos(ctx, receta);
+    const propio = recortar(receta.estiloPropioNombre ?? "", LIMITES_TEXTO.estiloPropioNombre) || null;
+    const estiloId = propio && (!receta.estiloId || receta.estiloId === ESTILO_SIN_ESTILO)
+      ? ESTILO_BASE_PROPIO_DEFECTO : receta.estiloId;
+    const bache: ParamsRegistrarBache["bache"] = {
+      ...datos, localId: sync.localId, numeroProvisional: `${anio}-#${numero}`,
+      estiloId, estiloNombre: receta.estiloNombre, estiloPropioNombre: propio, estado: "cocinando",
+      fechaEmpaque: null, coccionLocalId: coccion?.id ?? null,
+      confirmadoDistintoDe: candidatos.map((c) => c.id || c.localId),
+      litrosFermentadorRealesMl: coccion?.fermentador ? litrosAMl(litrosFrios(coccion.fermentador)) : null,
+      ogPlan: metricas.og, ogReal: coccion?.fermentador?.densidad ?? null, fgPlan: metricas.fg, fgReal: null,
+      abvReal: null, ibuReal: metricas.ibuRealAltura, srm: metricas.srm, phMaceradoReal: null,
+      eficienciaRealPct: coccion ? eficienciaDe(coccion, "fermentador") : null,
+      litrosLoteMl: null, mermaFermentadorMl: null, moneda: ctx.cerveceria.moneda,
+      costoTotal: null, costoLitroVendible: null, costoCompleto: !insumos.some((i) => i.tipo === "libre"),
+      trazas: [...new Set(entrada.trazas)], trazasNota: recortar(entrada.trazasNota ?? "", LIMITES_TEXTO.trazasNota) || null,
+      recetaCongelada: structuredClone(receta), notasProceso: recortar(entrada.notasProceso ?? "", LIMITES_TEXTO.nota),
+      notasCata: recortar(entrada.notasCata ?? "", LIMITES_TEXTO.nota),
+      resumenAgente: resumen({ ...datos, estado: "cocinando" }),
+    };
+    const payload: ParamsRegistrarBache = {
+      breweryId: sync.breweryId, operacionId, bache, insumos, confirmadoDistinto: entrada.confirmadoDistinto,
+    };
+    const registro: BacheLocal = {
+      ...bache, ...sync, insumos, creadoPor: null, creadoPorNombre: "", recipeId: null,
+      anio: null, numeroBache: null, codigo: null, mermaEnvasadoMl: null,
+      mermaConfirmadaPor: null, mermaConfirmadaPorNombre: null, mermaConfirmadaEn: null,
+    };
+    return { registro, payload };
+  });
+}
+
+type CambiosBache = Partial<Pick<BacheLocal, "notasProceso" | "notasCata" | "trazasNota" |
+  "ogReal" | "fgReal" | "abvReal" | "litrosFermentadorRealesMl">> & { estado?: "cocinando" | "fermentando" };
+
+export function cambiarBache(ctx: ContextoLocal, localId: string, cambios: CambiosBache, operacionId = nuevoIdLocal()) {
+  return cambiarLocal<BacheLocal>(ctx, "bache", localId, operacionId, "cambio", (sync, previo) => {
+    if (!previo || previo.estado === "cerrado" || previo.estado === "empacado") throw new Error("El bache está congelado.");
+    const registro = { ...previo, ...sync };
+    if (cambios.estado) registro.estado = cambios.estado;
+    for (const k of ["ogReal", "fgReal", "abvReal", "litrosFermentadorRealesMl"] as const) {
+      if (cambios[k] !== undefined) registro[k] = cambios[k];
+    }
+    if (cambios.trazasNota !== undefined) registro.trazasNota = recortar(cambios.trazasNota ?? "", LIMITES_TEXTO.trazasNota) || null;
+    if (cambios.notasCata !== undefined) registro.notasCata = recortar(cambios.notasCata, LIMITES_TEXTO.nota);
+    if (cambios.notasProceso !== undefined) registro.notasProceso = recortar(cambios.notasProceso, LIMITES_TEXTO.nota);
+    registro.resumenAgente = resumen(registro);
+    return { registro, payload: registro };
+  });
+}
+
+export function borrarBache(ctx: ContextoLocal, localId: string, operacionId = nuevoIdLocal()) {
+  return cambiarLocal<BacheLocal>(ctx, "bache", localId, operacionId, "baja", (sync, previo) =>
+    ({ registro: { ...previo!, ...sync }, payload: sync }));
+}
