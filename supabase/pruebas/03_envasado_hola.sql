@@ -145,4 +145,53 @@ SELECT pruebas.falla('dudosa impide borrar', $q$
   UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-2'
 $q$, 'en curso o dudosos');
 
+-- 11. Importar el registro local del Lote C sin perder el estado (M1, PENDIENTE DEIVIS contrato).
+SELECT pruebas.pasa('importar un envío que ya llegó', $q$
+  INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                  hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta,
+                                  estado, intentos, hola_movimiento_id, ultimo_intento_en)
+  SELECT brewery_id, id, '66666666-6666-4666-8666-666666666666', 'produccion', 'botella-330ml',
+         'item-3', 'negocio-1', 'seccion-1', 24, 'exito', 1, 'mov-viejo', now() - interval '3 days'
+    FROM public.baches WHERE local_id = 'e-2'
+$q$);
+SELECT pruebas.igual('el importado conserva exito',
+  (SELECT estado || '/' || importado::text FROM public.envios_hola
+    WHERE operacion_id = '66666666-6666-4666-8666-666666666666'), 'exito/true');
+SELECT pruebas.falla('no se importa en curso', $q$
+  INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                  hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta, estado, intentos)
+  SELECT brewery_id, id, gen_random_uuid(), 'produccion', 'botella-750ml', 'item-4', 'negocio-1',
+         'seccion-1', 6, 'enviando', 1 FROM public.baches WHERE local_id = 'e-2'
+$q$, 'no se importa en curso');
+SELECT pruebas.falla('importado sin intentos', $q$
+  INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                  hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta, estado)
+  SELECT brewery_id, id, gen_random_uuid(), 'produccion', 'botella-750ml', 'item-4', 'negocio-1',
+         'seccion-1', 6, 'dudosa' FROM public.baches WHERE local_id = 'e-2'
+$q$, 'al menos un intento');
+SELECT pruebas.pasa('un envío nuevo nace limpio aunque el cliente mande error y tiempos', $q$
+  INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                  hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta,
+                                  ultimo_error, primer_intento_en)
+  SELECT brewery_id, id, '77777777-7777-4777-8777-777777777777', 'produccion', 'botella-750ml',
+         'item-4', 'negocio-1', 'seccion-1', 6, 'inventado', now() FROM public.baches WHERE local_id = 'e-2'
+$q$);
+SELECT pruebas.igual('nuevo: sin importar, sin error ni tiempos',
+  (SELECT format('%s/%s/%s/%s', estado, importado, ultimo_error IS NULL, primer_intento_en IS NULL)
+     FROM public.envios_hola WHERE operacion_id = '77777777-7777-4777-8777-777777777777'),
+  'pendiente/false/true/true');
+
+-- 12. Tiempos de intento: los pone el servidor al pasar a enviando (M6).
+RESET ROLE;
+UPDATE public.envios_hola SET estado = 'enviando', intentos = 1
+ WHERE operacion_id = '77777777-7777-4777-8777-777777777777';
+SELECT pruebas.igual('primer y último intento puestos',
+  (SELECT primer_intento_en IS NOT NULL AND ultimo_intento_en = now() FROM public.envios_hola
+    WHERE operacion_id = '77777777-7777-4777-8777-777777777777'), true);
+UPDATE public.envios_hola SET primer_intento_en = '2000-01-01'
+ WHERE operacion_id = '77777777-7777-4777-8777-777777777777';
+SELECT pruebas.igual('nadie escribe los tiempos a mano',
+  (SELECT primer_intento_en > '2000-01-02' FROM public.envios_hola
+    WHERE operacion_id = '77777777-7777-4777-8777-777777777777'), true);
+
 ROLLBACK;

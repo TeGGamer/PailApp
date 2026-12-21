@@ -233,6 +233,13 @@ CREATE TABLE public.envios_hola (
   intentos           integer NOT NULL DEFAULT 0 CHECK (intentos >= 0),
   ultimo_error       text NULL CHECK (ultimo_error IS NULL OR char_length(ultimo_error) <= 1000),
   hola_movimiento_id text NULL CHECK (hola_movimiento_id IS NULL OR char_length(hola_movimiento_id) <= 100),
+  -- PENDIENTE DEIVIS (contrato): importado, primer_intento_en y ultimo_intento_en no están en
+  -- EnvioHolaRegistrado (M1 y M6 de lotec-arquitecto.md). Cerebro los suma a fix/contrato-cerveceria.
+  -- importado: la fila vino del registro local del Lote C con su estado (lo pone el servidor).
+  importado          boolean NOT NULL DEFAULT false,
+  -- Para la ventana de la conciliación (C1): `since` sale del primero, la ventana del último.
+  primer_intento_en  timestamptz NULL,
+  ultimo_intento_en  timestamptz NULL,
   creado_por         uuid NULL DEFAULT auth.uid(),
   creado_por_nombre  text NOT NULL DEFAULT 'Sistema',
   creado_en          timestamptz NOT NULL DEFAULT now(),
@@ -241,12 +248,20 @@ CREATE TABLE public.envios_hola (
   -- La reversa resta y la producción suma (decisión 14: la reversa va como adjustment).
   CONSTRAINT envios_hola_signo CHECK ((tipo_envio = 'reversa') = (quantity_delta < 0)),
   CONSTRAINT envios_hola_clave CHECK (idempotency_key = 'paila:' || operacion_id::text),
+  CONSTRAINT envios_hola_intentos_orden CHECK (
+    primer_intento_en IS NULL OR ultimo_intento_en IS NULL OR primer_intento_en <= ultimo_intento_en),
   UNIQUE (brewery_id, operacion_id),
   UNIQUE (brewery_id, idempotency_key)
 );
 CREATE INDEX envios_hola_bache_idx ON public.envios_hola (batch_id, estado);
 
--- Al insertar: nace pendiente, sin intentos, con la clave y la autoría del servidor.
+-- Al insertar, la clave y la autoría las pone el servidor. Hay dos casos:
+--   * Un envío nuevo nace `pendiente`, sin intentos, sin error y sin tiempos.
+--   * PENDIENTE DEIVIS (contrato), M1: una operación del registro local del Lote C trae su
+--     estado (`exito`, `dudosa`, `error`, o `pendiente` con intentos). Se conserva para no
+--     reenviar lo que ya llegó a Hola, y queda `importado = true`. `enviando` nunca se importa:
+--     el Lote C lo pasa a `dudosa` al reabrir. Los tiempos de una fila importada son del reloj
+--     del cliente. Solo sirven de pista para `since`, que lleva un margen amplio (C1).
 CREATE FUNCTION interno.envios_al_insertar()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -255,10 +270,25 @@ AS $$
 BEGIN
   NEW.id := gen_random_uuid();
   NEW.idempotency_key := 'paila:' || NEW.operacion_id::text;
-  NEW.estado := 'pendiente';
-  NEW.intentos := 0;
-  NEW.ultimo_error := NULL;
-  NEW.hola_movimiento_id := NULL;
+  NEW.estado := coalesce(NEW.estado, 'pendiente');
+  NEW.intentos := coalesce(NEW.intentos, 0);
+  NEW.importado := NEW.estado <> 'pendiente' OR NEW.intentos > 0;
+  IF NEW.estado = 'enviando' THEN
+    RAISE EXCEPTION 'envios_hola: un envío no se importa en curso; el registro local lo pasa a dudosa'
+      USING ERRCODE = '23514';
+  END IF;
+  IF NOT NEW.importado THEN
+    NEW.ultimo_error := NULL;
+    NEW.hola_movimiento_id := NULL;
+    NEW.primer_intento_en := NULL;
+    NEW.ultimo_intento_en := NULL;
+  ELSIF NEW.intentos < 1 THEN
+    RAISE EXCEPTION 'envios_hola: un envío importado en % tiene al menos un intento', NEW.estado
+      USING ERRCODE = '23514';
+  ELSIF NEW.primer_intento_en > now() + interval '1 day' OR NEW.ultimo_intento_en > now() + interval '1 day' THEN
+    RAISE EXCEPTION 'envios_hola: la hora del intento importado está en el futuro'
+      USING ERRCODE = '22008';
+  END IF;
   NEW.creado_por := auth.uid();
   NEW.creado_por_nombre := interno.nombre_autor(NEW.brewery_id);
   NEW.creado_en := now();
@@ -289,12 +319,17 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  IF (to_jsonb(NEW) - ARRAY['estado', 'intentos', 'ultimo_error', 'hola_movimiento_id'])
+  IF (to_jsonb(NEW) - ARRAY['estado', 'intentos', 'ultimo_error', 'hola_movimiento_id',
+                            'primer_intento_en', 'ultimo_intento_en'])
      IS DISTINCT FROM
-     (to_jsonb(OLD) - ARRAY['estado', 'intentos', 'ultimo_error', 'hola_movimiento_id']) THEN
+     (to_jsonb(OLD) - ARRAY['estado', 'intentos', 'ultimo_error', 'hola_movimiento_id',
+                            'primer_intento_en', 'ultimo_intento_en']) THEN
     RAISE EXCEPTION 'envios_hola: solo cambian estado, intentos, ultimo_error y hola_movimiento_id'
       USING ERRCODE = '42501';
   END IF;
+  -- Los tiempos de intento los pone el servidor (M6): nadie los escribe a mano.
+  NEW.primer_intento_en := OLD.primer_intento_en;
+  NEW.ultimo_intento_en := OLD.ultimo_intento_en;
   IF NEW.estado IS DISTINCT FROM OLD.estado AND NOT (
        (OLD.estado = 'pendiente' AND NEW.estado IN ('enviando', 'error'))
     OR (OLD.estado = 'enviando'  AND NEW.estado IN ('exito', 'error', 'dudosa', 'pendiente'))
@@ -305,6 +340,10 @@ BEGIN
   END IF;
   IF NEW.intentos < OLD.intentos THEN
     RAISE EXCEPTION 'envios_hola: los intentos solo suben' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.estado = 'enviando' AND OLD.estado <> 'enviando' THEN
+    NEW.ultimo_intento_en := now();
+    NEW.primer_intento_en := coalesce(OLD.primer_intento_en, now());
   END IF;
   RETURN NEW;
 END;
@@ -359,7 +398,10 @@ GRANT INSERT (brewery_id, batch_id, operacion_id, movimiento, revierte_id, tipo,
               unidad_en_caja, unidades_por_caja, cantidad, barril_id)
   ON public.bache_envases TO authenticated;
 GRANT INSERT (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave, hola_item_id,
-              vinculo_id, hola_negocio_id, hola_seccion_id, quantity_delta)
+              vinculo_id, hola_negocio_id, hola_seccion_id, quantity_delta,
+              -- PENDIENTE DEIVIS (contrato), M1: solo para importar el registro local.
+              estado, intentos, ultimo_error, hola_movimiento_id,
+              primer_intento_en, ultimo_intento_en)
   ON public.envios_hola TO authenticated;
 
 CREATE POLICY bache_envases_select ON public.bache_envases FOR SELECT TO authenticated
