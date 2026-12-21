@@ -15,6 +15,7 @@ import type { CodigoMoneda } from "@/lib/regiones/monedas";
 export const FORMATO_PAILA_HOLA = "paila.produccion.hola.v1.1";
 export const CLAVE_CONEXION_HOLA = "taphaus_bitacora_conexion_hola_v1";
 export const CLAVE_LOTES_HOLA = "taphaus_bitacora_lotes_hola_v1";
+export const CLAVE_LOTES_HOLA_DANADOS = `${CLAVE_LOTES_HOLA}_danados`;
 export const URL_API_HOLA_DEFECTO = "https://api.holatienda.co";
 
 export type ClavePresentacionHola =
@@ -626,37 +627,135 @@ async function exclusivo<T>(accion: () => T | Promise<T>, esperar = false): Prom
   }
 }
 
-function cargar(): RegistroCierreHola[] {
+export function leerTextoCierresHola(): string {
   try {
-    const lista: RegistroCierreHola[] = JSON.parse(window.localStorage.getItem(CLAVE_LOTES_HOLA) ?? "[]");
-    for (const r of lista) {
-      if (String(r.paquete.formato) === "paila.produccion.hola.v1") {
-        r.paquete.formato = FORMATO_PAILA_HOLA;
-        for (const op of r.paquete.operacionesApiHola) {
-          op.operacionId = nuevoIdHola();
-          op.body.notes = conClave(op.operacionId, op.body.notes);
-        }
-        r.operaciones = registroNuevo(r.paquete).operaciones;
-        for (const op of r.operaciones) {
-          op.estado = r.enviadoEn ? "exito" : "dudosa";
-          op.intentos = 1; // v1 no distingue un fallo de una exportación sin envío
-        }
-      }
-      if (r.paquete.formato !== FORMATO_PAILA_HOLA || !Array.isArray(r.operaciones) ||
-          !r.paquete.cerveza || !r.paquete.rendimiento || !Array.isArray(r.paquete.operacionesApiHola) ||
-          r.operaciones.length !== r.paquete.operacionesApiHola.length ||
-          r.operaciones.some((o, i) => !esUuidValido(o.operacionId) ||
-            !Object.hasOwn(PRESENTACIONES_HOLA, o.presentacionClave) ||
-            !Number.isSafeInteger(o.quantityDelta) || o.quantityDelta < 1 ||
-            o.operacionId !== r.paquete.operacionesApiHola[i].operacionId ||
-            o.presentacionClave !== r.paquete.operacionesApiHola[i].presentacionClave ||
-            o.quantityDelta !== r.paquete.operacionesApiHola[i].body.quantityDelta)
-      ) throw new Error(FALLO_LOCAL);
-    }
-    return lista;
+    return window.localStorage.getItem(CLAVE_LOTES_HOLA) ?? "[]";
   } catch {
     throw new Error(FALLO_LOCAL);
   }
+}
+
+function validarCierre(r: RegistroCierreHola) {
+  if (String(r.paquete.formato) === "paila.produccion.hola.v1") {
+    r.paquete.formato = FORMATO_PAILA_HOLA;
+    for (const op of r.paquete.operacionesApiHola) {
+      op.operacionId = nuevoIdHola();
+      op.body.notes = conClave(op.operacionId, op.body.notes);
+    }
+    r.operaciones = registroNuevo(r.paquete).operaciones;
+    for (const op of r.operaciones) {
+      op.estado = r.enviadoEn ? "exito" : "dudosa";
+      op.intentos = 1; // v1 no distingue un fallo de una exportación sin envío
+    }
+  }
+  if (typeof r.loteId !== "string" || !r.loteId || typeof r.paquete.cerveza?.recetaId !== "string" ||
+      typeof r.paquete.cerveza.nombre !== "string" || !Array.isArray(r.paquete.lineasInventario) ||
+      r.paquete.formato !== FORMATO_PAILA_HOLA || !Array.isArray(r.operaciones) ||
+      !r.paquete.cerveza || !r.paquete.rendimiento || !Array.isArray(r.paquete.operacionesApiHola) ||
+      r.operaciones.length !== r.paquete.operacionesApiHola.length ||
+      r.operaciones.some((o, i) => !esUuidValido(o.operacionId) ||
+        !Object.hasOwn(PRESENTACIONES_HOLA, o.presentacionClave) ||
+        !["pendiente", "enviando", "dudosa", "exito", "error"].includes(o.estado) ||
+        !Number.isSafeInteger(o.intentos) || o.intentos < 0 ||
+        !Number.isSafeInteger(o.quantityDelta) || o.quantityDelta < 1 ||
+        o.operacionId !== r.paquete.operacionesApiHola[i].operacionId ||
+        o.presentacionClave !== r.paquete.operacionesApiHola[i].presentacionClave ||
+        o.quantityDelta !== r.paquete.operacionesApiHola[i].body.quantityDelta)
+  ) throw new Error(FALLO_LOCAL);
+}
+
+// Solo para un arreglo ya parseado. Extraer el texto original conserva incluso
+// los espacios y números que una segunda serialización podría cambiar.
+function textosDeCierres(crudo: string) {
+  const textos: string[] = [];
+  let inicio = crudo.indexOf("[") + 1;
+  let profundidad = 0;
+  let enTexto = false;
+  for (let i = inicio; i < crudo.length; i++) {
+    const c = crudo[i];
+    if (enTexto && c === "\\") i++;
+    else if (c === '"') enTexto = !enTexto;
+    else if (!enTexto) {
+      if (profundidad === 0 && (c === "," || c === "]")) {
+        textos.push(crudo.slice(inicio, i).trim());
+        inicio = i + 1;
+      } else if (c === "[" || c === "{") profundidad++;
+      else if (c === "]" || c === "}") profundidad--;
+    }
+  }
+  return textos;
+}
+
+function analizarCierres(crudo: string) {
+  const validos: RegistroCierreHola[] = [];
+  const recetas = new Set<string>();
+  let lista: unknown;
+  try {
+    lista = JSON.parse(crudo);
+  } catch {
+    return { validos, apartar: [crudo], jsonIlegible: true, recetas };
+  }
+  if (!Array.isArray(lista)) {
+    const id = (lista as Partial<RegistroCierreHola> | null)?.paquete?.cerveza?.recetaId;
+    if (typeof id === "string" && id.trim()) recetas.add(id);
+    return { validos, apartar: [crudo], jsonIlegible: false, recetas };
+  }
+
+  const indices: number[] = [];
+  for (const [i, registro] of lista.entries()) {
+    try {
+      validarCierre(registro);
+      validos.push(registro);
+    } catch {
+      indices.push(i);
+      const id = registro?.paquete?.cerveza?.recetaId;
+      if (typeof id === "string" && id.trim()) recetas.add(id);
+    }
+  }
+  const textos = indices.length ? textosDeCierres(crudo) : [];
+  if (indices.length && textos.length !== lista.length) throw new Error(FALLO_LOCAL);
+  return { validos, apartar: indices.map((i) => textos[i]), jsonIlegible: false, recetas };
+}
+
+export function diagnosticarCierresHola() {
+  const { validos, apartar, jsonIlegible } = analizarCierres(leerTextoCierresHola());
+  return { validos, danados: apartar.length, jsonIlegible };
+}
+
+function cargar(): RegistroCierreHola[] {
+  const { validos, danados } = diagnosticarCierresHola();
+  if (danados) throw new Error("Registro dañado. Descarga una copia y revisa el historial antes de continuar.");
+  return validos;
+}
+
+export function apartarCierresDanados(esperado?: string): Promise<string[]> {
+  return exclusivo(() => {
+    const crudo = leerTextoCierresHola();
+    const { validos, apartar, recetas } = analizarCierres(crudo);
+    if (esperado !== undefined && esperado !== crudo) {
+      throw new Error("El historial cambió. Vuelve a revisarlo antes de confirmar.");
+    }
+    if (!apartar.length) return [];
+
+    try {
+      const anteriores: unknown = JSON.parse(window.localStorage.getItem(CLAVE_LOTES_HOLA_DANADOS) ?? "[]");
+      if (!Array.isArray(anteriores)) throw new Error(FALLO_LOCAL);
+      const apartadoEn = new Date().toISOString();
+      const nuevos = apartar.map((texto) => ({ apartadoEn, crudo: texto }));
+      window.localStorage.setItem(CLAVE_LOTES_HOLA_DANADOS, JSON.stringify([...anteriores, ...nuevos]));
+    } catch {
+      throw new Error("No se pudo guardar la copia de los registros dañados. El historial sigue intacto.");
+    }
+
+    // No aplicar aquí el límite de 50 ni reemplazar cambios de otra pestaña.
+    if (leerTextoCierresHola() !== crudo) throw new Error("El historial cambió. Revisa los cierres nuevamente.");
+    try {
+      window.localStorage.setItem(CLAVE_LOTES_HOLA, JSON.stringify(validos));
+    } catch {
+      throw new Error("La copia quedó guardada, pero no se pudo actualizar el historial.");
+    }
+    return [...recetas];
+  }, true);
 }
 
 export function leerCierresHola(): RegistroCierreHola[] {
