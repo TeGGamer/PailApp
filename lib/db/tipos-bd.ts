@@ -504,6 +504,7 @@ export interface EnvioHolaRegistrado extends Autoria {
   /** `paila:<operacionId>`. */
   readonly idempotencyKey: string;
   tipoEnvio: TipoEnvioHola;
+  /** Clave canónica `clavePresentacion()` de `lib/db/unidades.ts` (p. ej. `barril-20000ml`). */
   presentacionClave: string;
   holaItemId: string;
   /** NULL hasta que exista `cerveceria_vinculos` (Ola 2). */
@@ -513,6 +514,10 @@ export interface EnvioHolaRegistrado extends Autoria {
   quantityDelta: number;
   estado: EstadoEnvioHola;
   intentos: number;
+  /** El servidor lo fija al primer paso a `enviando`; `since` de la consulta = este valor − 24 h. */
+  readonly primerIntentoEn: string | null;
+  /** El servidor lo fija en cada paso a `enviando`; la ventana segura se mide desde aquí. */
+  readonly ultimoIntentoEn: string | null;
   ultimoError: string | null;
   holaMovimientoId: string | null;
   readonly creadoEn: string;

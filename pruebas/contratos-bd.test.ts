@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ESTILOS_BJCP } from "../lib/brewing/estilos-bjcp";
-import { litrosAMl } from "../lib/db/unidades";
+import { CLAVE_PRESENTACION_DESDE_LOTE_C, clavePresentacion, litrosAMl } from "../lib/db/unidades";
 import {
   ALERGENOS_INICIALES,
   ALERGENOS_SIN_REVISAR,
@@ -220,4 +220,20 @@ test("nombres congelados de tablas, vistas, reservados, RPC y claves locales", (
   });
   assert.ok(verificacionesDeTipo.every(Boolean));
   assert.deepEqual(MOTIVOS_RECHAZO_COLA, ["sin_permiso", "archivada", "invalida"]);
+});
+test("clave canónica de presentación y traducción fija del Lote C (M4)", () => {
+  assert.equal(clavePresentacion("barril", 20000), "barril-20000ml");
+  assert.equal(clavePresentacion("botella", 330), "botella-330ml");
+  assert.equal(clavePresentacion("lata", 473), "lata-473ml");
+  assert.equal(clavePresentacion("barril", litrosAMl(19.5)), "barril-19500ml");
+  for (const malo of [0, -1, 330.5, Number.NaN]) assert.throws(() => clavePresentacion("botella", malo), RangeError);
+  assert.throws(() => clavePresentacion("caja" as never, 330), RangeError);
+  assert.deepEqual(CLAVE_PRESENTACION_DESDE_LOTE_C, {
+    "keg-20l": "barril-20000ml",
+    "keg-30l": "barril-30000ml",
+    "keg-50l": "barril-50000ml",
+    "keg-60l": "barril-60000ml",
+    "bottle-330ml": "botella-330ml",
+    "bottle-750ml": "botella-750ml",
+  });
 });
