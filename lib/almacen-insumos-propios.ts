@@ -1,0 +1,169 @@
+/** El almacenamiento se inyecta igual que en almacen-recetas. Sin selección global de cervecería. */
+import type { AlmacenTexto } from "./almacen-recetas";
+import {
+  ALERGENOS_SIN_REVISAR, CLAVES_LOCALES, erroresAlergenos, LIMITES_TEXTO,
+  TIPOS_INSUMO_PROPIO, UNIDADES_COSTO,
+  type AlergenosDeInsumo, type CampoSync, type Cerveceria, type EstadoSincronizacion,
+  type InsumoPropioGuardado, type OperacionCola,
+} from "./db/tipos-bd";
+
+export interface ContextoLocal {
+  almacen: AlmacenTexto;
+  cerveceria: Pick<Cerveceria, "id" | "localId" | "moneda">;
+}
+
+export function idCerveceria({ cerveceria }: ContextoLocal): string {
+  const id = cerveceria.id || cerveceria.localId;
+  if (!id?.trim()) throw new Error("Falta identificar la cervecería.");
+  return id;
+}
+
+export function recortar(texto: string, limite: number): string {
+  return Array.from(texto.trim()).slice(0, limite).join("");
+}
+
+export function copiarAlergenos(a: AlergenosDeInsumo = ALERGENOS_SIN_REVISAR): AlergenosDeInsumo {
+  const copia = {
+    estado: a.estado, codigos: [...a.codigos],
+    detalleOtros: recortar(a.detalleOtros ?? "", LIMITES_TEXTO.alergenosDetalle) || null,
+  };
+  const errores = erroresAlergenos(copia);
+  if (errores.length) throw new Error(errores.join(". "));
+  return copia;
+}
+
+type Clave = (typeof CLAVES_LOCALES)[keyof typeof CLAVES_LOCALES];
+
+function leerLista<T>(almacen: AlmacenTexto, clave: Clave): T[] {
+  const datos: unknown = JSON.parse(almacen.getItem(clave) ?? "[]");
+  if (!Array.isArray(datos)) throw new Error("El almacén local no es una lista.");
+  return datos;
+}
+
+export function leerLocales<T extends CampoSync>(ctx: ContextoLocal, clave: Clave, incluirBajas = false): T[] {
+  const id = idCerveceria(ctx);
+  return leerLista<T>(ctx.almacen, clave).filter((r) => r.breweryId === id && (incluirBajas || !r.deletedAt));
+}
+
+export function leerCola(ctx: ContextoLocal): OperacionCola[] {
+  const id = idCerveceria(ctx);
+  return leerLista<OperacionCola>(ctx.almacen, CLAVES_LOCALES.cola).filter((o) => o.breweryId === id);
+}
+
+function reintentable(op: OperacionCola) {
+  return op.sincronizacion.estado === "pendiente" || op.sincronizacion.estado === "error";
+}
+
+export function operacionesPendientes(ctx: ContextoLocal) {
+  return leerCola(ctx).filter(reintentable);
+}
+
+/** Una operación rechazada sigue visible, pero ni siquiera una respuesta tardía la reactiva. */
+export function registrarResultado(ctx: ContextoLocal, operacionId: string, resultado: EstadoSincronizacion) {
+  const lista = leerLista<OperacionCola>(ctx.almacen, CLAVES_LOCALES.cola);
+  const id = idCerveceria(ctx);
+  const op = lista.find((o) => o.breweryId === id && o.operacionId === operacionId);
+  if (!op || !reintentable(op)) return false;
+  op.sincronizacion = resultado;
+  op.intentos++;
+  ctx.almacen.setItem(CLAVES_LOCALES.cola, JSON.stringify(lista));
+  return true;
+}
+
+export function nuevoIdLocal() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(bytes, (v, i) =>
+    ([4, 6, 8, 10].includes(i) ? "-" : "") + v.toString(16).padStart(2, "0")
+  ).join("");
+}
+
+/** La cola conserva el historial de operacionId, incluso cuando ya se aplicó un cambio posterior. */
+export function cambiarLocal<T extends CampoSync>(
+  ctx: ContextoLocal, entidad: "insumo_propio" | "bache", localId: string | undefined,
+  operacionId: string, accion: OperacionCola["accion"],
+  construir: (sync: CampoSync, previo: T | undefined, todos: T[]) => { registro: T; payload: unknown }
+): T {
+  const { almacen } = ctx;
+  const breweryId = idCerveceria(ctx);
+  if (!operacionId.trim()) throw new Error("Falta el identificador de operación.");
+  const clave = entidad === "bache" ? CLAVES_LOCALES.baches : CLAVES_LOCALES.insumos;
+  const cola = leerLista<OperacionCola>(almacen, CLAVES_LOCALES.cola);
+  const repetida = cola.find((op) => op.operacionId === operacionId);
+  const lista = leerLista<T>(almacen, clave);
+  const id = localId ?? repetida?.localId ?? nuevoIdLocal();
+  const previo = lista.find((r) => r.breweryId === breweryId && r.localId === id);
+  if (repetida) {
+    if (repetida.breweryId !== breweryId || repetida.entidad !== entidad || repetida.localId !== id ||
+        repetida.accion !== accion || !previo) throw new Error("La operación pertenece a otro registro.");
+    return previo;
+  }
+  if (accion === "alta" || accion === "rpc") {
+    if (previo) throw new Error("Ya existe el registro local.");
+  } else if (!previo || previo.deletedAt) {
+    throw new Error("El registro no existe en esta cervecería.");
+  }
+
+  const ahora = new Date().toISOString();
+  const sync: CampoSync = {
+    breweryId, localId: id, id: previo?.id ?? "", version: previo?.version ?? 0,
+    updatedAt: previo?.updatedAt ?? "", deletedAt: accion === "baja" ? ahora : null,
+    ultimaOperacionId: operacionId,
+  };
+  const { registro, payload } = construir(sync, previo, lista.filter((r) => r.breweryId === breweryId));
+  cola.push({
+    operacionId, breweryId, entidad, localId: id, accion, payload, creadaEn: ahora,
+    intentos: 0, sincronizacion: { estado: "pendiente" },
+  });
+  const anterior = almacen.getItem(clave);
+  const registros = JSON.stringify([...lista.filter((r) => r !== previo), registro]);
+  const operaciones = JSON.stringify(cola);
+  almacen.setItem(clave, registros);
+  try {
+    almacen.setItem(CLAVES_LOCALES.cola, operaciones);
+  } catch (error) {
+    // localStorage no ofrece transacciones. Deshacer la primera escritura si falla la segunda.
+    if (anterior === null) almacen.removeItem(clave);
+    else almacen.setItem(clave, anterior);
+    throw error;
+  }
+  return registro;
+}
+
+type DatosInsumo = Omit<InsumoPropioGuardado, keyof CampoSync | "nombreNormalizado" | "alergenos"> & {
+  alergenos?: AlergenosDeInsumo;
+};
+
+export function leerInsumosPropios(ctx: ContextoLocal, incluirBajas = false) {
+  return leerLocales<InsumoPropioGuardado>(ctx, CLAVES_LOCALES.insumos, incluirBajas);
+}
+
+export function guardarInsumoPropio(
+  ctx: ContextoLocal, datos: DatosInsumo, operacionId = nuevoIdLocal(), localId?: string
+) {
+  return cambiarLocal<InsumoPropioGuardado>(ctx, "insumo_propio", localId, operacionId,
+    localId === undefined ? "alta" : "cambio", (sync, previo) => {
+      const nombre = recortar(datos.nombre, LIMITES_TEXTO.nombreInsumo);
+      if (!nombre || !TIPOS_INSUMO_PROPIO.includes(datos.tipo) || !UNIDADES_COSTO.includes(datos.unidadCosto)) {
+        throw new Error("Revisa el nombre, tipo y unidad del insumo.");
+      }
+      if (datos.costoUnitario !== null && (typeof datos.costoUnitario !== "string" ||
+          !/^\d+(\.\d+)?$/.test(datos.costoUnitario))) throw new Error("Costo unitario inválido.");
+      const parametros = JSON.parse(JSON.stringify(datos.parametros), (k, v) =>
+        ["__proto__", "constructor", "prototype"].includes(k) ? undefined : v);
+      const registro: InsumoPropioGuardado = {
+        ...sync, tipo: datos.tipo, nombre, nombreNormalizado: previo?.nombreNormalizado ?? "",
+        fabricante: recortar(datos.fabricante ?? "", LIMITES_TEXTO.nombreInsumo) || null,
+        parametros, costoUnitario: datos.costoUnitario, unidadCosto: datos.unidadCosto, moneda: datos.moneda,
+        notas: recortar(datos.notas, LIMITES_TEXTO.nota), alergenos: copiarAlergenos(datos.alergenos),
+      };
+      return { registro, payload: registro };
+    });
+}
+
+export function borrarInsumoPropio(ctx: ContextoLocal, localId: string, operacionId = nuevoIdLocal()) {
+  return cambiarLocal<InsumoPropioGuardado>(ctx, "insumo_propio", localId, operacionId, "baja", (sync, previo) =>
+    ({ registro: { ...previo!, ...sync }, payload: sync }));
+}
