@@ -7,6 +7,7 @@ import type { ResultadoMetricasReceta } from "@/lib/brewing/calculos";
 import type { ParametrosCosteo } from "@/lib/brewing/planta";
 import type { AjustesPlanta, FormatoBotellaEstimado, RecetaCervecera } from "@/lib/brewing/types";
 import {
+  apartarCierresDanados,
   borrarCierreHola,
   CONEXION_HOLA_DEFECTO,
   construirPaqueteHola,
@@ -15,7 +16,8 @@ import {
   confirmarOperacionHola,
   CLAVE_LOTES_HOLA,
   guardarConexionHola,
-  leerCierresHola,
+  diagnosticarCierresHola,
+  leerTextoCierresHola,
   leerConexionHola,
   prepararCierreHola,
   recuperarCierresHola,
@@ -41,18 +43,20 @@ interface PropsCierreLoteHola {
 
 // La disponibilidad de Web Locks es fija durante la vida de la página.
 const suscribirEntorno = () => () => {};
-const VACIO_CIERRES: RegistroCierreHola[] = [];
+const VACIO_CIERRES = { validos: [] as RegistroCierreHola[], danados: 0, jsonIlegible: false };
 const oyentesCierres = new Set<() => void>();
-let cacheCierres: RegistroCierreHola[] | null = null;
+let cacheCierres: typeof VACIO_CIERRES | null = null;
 
-function leerCierresStore(): RegistroCierreHola[] {
-  if (typeof window === "undefined") return VACIO_CIERRES;
-  if (cacheCierres === null) cacheCierres = leerCierresHola();
-  return cacheCierres;
+function leerCierresStore() {
+  try {
+    return cacheCierres ??= diagnosticarCierresHola();
+  } catch {
+    return VACIO_CIERRES;
+  }
 }
 
-function refrescarCierresStore(lista: RegistroCierreHola[]) {
-  cacheCierres = lista;
+function refrescarCierresStore() {
+  cacheCierres = null;
   oyentesCierres.forEach((f) => f());
 }
 
@@ -92,6 +96,26 @@ const enteroOpc = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
 
 const f1 = (n: number) => (Number.isFinite(n) ? n.toFixed(1) : "0.0");
+
+function descargarTexto(texto: string, nombre: string) {
+  const blob = new Blob([texto], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
+  URL.revokeObjectURL(url);
+}
+
+function nombresApartados(crudo: string, ids: string[]) {
+  if (!ids.length) return "recetas sin identificar";
+  const datos = JSON.parse(crudo);
+  const registros = Array.isArray(datos) ? datos : [datos];
+  return ids.map((id) => {
+    const cerveza = registros.find((r) => r?.paquete?.cerveza?.recetaId === id)?.paquete.cerveza;
+    return typeof cerveza?.nombre === "string" && cerveza.nombre.trim() ? cerveza.nombre : id;
+  }).join(", ");
+}
 
 function nombreArchivoHola(nombre: string, fecha: string): string {
   const slug = nombre
@@ -156,7 +180,11 @@ export function CierreLoteHola({
   });
 
   const sinWebLocks = useSyncExternalStore(suscribirEntorno, () => !navigator.locks, () => false);
-  const cierres = useSyncExternalStore(suscribirCierres, leerCierresStore, () => VACIO_CIERRES);
+  const { validos: cierres, danados, jsonIlegible } = useSyncExternalStore(
+    suscribirCierres, leerCierresStore, () => VACIO_CIERRES
+  );
+  const [avisoApartados, setAvisoApartados] = useState("");
+  const [apartando, setApartando] = useState(false);
   const conexion = useSyncExternalStore(suscribirConexion, leerConexionStore, () => CONEXION_HOLA_DEFECTO);
   const [mostrarBarril50, setMostrarBarril50] = useState(b50 > 0 || u50 > 0);
   const [bearerToken, setBearerToken] = useState("");
@@ -177,10 +205,12 @@ export function CierreLoteHola({
 
   useEffect(() => {
     const actualizar = (evento: StorageEvent) => {
-      if (evento.key === CLAVE_LOTES_HOLA || evento.key === null) refrescarCierresStore(leerCierresHola());
+      if (evento.key === CLAVE_LOTES_HOLA || evento.key === null) refrescarCierresStore();
     };
     window.addEventListener("storage", actualizar);
     recuperarCierresHola().then(refrescarCierresStore).catch(() => {
+      refrescarCierresStore();
+      if (leerCierresStore().danados) return;
       setEstadoAccion({ tipo: "error", texto: "No se pudo recuperar el historial de Hola. Revisa el almacenamiento local." });
     });
     return () => window.removeEventListener("storage", actualizar);
@@ -201,7 +231,31 @@ export function CierreLoteHola({
     } catch (error) {
       setEstadoAccion({ tipo: "error", texto: error instanceof Error ? error.message : "No se pudo guardar el cierre." });
     } finally {
-      refrescarCierresStore(leerCierresHola());
+      refrescarCierresStore();
+    }
+  }
+
+  const bloqueado = enviando || apartando || danados > 0;
+
+  const descargarCopia = () => ejecutar(async () => {
+    descargarTexto(leerTextoCierresHola(), "paila-hola-historial-original.json");
+    return "Copia del historial descargada.";
+  });
+
+  async function apartar() {
+    setEstadoAccion(null);
+    try {
+      const crudo = leerTextoCierresHola();
+      if (!window.confirm("¿Apartar los registros dañados y revisar los movimientos en Hola a mano? Se conservará una copia local.")) return;
+      setApartando(true);
+      const ids = await apartarCierresDanados(crudo);
+      setAvisoApartados(nombresApartados(crudo, ids));
+      await recuperarCierresHola();
+    } catch (error) {
+      setEstadoAccion({ tipo: "error", texto: error instanceof Error ? error.message : "No se pudo apartar el historial." });
+    } finally {
+      setApartando(false);
+      refrescarCierresStore();
     }
   }
 
@@ -213,14 +267,7 @@ export function CierreLoteHola({
 
   const descargarJson = () => ejecutar(async () => {
     const paquete = await preparar();
-    const contenido = JSON.stringify(paquete, null, 2);
-    const blob = new Blob([contenido], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const enlace = document.createElement("a");
-    enlace.href = url;
-    enlace.download = nombreArchivoHola(paquete.cerveza.nombre, paquete.fechaProduccion);
-    enlace.click();
-    URL.revokeObjectURL(url);
+    descargarTexto(JSON.stringify(paquete, null, 2), nombreArchivoHola(paquete.cerveza.nombre, paquete.fechaProduccion));
     return "Cierre guardado y descargado.";
   });
 
@@ -273,6 +320,29 @@ export function CierreLoteHola({
         Anota cuántos barriles salieron de los {f1(litrosDisponibles)} L disponibles, cuántos pasaste a botella (330 ml o 750 ml) y sube el inventario neto al panel de Hola Negocios.
       </p>
 
+      {danados > 0 && (
+        <div className="th-aviso mt-3 flex-wrap" role="alert">
+          <div>
+            <strong>Registro dañado</strong>
+            <p>{jsonIlegible ? "No se pudo leer el archivo. Se apartará el historial completo." :
+              `Registros dañados: ${danados}. Cierres que se conservarán activos: ${cierres.length}.`}</p>
+            <p>Los envíos están pausados. Puedes descargar el original antes de apartar los datos dañados.</p>
+            {estadoAccion && <p>{estadoAccion.texto}</p>}
+          </div>
+          <button type="button" className="th-btn-secundario" onClick={descargarCopia}>
+            Descargar copia
+          </button>
+          <button type="button" className="th-btn-primario" disabled={enviando || apartando} onClick={apartar}>
+            Apartar y revisar en Hola a mano
+          </button>
+        </div>
+      )}
+      {avisoApartados && (
+        <p className="th-aviso mt-3" role="alert">
+          Antes de un cierre nuevo de estas recetas, verifica en Hola qué llegó: {avisoApartados}
+        </p>
+      )}
+
       {activo && (
         <div className="th-aviso mt-3 flex-wrap">
           <div className="min-w-0">
@@ -280,7 +350,7 @@ export function CierreLoteHola({
             <p className="th-ayuda break-all">{activo.loteId}</p>
             {congelado && <p>Las cantidades quedaron fijas desde el primer intento. Revisa el resumen guardado abajo.</p>}
           </div>
-          <button type="button" className="th-btn-secundario" disabled={enviando}
+          <button type="button" className="th-btn-secundario" disabled={bloqueado}
             onClick={iniciarCierre}>
             Nuevo cierre para otra producción
           </button>
@@ -537,11 +607,11 @@ export function CierreLoteHola({
         )}
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className="th-btn-primario" onClick={descargarJson}>
+          <button type="button" className="th-btn-primario" disabled={bloqueado} onClick={descargarJson}>
             <Download className="w-4 h-4" aria-hidden />
             Descargar cierre para Hola (.json)
           </button>
-          <button type="button" className="th-btn-secundario" onClick={copiarJson}>
+          <button type="button" className="th-btn-secundario" disabled={bloqueado} onClick={copiarJson}>
             <Copy className="w-4 h-4" aria-hidden />
             Copiar JSON
           </button>
@@ -635,7 +705,7 @@ export function CierreLoteHola({
             <button
               type="button"
               className="th-btn-primario"
-              disabled={enviando || (congelado && !activo.operaciones.some((o) => o.estado === "pendiente"))}
+              disabled={bloqueado || (congelado && !activo.operaciones.some((o) => o.estado === "pendiente"))}
               onClick={() => subirAHola()}
             >
               <Send className="w-4 h-4" aria-hidden />
@@ -645,7 +715,7 @@ export function CierreLoteHola({
           </div>
         </details>
 
-        {estadoAccion && (
+        {!danados && estadoAccion && (
           <div role="status" className="th-aviso mt-3">
             {estadoAccion.tipo === "ok" ? (
               <Check className="w-5 h-5 shrink-0 text-[color:var(--th-tinta-verde)]" />
@@ -681,7 +751,7 @@ export function CierreLoteHola({
                             <p className="th-ayuda">Verifica el movimiento en Hola antes de decidir.</p>
                             {[true, false].map((llego) => (
                               <button key={String(llego)} type="button" className="th-btn-secundario mr-2 mt-1"
-                                disabled={enviando}
+                                disabled={bloqueado}
                                 onClick={() => ejecutar(async () => {
                                   await confirmarOperacionHola(reg.loteId, op.operacionId, llego);
                                   return llego ? "Recepción confirmada." : "Quedó pendiente. Envíala cuando estés listo.";
@@ -695,7 +765,7 @@ export function CierreLoteHola({
                     ))}
                     {reg !== activo && reg.paquete.cerveza.recetaId === receta.id &&
                       reg.operaciones.some((op) => op.estado === "pendiente") && (
-                      <button type="button" className="th-btn-secundario mt-2" disabled={enviando}
+                      <button type="button" className="th-btn-secundario mt-2" disabled={bloqueado}
                         onClick={() => subirAHola(reg.paquete)}>
                         Enviar pendientes de este cierre
                       </button>
@@ -705,7 +775,7 @@ export function CierreLoteHola({
                     type="button"
                     className="th-btn-icono"
                     aria-label={`Borrar cierre ${reg.loteId}`}
-                    disabled={enviando || reg.operaciones.some((o) => o.estado === "enviando" || o.estado === "dudosa")}
+                    disabled={bloqueado || reg.operaciones.some((o) => o.estado === "enviando" || o.estado === "dudosa")}
                     onClick={() => ejecutar(async () => {
                       await borrarCierreHola(reg.loteId);
                       return "Cierre borrado.";

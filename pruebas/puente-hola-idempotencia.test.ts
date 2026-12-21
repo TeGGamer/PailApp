@@ -6,6 +6,7 @@ import { calcularCierreLote } from "../lib/brewing/cierre-lote";
 import { calcularCosteoLote } from "../lib/brewing/planta";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import {
+  apartarCierresDanados, CLAVE_LOTES_HOLA_DANADOS, diagnosticarCierresHola,
   borrarCierreHola, CLAVE_LOTES_HOLA, confirmarOperacionHola, consultarOperacionHola,
   deltaParaSeccion, enviarPaqueteAHola, leerCierresHola, milesimasHola, prepararCierreHola,
   recuperarCierresHola, VENTANA_HOLA_MS,
@@ -34,14 +35,23 @@ const respuesta = (status = 201) => Response.json({
 const primera = () => leerCierresHola()[0].operaciones[0];
 
 let datos: string;
+let archivo: string | null;
+let fallaArchivo: boolean;
 let falla = false;
 beforeEach(() => {
   datos = "[]";
+  archivo = null;
+  fallaArchivo = false;
   falla = false;
   Object.defineProperty(globalThis, "window", { configurable: true, value: {
     localStorage: {
-      getItem: (clave: string) => clave === CLAVE_LOTES_HOLA ? datos : null,
+      getItem: (clave: string) => clave === CLAVE_LOTES_HOLA ? datos : clave === CLAVE_LOTES_HOLA_DANADOS ? archivo : null,
       setItem(clave: string, valor: string) {
+        if (clave === CLAVE_LOTES_HOLA_DANADOS) {
+          if (fallaArchivo) throw new Error("Sin cuota");
+          archivo = valor;
+          return;
+        }
         assert.equal(clave, CLAVE_LOTES_HOLA);
         if (falla && valor.includes('"enviando"')) throw new Error("Sin cuota");
         datos = valor;
@@ -301,4 +311,72 @@ test("consulta por clave: exige since, espera, vuelve a consultar y detecta dupl
   filas[0].quantity = "1e3";
   assert.equal((await revisar(ahora)).estado, "dudosa");
   assert.equal(primera().intentos, 0);
+});
+
+// G2. La copia tiene que conservar el texto original, incluso con JSON anidado.
+const roto = '{"paquete": {"cerveza": {"recetaId":"dañada","nombre":"IPA, [prueba]"}}}';
+
+test("el diagnóstico separa registros sin escribir y un daño bloquea las escrituras", async () => {
+  const p = await prepararCierreHola(entrada);
+  datos = `[${roto},${datos.slice(1)}`;
+  const antes = datos;
+  const diag = diagnosticarCierresHola();
+  assert.equal(diag.validos[0].loteId, p.loteId);
+  assert.equal(diag.danados, 1);
+  assert.equal(diag.jsonIlegible, false);
+  await assert.rejects(prepararCierreHola(entrada, true), /dañado/);
+  await assert.rejects(borrarCierreHola(p.loteId), /dañado/);
+  let llamadas = 0;
+  await enviar(p, async () => { llamadas++; return respuesta(); });
+  assert.equal(llamadas, 0);
+  assert.equal(datos, antes);
+  assert.equal(archivo, null);
+});
+
+test("apartar guarda el original y mantiene los cierres válidos", async () => {
+  await prepararCierreHola(entrada);
+  const antes = datos;
+  datos = `[${roto},${datos.slice(1)}`;
+  assert.deepEqual(await apartarCierresDanados(), ["dañada"]);
+  assert.equal(datos, antes);
+  const [copia] = JSON.parse(archivo!);
+  assert.equal(copia.crudo, roto);
+  assert.ok(Number.isFinite(Date.parse(copia.apartadoEn)));
+});
+
+test("otro apartado agrega a la copia anterior", async () => {
+  datos = `[${roto}]`;
+  await apartarCierresDanados();
+  const [primero] = JSON.parse(archivo!);
+  datos = "[null]";
+  await apartarCierresDanados();
+  const copias = JSON.parse(archivo!);
+  assert.equal(copias.length, 2);
+  assert.deepEqual(copias[0], primero);
+  assert.equal(copias[1].crudo, "null");
+});
+
+test("si el JSON es ilegible se conserva todo el texto", async () => {
+  const texto = '  [{"loteId": 5,\n';
+  datos = texto;
+  assert.deepEqual(diagnosticarCierresHola(), { validos: [], danados: 1, jsonIlegible: true });
+  assert.deepEqual(await apartarCierresDanados(), []);
+  assert.equal(JSON.parse(archivo!)[0].crudo, texto);
+  assert.equal(datos, "[]");
+});
+
+test("si falla la copia de dañados no cambia la clave principal", async () => {
+  datos = `[${roto}]`;
+  fallaArchivo = true;
+  await assert.rejects(apartarCierresDanados(), /copia/);
+  assert.equal(datos, `[${roto}]`);
+  assert.equal(archivo, null);
+});
+
+test("después de apartar se puede enviar el cierre válido", async () => {
+  const p = await prepararCierreHola(entrada);
+  datos = `[null,${datos.slice(1)}`;
+  await apartarCierresDanados();
+  assert.equal((await enviar(p, async () => respuesta())).enviados, 1);
+  assert.equal(primera().estado, "exito");
 });
