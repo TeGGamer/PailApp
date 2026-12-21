@@ -170,6 +170,18 @@ export function normalizarApiUrlHola(url: string): string {
   return limpia || URL_API_HOLA_DEFECTO;
 }
 
+function baseApiHola(url: string): URL | null {
+  try {
+    const base = new URL(url);
+    if (base.username || base.password || base.href.includes("?") || base.href.includes("#")) return null;
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
+    if (base.protocol === "https:" || (local && base.protocol === "http:")) return base;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function nuevoIdHola(): string {
   if (crypto.randomUUID) return crypto.randomUUID();
   // En una LAN sin HTTPS no siempre hay randomUUID.
@@ -412,8 +424,9 @@ export async function enviarPaqueteAHola(
   const sectionId = conexion.sectionId.trim();
   const token = bearerToken.trim();
 
-  if (!apiUrl.startsWith("http://") && !apiUrl.startsWith("https://")) {
-    errores.push("La URL de la API de Hola debe empezar por http:// o https://.");
+  const base = baseApiHola(apiUrl);
+  if (!base) {
+    errores.push("Usa una URL HTTPS sin credenciales, consulta ni fragmento. HTTP solo se permite en este equipo.");
   }
   if (!esUuidValido(businessId)) errores.push("El Business ID de Hola debe ser un UUID válido.");
   if (!esUuidValido(sectionId)) errores.push("El Section ID de la sede en Hola debe ser un UUID válido.");
@@ -429,7 +442,7 @@ export async function enviarPaqueteAHola(
     }
   }
 
-  if (errores.length > 0) return { ok: false, enviados: 0, errores };
+  if (!base || errores.length > 0) return { ok: false, enviados: 0, errores };
 
   let enviados = 0;
   try {
@@ -467,7 +480,7 @@ export async function enviarPaqueteAHola(
         delete op.reintentarDesde;
         guardar(lista);
 
-        const respuestaConcluyente = await enviarOperacion(apiUrl + ruta, {
+        const respuestaConcluyente = await enviarOperacion(new URL(ruta, base).href, {
           itemId, quantityDelta: op.quantityDelta, movementType: "production", notes: guardada.body.notes,
         }, token, op, fetchImpl);
         // Otra pestaña pudo confirmar movimientos mientras esperábamos el POST.
@@ -579,6 +592,7 @@ export function leerConexionHola(): ConexionHola {
 export function guardarConexionHola(conexion: ConexionHola): boolean {
   if (typeof window === "undefined") return false;
   try {
+    if (!baseApiHola(normalizarApiUrlHola(conexion.apiUrl))) return false;
     const limpia: ConexionHola = {
       apiUrl: normalizarApiUrlHola(conexion.apiUrl),
       businessId: conexion.businessId.trim(),

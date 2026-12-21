@@ -414,3 +414,18 @@ for (const [valor, espera] of [[" 0 ", 1000], ["999999999", 900_000], [new Date(
     assert.equal(primera().reintentarDesde, ahora + espera);
   });
 }
+
+test("la URL de Hola exige HTTPS salvo en loopback y rechaza credenciales, consulta y fragmento", async () => {
+  const p = await prepararCierreHola(entrada);
+  const urls: string[] = [];
+  const enviarA = (apiUrl: string) => enviarPaqueteAHola(p, { ...conexion, apiUrl }, token, async (url) => {
+    urls.push(String(url));
+    return respuesta();
+  });
+  for (const url of ["http://api.x.com", "https://u:p@x", "https://x?a=1", "https://x#ruta"]) {
+    assert.equal((await enviarA(url)).ok, false);
+  }
+  assert.equal(urls.length, 0);
+  assert.equal((await enviarA("http://127.0.0.1:9")).ok, true);
+  assert.deepEqual(urls, [`http://127.0.0.1:9${p.operacionesApiHola[0].ruta}`]);
+});
