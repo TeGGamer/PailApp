@@ -131,11 +131,16 @@ export type CultivoPapel = (typeof CULTIVO_PAPELES)[number];
 export const ESTILO_BASE_PROPIO_DEFECTO = "experimental-beer";
 export const ESTILO_SIN_ESTILO = "sin-estilo";
 
-/** Topes de largo de los textos libres (E-024). En SQL van como CHECK; en TS se recortan. */
+/**
+ * Topes de largo de los textos libres (E-024). En SQL van como CHECK; en TS se recortan, salvo
+ * `notasBache`: ahí no se recorta nunca, se rechaza con un error visible (E-026 L2).
+ */
 export const LIMITES_TEXTO = {
   estiloPropioNombre: 80,
   nombreInsumo: 120,
   nota: 500,
+  /** `notasProceso` y `notasCata` del bache. */
+  notasBache: 20000,
   alergenosDetalle: 200,
   trazasNota: 300,
   motivoCorreccionMin: 5,
@@ -415,7 +420,10 @@ export interface InsumoDeBache {
   atenuacionPct: number | null;
   cultivoTipo: CultivoTipo | null;
   cultivoPapel: CultivoPapel | null;
+  /** Precio por `unidadCosto`, que puede no ser la `unidad` de la línea (lúpulo: g, a precio por kg). */
   costoUnitario: string | null;
+  /** NULL si y solo si `costoUnitario` es NULL. Nunca se multiplica sin convertir `unidad` (E-026 L1). */
+  unidadCosto: UnidadCosto | null;
   costoLinea: string | null;
   nota: string | null;
   /** En la copia al bache el código solo tiene que existir, aunque esté retirado (E-023 E). */
