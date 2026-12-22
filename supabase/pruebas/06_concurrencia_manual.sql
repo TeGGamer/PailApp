@@ -1,0 +1,47 @@
+-- Pruebas 06 · concurrencia. MANUAL: necesita DOS conexiones psql (A y B) al proyecto de
+-- pruebas, con las migraciones aplicadas. No corre dentro de correr.sql.
+-- Cada bloque se pega en la sesión indicada, en el orden de los pasos.
+--
+-- Preparación (en A, como postgres, una sola vez y FUERA de una transacción, porque las dos
+-- sesiones tienen que ver los datos): correr el contenido de 00_ayudas.sql sin el ROLLBACK
+-- de los archivos de prueba, y agregar a ab como SEGUNDO owner de la cervecería A. Deja datos:
+-- borrarlos al final con el bloque LIMPIEZA.
+--
+-- =====================================================================================
+-- Caso 1 · Dos owners se quitan el rol a la vez → uno de los dos falla y queda un owner.
+-- =====================================================================================
+-- Paso 1 (A):
+--   BEGIN;
+--   SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-0000000000a1","role":"authenticated"}', true);
+--   SET LOCAL ROLE authenticated;
+--   UPDATE public.cerveceria_miembros SET rol = 'cervecero'
+--    WHERE user_id = '00000000-0000-4000-a000-0000000000ab' AND brewery_id = '<id de A>';
+-- Paso 2 (B):
+--   BEGIN;
+--   SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-0000000000ab","role":"authenticated"}', true);
+--   SET LOCAL ROLE authenticated;
+--   UPDATE public.cerveceria_miembros SET rol = 'cervecero'
+--    WHERE user_id = '00000000-0000-4000-a000-0000000000a1' AND brewery_id = '<id de A>';
+-- Paso 3 (A): COMMIT;           -- pasa: todavía ve a ab como owner
+-- Paso 4 (B): COMMIT;           -- esperado: ERROR «la cervecería se queda sin owner»
+--                                  (espera el candado de A y, al tomarlo, ya ve el cambio de A)
+-- Verificación: SELECT rol FROM public.cerveceria_miembros WHERE brewery_id = '<id de A>';
+--   esperado: exactamente un 'owner'.
+--
+-- =====================================================================================
+-- Caso 2 · Consecutivo concurrente → números distintos, sin huecos ni repetidos.
+-- =====================================================================================
+-- Paso 1 (A): BEGIN; (claims de a1, rol authenticated)
+--             SELECT public.registrar_bache('<id de A>', gen_random_uuid(),
+--               '<bache_json con localId c-1, fecha 2026-05-01>', '[]', true);
+-- Paso 2 (B): BEGIN; (claims de ab)
+--             SELECT public.registrar_bache('<id de A>', gen_random_uuid(),
+--               '<bache_json con localId c-2, fecha 2026-05-20>', '[]', true);
+--             -- esperado: B espera el candado de bache_consecutivos
+-- Paso 3 (A): COMMIT;
+-- Paso 4 (B): COMMIT;
+-- Verificación: SELECT local_id, codigo FROM public.baches WHERE local_id IN ('c-1','c-2');
+--   esperado: dos códigos distintos y consecutivos del mismo año.
+--
+-- LIMPIEZA: como postgres, borrar los usuarios de prueba de auth.users y las cervecerías
+-- creadas. Los baches cerrados no se borran (2a); en estas pruebas no se cierra ninguno.
