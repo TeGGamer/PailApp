@@ -17,6 +17,9 @@ import {
   CLAVE_LOTES_HOLA,
   guardarConexionHola,
   diagnosticarCierresHola,
+  leerApartadosHola,
+  marcarApartadosRevisados,
+  CLAVE_LOTES_HOLA_DANADOS,
   leerTextoCierresHola,
   leerConexionHola,
   prepararCierreHola,
@@ -46,6 +49,8 @@ const suscribirEntorno = () => () => {};
 const VACIO_CIERRES = { validos: [] as RegistroCierreHola[], danados: 0, jsonIlegible: false };
 const oyentesCierres = new Set<() => void>();
 let cacheCierres: typeof VACIO_CIERRES | null = null;
+const SIN_APARTADOS = { hasta: 0, recetas: [] as string[], sinReceta: 0 };
+let cacheApartados: typeof SIN_APARTADOS | null = null;
 
 function leerCierresStore() {
   try {
@@ -55,8 +60,17 @@ function leerCierresStore() {
   }
 }
 
+function leerApartadosStore() {
+  try {
+    return cacheApartados ??= leerApartadosHola();
+  } catch {
+    return SIN_APARTADOS;
+  }
+}
+
 function refrescarCierresStore() {
   cacheCierres = null;
+  cacheApartados = null;
   oyentesCierres.forEach((f) => f());
 }
 
@@ -107,14 +121,9 @@ function descargarTexto(texto: string, nombre: string) {
   URL.revokeObjectURL(url);
 }
 
-function nombresApartados(crudo: string, ids: string[]) {
-  if (!ids.length) return "recetas sin identificar";
-  const datos = JSON.parse(crudo);
-  const registros = Array.isArray(datos) ? datos : [datos];
-  return ids.map((id) => {
-    const cerveza = registros.find((r) => r?.paquete?.cerveza?.recetaId === id)?.paquete.cerveza;
-    return typeof cerveza?.nombre === "string" && cerveza.nombre.trim() ? cerveza.nombre : id;
-  }).join(", ");
+function textoApartados({ recetas, sinReceta }: typeof SIN_APARTADOS) {
+  const resto = sinReceta ? `${sinReceta} ${sinReceta === 1 ? "cierre" : "cierres"} sin receta` : "";
+  return [recetas.join(", "), resto].filter(Boolean).join(" y ");
 }
 
 function nombreArchivoHola(nombre: string, fecha: string): string {
@@ -183,7 +192,7 @@ export function CierreLoteHola({
   const { validos: cierres, danados, jsonIlegible } = useSyncExternalStore(
     suscribirCierres, leerCierresStore, () => VACIO_CIERRES
   );
-  const [avisoApartados, setAvisoApartados] = useState("");
+  const apartados = useSyncExternalStore(suscribirCierres, leerApartadosStore, () => SIN_APARTADOS);
   const [apartando, setApartando] = useState(false);
   const conexion = useSyncExternalStore(suscribirConexion, leerConexionStore, () => CONEXION_HOLA_DEFECTO);
   const [mostrarBarril50, setMostrarBarril50] = useState(b50 > 0 || u50 > 0);
@@ -205,7 +214,9 @@ export function CierreLoteHola({
 
   useEffect(() => {
     const actualizar = (evento: StorageEvent) => {
-      if (evento.key === CLAVE_LOTES_HOLA || evento.key === null) refrescarCierresStore();
+      if (evento.key === CLAVE_LOTES_HOLA || evento.key === CLAVE_LOTES_HOLA_DANADOS || evento.key === null) {
+        refrescarCierresStore();
+      }
     };
     window.addEventListener("storage", actualizar);
     recuperarCierresHola().then(refrescarCierresStore).catch(() => {
@@ -248,8 +259,7 @@ export function CierreLoteHola({
       const crudo = leerTextoCierresHola();
       if (!window.confirm("¿Apartar los registros dañados y revisar los movimientos en Hola a mano? Se conservará una copia local.")) return;
       setApartando(true);
-      const ids = await apartarCierresDanados(crudo);
-      setAvisoApartados(nombresApartados(crudo, ids));
+      await apartarCierresDanados(crudo);
       await recuperarCierresHola();
     } catch (error) {
       setEstadoAccion({ tipo: "error", texto: error instanceof Error ? error.message : "No se pudo apartar el historial." });
@@ -337,10 +347,17 @@ export function CierreLoteHola({
           </button>
         </div>
       )}
-      {avisoApartados && (
-        <p className="th-aviso mt-3" role="alert">
-          Antes de un cierre nuevo de estas recetas, verifica en Hola qué llegó: {avisoApartados}
-        </p>
+      {(apartados.recetas.length > 0 || apartados.sinReceta > 0) && (
+        <div className="th-aviso mt-3 flex-wrap" role="alert">
+          <p>Antes de un cierre nuevo de estas recetas, verifica en Hola qué llegó: {textoApartados(apartados)}</p>
+          <button type="button" className="th-btn-secundario" disabled={enviando || apartando}
+            onClick={() => ejecutar(async () => {
+              await marcarApartadosRevisados(apartados.hasta);
+              return "Aviso cerrado.";
+            })}>
+            Ya lo revisé
+          </button>
+        </div>
       )}
 
       {activo && (

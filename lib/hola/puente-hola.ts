@@ -671,11 +671,19 @@ function validarCierre(r: RegistroCierreHola) {
       op.intentos = 1; // v1 no distingue un fallo de una exportación sin envío
     }
   }
+  // Todo lo que la pantalla dibuja: un objeto donde va un texto o un número la tumba entera.
   if (typeof r.loteId !== "string" || !r.loteId || typeof r.paquete.cerveza?.recetaId !== "string" ||
+      typeof r.fechaProduccion !== "string" ||
       typeof r.paquete.cerveza.nombre !== "string" || !Array.isArray(r.paquete.lineasInventario) ||
       r.paquete.formato !== FORMATO_PAILA_HOLA || !Array.isArray(r.operaciones) ||
       !r.paquete.cerveza || !r.paquete.rendimiento || !Array.isArray(r.paquete.operacionesApiHola) ||
       r.operaciones.length !== r.paquete.operacionesApiHola.length ||
+      r.paquete.lineasInventario.some((l) => !Object.hasOwn(PRESENTACIONES_HOLA, l.presentacionClave) ||
+        typeof l.etiqueta !== "string" || !Number.isSafeInteger(l.cantidad) || l.cantidad < 1 ||
+        !Number.isFinite(l.litrosTotales) || (l.costoUnitario !== null && !Number.isFinite(l.costoUnitario))) ||
+      r.operaciones.some((o) => (o.ultimoError != null && typeof o.ultimoError !== "string") ||
+        (o.currentStock != null && !["number", "string"].includes(typeof o.currentStock)) ||
+        (o.confirmadoEn != null && typeof o.confirmadoEn !== "string")) ||
       r.operaciones.some((o, i) => !esUuidValido(o.operacionId) ||
         !Object.hasOwn(PRESENTACIONES_HOLA, o.presentacionClave) ||
         !["pendiente", "enviando", "dudosa", "exito", "error"].includes(o.estado) ||
@@ -761,8 +769,7 @@ export function apartarCierresDanados(esperado?: string): Promise<string[]> {
     if (!apartar.length) return [];
 
     try {
-      const anteriores: unknown = JSON.parse(window.localStorage.getItem(CLAVE_LOTES_HOLA_DANADOS) ?? "[]");
-      if (!Array.isArray(anteriores)) throw new Error(FALLO_LOCAL);
+      const anteriores = leerCopiaDanados();
       const apartadoEn = new Date().toISOString();
       const nuevos = apartar.map((texto) => ({ apartadoEn, crudo: texto }));
       window.localStorage.setItem(CLAVE_LOTES_HOLA_DANADOS, JSON.stringify([...anteriores, ...nuevos]));
@@ -778,6 +785,52 @@ export function apartarCierresDanados(esperado?: string): Promise<string[]> {
       throw new Error("La copia quedó guardada, pero no se pudo actualizar el historial.");
     }
     return [...recetas];
+  }, true);
+}
+
+/** Una entrada de la copia de dañados. `crudo` es el texto original y no se toca. */
+interface CierreApartado {
+  apartadoEn: string;
+  crudo: string;
+  revisadoEn?: string;
+}
+
+function leerCopiaDanados(): CierreApartado[] {
+  const lista: unknown = JSON.parse(window.localStorage.getItem(CLAVE_LOTES_HOLA_DANADOS) ?? "[]");
+  if (!Array.isArray(lista)) throw new Error(FALLO_LOCAL);
+  return lista;
+}
+
+const sinRevisar = (e: CierreApartado) => !!e && typeof e === "object" && !e.revisadoEn;
+
+/** Lo apartado que todavía no se verificó en Hola. `hasta` es lo que se está mostrando. */
+export function leerApartadosHola() {
+  const lista = leerCopiaDanados();
+  const recetas = new Map<string, string>();
+  let sinReceta = 0;
+  for (const entrada of lista.filter(sinRevisar)) {
+    let cerveza: Partial<PaqueteProduccionHola["cerveza"]> | undefined;
+    try {
+      cerveza = JSON.parse(entrada.crudo)?.paquete?.cerveza;
+    } catch {
+      cerveza = undefined;
+    }
+    const { recetaId, nombre } = cerveza ?? {};
+    if (typeof recetaId !== "string" || !recetaId.trim()) sinReceta++;
+    else recetas.set(recetaId, typeof nombre === "string" && nombre.trim() ? nombre : recetaId);
+  }
+  return { hasta: lista.length, recetas: [...recetas.values()], sinReceta };
+}
+
+export function marcarApartadosRevisados(hasta: number) {
+  return exclusivo(() => {
+    const revisadoEn = new Date().toISOString();
+    const lista = leerCopiaDanados().map((e, i) => (i < hasta && sinRevisar(e) ? { ...e, revisadoEn } : e));
+    try {
+      window.localStorage.setItem(CLAVE_LOTES_HOLA_DANADOS, JSON.stringify(lista));
+    } catch {
+      throw new Error("No se pudo guardar que ya lo revisaste. El aviso se mantiene.");
+    }
   }, true);
 }
 
