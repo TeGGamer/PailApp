@@ -200,7 +200,7 @@ const retocarC1 = (cambio: Partial<OperacionCola>) => (ctx: Contexto) =>
 test("cada condición para juntar cuenta por sí sola", async () => {
   assert.equal(await seJunto(() => {}), true);
   const estados: EstadoSincronizacion[] = [
-    { estado: "error", mensaje: "x" }, { estado: "conflicto", versionLocal: 1, versionServidor: 2 },
+    { estado: "error", mensaje: "x" }, { estado: "conflicto", versionLocal: 1, versionServidor: 2, nube: {} as never },
     { estado: "posible_duplicado", candidatos: [] }, rechazo, { estado: "sincronizado" },
   ];
   for (const sincronizacion of estados) {
@@ -385,4 +385,30 @@ test("pedir almacenamiento persistente nunca falla", async () => {
   assert.equal(await pedirPersistencia({ persist: async () => false }), false);
   assert.equal(await pedirPersistencia({ persist: async () => { throw new Error("no"); } }), false);
   assert.equal(await pedirPersistencia(undefined), false);
+});
+
+/* ───────── Editar no borra lo que solo vive en el equipo ───────── */
+
+const deLaNube = { origen: { epoca: "e1", revision: "r1" }, releer: true };
+
+test("editar un insumo conserva origen y releer, y no los manda en la operación", async () => {
+  const ctx = contexto();
+  const creado = await guardarInsumoPropio(ctx, insumo, "a");
+  ctx.base.retocar<Record<string, unknown>>("insumos", (filas) => Object.assign(filas[0], deLaNube));
+  await guardarInsumoPropio(ctx, { ...insumo, notas: "otra" }, "b", creado.localId);
+  const [editado] = await leerInsumosPropios(ctx);
+  assert.deepEqual([editado.origen, editado.releer], [deLaNube.origen, true]);
+  const enviado = (await op(ctx, "b")).payload as object;
+  assert.ok(!("origen" in enviado) && !("releer" in enviado));
+});
+
+test("editar un bache conserva origen y releer, y no los manda en la operación", async () => {
+  const ctx = contexto();
+  const creado = await registrarBache(ctx, base, "a");
+  ctx.base.retocar<Record<string, unknown>>("baches", (filas) => Object.assign(filas[0], deLaNube));
+  await cambiarBache(ctx, creado.localId, { notasCata: "x" }, "b");
+  const [editado] = await leerBaches(ctx);
+  assert.deepEqual([editado.origen, editado.releer, editado.notasCata], [deLaNube.origen, true, "x"]);
+  const enviado = (await op(ctx, "b")).payload as object;
+  assert.ok(!("origen" in enviado) && !("releer" in enviado));
 });

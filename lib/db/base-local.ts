@@ -9,7 +9,7 @@ export const NOMBRE_BASE = "taphaus_bitacora_local";
 export const VERSION_BASE = 1;
 
 export type TablaLocal = keyof typeof TABLAS_LOCALES;
-export type ClaveLocal = number | [string, string];
+export type ClaveLocal = number | string | [string, string];
 export type ModoLocal = "readonly" | "readwrite";
 
 /** La cola se ordena por un número que crece solo (el orden de envío) y no repite `operacionId`. */
@@ -17,6 +17,8 @@ export const ESQUEMA_BASE: Record<TablaLocal, { keyPath: string | string[]; auto
   insumos: { keyPath: ["breweryId", "localId"] },
   baches: { keyPath: ["breweryId", "localId"] },
   cola: { keyPath: "numero", autoIncrement: true, unico: "operacionId" },
+  cervecerias: { keyPath: "clave" },
+  ajustes: { keyPath: "clave" },
 };
 
 export type Filas = Record<TablaLocal, object[]>;
@@ -55,8 +57,9 @@ export function errorAlmacen(error: unknown): ErrorAlmacenLocal {
 }
 
 function claveDe(tabla: TablaLocal, fila: object): ClaveLocal | undefined {
-  const f = fila as { breweryId: string; localId: string; numero?: number };
-  return tabla === "cola" ? f.numero : [f.breweryId, f.localId];
+  const f = fila as { breweryId: string; localId: string; numero?: number; clave?: string };
+  if (tabla === "cola") return f.numero;
+  return tabla === "cervecerias" || tabla === "ajustes" ? f.clave : [f.breweryId, f.localId];
 }
 
 /** Las filas que cambiaron respecto a la copia tomada antes de `fn`. Primero todos los borrados. */
