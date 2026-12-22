@@ -62,7 +62,7 @@ const ajustes = (base: BaseEnMemoria) => base.filas<AjustesLocales>("ajustes")[0
 const cuentas = (base: BaseEnMemoria) => base.filas<CerveceriaLocal>("cervecerias").filter((c) => c.id !== "");
 
 /** Deja un registro como lo dejará la sincronización: con id, con origen y sin nada por enviar. */
-function subido(base: BaseEnMemoria, tabla: "baches" | "insumos", localId: string, epoca: string | null = null) {
+function subido(base: BaseEnMemoria, tabla: "baches" | "insumos", localId: string, epoca: string | null) {
   base.retocar<BacheLocal>(tabla, (filas) => {
     for (const f of filas) if (f.localId === localId) Object.assign(f, { id: `s-${localId}`, origen: { epoca, revision: "r" } });
   });
@@ -338,7 +338,8 @@ test("un insumo con un cambio sin subir se queda aunque nadie lo use", async () 
   const base = baseEnMemoria();
   const ctx = await entrar(base, "c-a");
   const insumo = await guardarInsumoPropio(ctx, cacao, "alta");
-  subido(base, "insumos", insumo.localId);
+  conEpoca(base, "c-a", "e1");
+  subido(base, "insumos", insumo.localId, "e1");
   await guardarInsumoPropio(ctx, { ...cacao, nombre: "Cacao 2" }, "cambio", insumo.localId);
   await salirLocal(base, "c-a", undefined);
   assert.equal(base.filas("insumos").length, 1);
@@ -349,7 +350,9 @@ for (const [caso, guardada, leida, quitados] of [
   ["la nube ya no tiene época", "e1", null, 0],
   ["es la misma", "e1", "e1", 1],
   ["no se pudo leer", "e1", undefined, 1],
-  ["el equipo todavía no tenía ninguna", null, "e1", 1],
+  ["el equipo nunca confirmó ninguna y la nube ya tiene", null, "e-nueva", 0],
+  ["nunca se confirmó ninguna y no se pudo leer", null, undefined, 0],
+  ["nunca se confirmó ninguna y la nube no tiene", null, null, 0],
 ] as const) {
   test(`época al salir: ${caso}`, async () => {
     const base = baseEnMemoria();
@@ -362,10 +365,19 @@ for (const [caso, guardada, leida, quitados] of [
   });
 }
 
+test("con la época de la cervecería ya confirmada, el registro sin época se queda", async () => {
+  const base = baseEnMemoria();
+  const b = await registrarBache(await entrar(base, "c-a"), entrada());
+  conEpoca(base, "c-a", "e1");
+  subido(base, "baches", b.localId, null);
+  assert.deepEqual(await salirLocal(base, "c-a", "e1"), { quitados: 0, ocultos: 1 });
+});
+
 test("si falta la fila de la cervecería no se quita nada, pero se sale", async () => {
   const base = baseEnMemoria();
   const b = await registrarBache(await entrar(base, "c-a"), entrada());
-  subido(base, "baches", b.localId);
+  conEpoca(base, "c-a", "e1");
+  subido(base, "baches", b.localId, "e1");
   base.retocar("cervecerias", (f) => f.splice(0));
   assert.deepEqual(await salirLocal(base, "c-a", null), { quitados: 0, ocultos: 1 });
   assert.equal(base.filas("baches").length, 1);
@@ -375,12 +387,13 @@ test("si falta la fila de la cervecería no se quita nada, pero se sale", async 
 test("salir no toca lo de otras cervecerías, y repetirlo no cambia nada", async () => {
   const base = baseEnMemoria();
   const [suelto] = await baches(base, 1);
-  subido(base, "baches", suelto.localId);
   await entrar(base, "c-a");
-  assert.deepEqual(await salirLocal(base, "c-a", null), { quitados: 0, ocultos: 0 });
+  conEpoca(base, "c-a", "e1");
+  subido(base, "baches", suelto.localId, "e1");
+  assert.deepEqual(await salirLocal(base, "c-a", "e1"), { quitados: 0, ocultos: 0 });
   assert.equal(base.filas("baches").length, 1);
   const antes = foto(base);
-  assert.deepEqual(await salirLocal(base, "c-a", null), { quitados: 0, ocultos: 0 });
+  assert.deepEqual(await salirLocal(base, "c-a", "e1"), { quitados: 0, ocultos: 0 });
   assert.equal(foto(base), antes);
   await terminarSalida(base);
   assert.equal(ajustes(base).saliendo, false);
@@ -492,11 +505,11 @@ test("6 · un fallo de la base en cualquier paso no deja nada a medias", async (
   await pasarSinCuenta(base, "c-a", [a.localId]);
   await falla("ajustes", () => activar(base, "c-a", "u-a"));
   await activar(base, "c-a", "u-a");
-  conEpoca(base, "c-a", null);
-  subido(base, "baches", a.localId);
+  conEpoca(base, "c-a", "e1");
+  subido(base, "baches", a.localId, "e1");
   // Aquí salir borra además de escribir: si la escritura falla, lo borrado vuelve.
-  for (const tabla of ["cervecerias", "ajustes"] as const) await falla(tabla, () => salirLocal(base, "c-a", null));
-  await salirLocal(base, "c-a", null);
+  for (const tabla of ["cervecerias", "ajustes"] as const) await falla(tabla, () => salirLocal(base, "c-a", "e1"));
+  assert.deepEqual(await salirLocal(base, "c-a", "e1"), { quitados: 1, ocultos: 0 });
   await falla("ajustes", () => terminarSalida(base));
 });
 
@@ -523,8 +536,9 @@ test("18 · copia de antes de entrar: lo que pasó a una cuenta no se le ofrece 
   await guardarCerveceria(base, fila("c-a"), ANA);
   await pasarSinCuenta(base, "c-a", [x.localId]);
   await activar(base, "c-a", "u-a");
-  subido(base, "baches", x.localId);
-  assert.deepEqual(await salirLocal(base, "c-a", null), { quitados: 1, ocultos: 0 });
+  conEpoca(base, "c-a", "e1");
+  subido(base, "baches", x.localId, "e1");
+  assert.deepEqual(await salirLocal(base, "c-a", "e1"), { quitados: 1, ocultos: 0 });
   await terminarSalida(base);
 
   const r = await restaurarLocal(base, copia);

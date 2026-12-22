@@ -195,8 +195,8 @@ export function salirLocal(base: BaseLocal, clave: string, epocaNube: string | n
     if (ajustes.activa === null) return { quitados: 0, ocultos: 0 };
     if (ajustes.activa !== clave) throw new CambioDeCuenta();
     const cuenta = cerveceria(filas, clave);
-    // Restauraron la nube, o no se sabe de qué época es esto: puede ser la única copia.
-    const quitable = !!cuenta && (epocaNube === undefined || cuenta.epoca === null || epocaNube === cuenta.epoca);
+    // Sin una época confirmada, o con otra en la nube (la restauraron), puede ser la única copia.
+    const quitable = !!cuenta?.epoca && (epocaNube === undefined || epocaNube === cuenta.epoca);
     const abiertos = new Set((filas.cola as FilaCola[])
       .filter((o) => o.breweryId === clave && o.sincronizacion.estado !== "sincronizado")
       .map((o) => `${o.entidad} ${o.localId}`));
