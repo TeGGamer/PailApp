@@ -1,8 +1,9 @@
 # Base de datos de Paila · Ola 1
 
-> **Estado: NO EJECUTADO.** Nada de esta carpeta se ha corrido todavía contra ninguna base.
-> Faltan `psql` y la base de pruebas (`PAILA_PRUEBAS_DB_URL`). Hasta que corran
-> `pruebas/ida_y_vuelta.sql` y `pruebas/06_concurrencia_manual.sql`, todo es un diseño escrito.
+> **Estado: probado en PostgreSQL 16 que imita a Supabase; falta un Supabase real.** El asesor
+> corrió ahí `pruebas/ida_y_vuelta.sql`, los rollbacks y los casos de
+> `pruebas/06_concurrencia_manual.sql` con dos sesiones. Lo escrito después de su última corrida no
+> se da por probado. Ninguna migración se ha aplicado en un proyecto de Supabase.
 
 Spec: `.aura/specs/ola1-sql.md`. Contrato congelado: `lib/db/tipos-bd.ts` y `lib/db/unidades.ts`
 (estos archivos no se tocan desde aquí).
@@ -44,8 +45,9 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
 - Cada archivo de prueba abre una transacción y termina con `ROLLBACK`: los usuarios de prueba, el
   esquema `pruebas` y los datos no quedan en la base.
 - `pruebas/06_concurrencia_manual.sql` necesita dos conexiones a la vez: dos owners que se quitan
-  el rol al mismo tiempo, y el consecutivo concurrente. Son pasos a mano. Ese archivo **sí deja
-  datos** y trae su bloque de limpieza.
+  el rol al mismo tiempo, el consecutivo concurrente y alguien que deja de ser miembro mientras
+  borra un bache, cambia una línea o agrega un libre. Son pasos a mano. Ese archivo **sí deja
+  datos** y trae su preparación y su bloque de limpieza.
 
 | Archivo | Qué prueba |
 |---|---|

@@ -2,10 +2,12 @@
 -- pruebas, con las migraciones aplicadas. No corre dentro de correr.sql.
 -- Cada bloque se pega en la sesión indicada, en el orden de los pasos.
 --
--- Preparación (en A, como postgres, una sola vez y FUERA de una transacción, porque las dos
--- sesiones tienen que ver los datos): correr el contenido de 00_ayudas.sql sin el ROLLBACK
--- de los archivos de prueba, y agregar a ab como SEGUNDO owner de la cervecería A. Deja datos:
--- borrarlos al final con el bloque LIMPIEZA.
+-- Preparación (como postgres, una sola vez). Las dos sesiones tienen que ver los datos, así que
+-- 00_ayudas.sql se corre dentro de una transacción que se CONFIRMA:
+--   psql "$PAILA_PRUEBAS_DB_URL" -X -1 -f supabase/pruebas/00_ayudas.sql
+-- Sin el -1 falla con «crear una cervecería exige una sesión»: pruebas.como() solo dura la
+-- transacción. Después, agregar a ab como SEGUNDO owner de la cervecería A. Deja datos: borrarlos
+-- al final con el bloque LIMPIEZA.
 --
 -- =====================================================================================
 -- Caso 1 · Dos owners se quitan el rol a la vez → uno de los dos falla y queda un owner.
@@ -83,6 +85,38 @@
 --             ROLLBACK;
 -- Verificación: la cantidad de la línea de h-2 sigue como estaba.
 --
--- LIMPIEZA: como postgres, borrar los usuarios de prueba de auth.users y las cervecerías
--- creadas. Los baches cerrados no se borran (2a). El h-1 del caso 3 (envases y un envío, que solo se
--- agregan) y el h-2 del caso 4 (cerrado) salen con la purga o borrando el proyecto.
+-- =====================================================================================
+-- Caso 5 · Irse mientras se agrega un libre → no se agrega.
+-- =====================================================================================
+-- Por qué existe: si se quita interno.exigir_miembro de bache_insumos_libre_costo, las pruebas de
+-- una sesión siguen pasando, pero el libre entra y el costo queda completo.
+-- Preparación (como postgres, confirmada): un bache h-5 de A, `fermentando` y con costo_completo,
+-- un insumo propio de tipo libre 'ins-h5' en A, y ab otra vez miembro de A sin ser el único owner.
+-- Paso 1 (A): BEGIN;                                  -- como postgres: retiene el bache
+--             SELECT 1 FROM public.baches WHERE local_id = 'h-5' FOR UPDATE;
+-- Paso 2 (B): BEGIN; (claims de ab, rol authenticated)
+--             INSERT INTO public.bache_insumos
+--               (brewery_id, batch_id, tipo, custom_ingredient_id, nombre, cantidad, unidad, etapa)
+--             SELECT b.brewery_id, b.id, 'libre', i.id, 'Cacao', 1, 'kg', 'maduracion'
+--               FROM public.baches b
+--               JOIN public.insumos_propios i ON i.brewery_id = b.brewery_id AND i.local_id = 'ins-h5'
+--              WHERE b.local_id = 'h-5';
+--             -- B espera el candado
+-- Paso 3 (A): DELETE FROM public.cerveceria_miembros
+--               WHERE user_id = '00000000-0000-4000-a000-0000000000ab' AND brewery_id = '<id de A>';
+--             COMMIT;
+-- Paso 4 (B): esperado: ERROR «quien escribe no es miembro de la cervecería» (42501).
+--             ROLLBACK;
+-- Verificación: h-5 no tiene líneas y sigue con costo_completo.
+--
+-- =====================================================================================
+-- Sin prueba automática
+-- =====================================================================================
+-- * interno.verificar_balance, control de `v_umbral` NULL: la membresía tiene que desaparecer
+--   entre leer el bache y leer el umbral. El asesor lo comprobó con una pausa artificial: sin ese
+--   control se guarda una merma de 17,5 % sin firma.
+--
+-- LIMPIEZA: como postgres, borrar los usuarios de prueba de auth.users, las cervecerías creadas y
+-- el esquema `pruebas` (DROP SCHEMA pruebas CASCADE). Los baches cerrados no se borran (2a). El h-1
+-- del caso 3 (envases y un envío, que solo se agregan) y el h-2 del caso 4 (cerrado) salen con la
+-- purga o borrando el proyecto.
