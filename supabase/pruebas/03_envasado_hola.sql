@@ -385,20 +385,29 @@ SELECT pruebas.falla('empacar sin envases e irse en la misma transacción', $q$
 $q$, 'empacado exige|ya no es miembro');
 
 -- 21. Los bloqueos vuelven como respuesta, no como error, y no escriben nada.
+SELECT version AS v21 FROM public.baches WHERE local_id = 'e-8' \gset
+SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
+  gen_random_uuid(), 0, 0, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) AS r_cero \gset
+SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
+  gen_random_uuid(), NULL, 0, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) AS r_nulo \gset
+SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
+  gen_random_uuid(), 100000, -1, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) AS r_merma \gset
 SELECT pruebas.igual('lote 0 devuelve el bloqueo',
-  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
-     gen_random_uuid(), 0, 0, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) -> 'bloqueos')
-   ? 'los litros del lote tienen que ser mayores que 0', true);
+  (:'r_cero'::jsonb -> 'bloqueos') ? 'los litros del lote tienen que ser mayores que 0', true);
+SELECT pruebas.igual('lote 0: ok = false', (:'r_cero'::jsonb ->> 'ok')::boolean, false);
 SELECT pruebas.igual('lote NULL devuelve el bloqueo',
-  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
-     gen_random_uuid(), NULL, 0, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) -> 'bloqueos')
-   ? 'los litros del lote tienen que ser mayores que 0', true);
+  (:'r_nulo'::jsonb -> 'bloqueos') ? 'los litros del lote tienen que ser mayores que 0', true);
+SELECT pruebas.igual('lote NULL: ok = false', (:'r_nulo'::jsonb ->> 'ok')::boolean, false);
 SELECT pruebas.igual('merma negativa del fermentador devuelve el bloqueo',
-  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
-     gen_random_uuid(), 100000, -1, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) -> 'bloqueos')
-   ? 'la merma del fermentador no puede ser negativa', true);
-SELECT pruebas.igual('los tres no escribieron nada',
+  (:'r_merma'::jsonb -> 'bloqueos') ? 'la merma del fermentador no puede ser negativa', true);
+SELECT pruebas.igual('merma negativa del fermentador: ok = false', (:'r_merma'::jsonb ->> 'ok')::boolean, false);
+SELECT pruebas.igual('los tres no cambiaron el estado',
   (SELECT estado FROM public.baches WHERE local_id = 'e-8'), 'fermentando');
+SELECT pruebas.igual('ni la versión',
+  (SELECT version FROM public.baches WHERE local_id = 'e-8'), :v21);
+SELECT pruebas.igual('ni escribieron envases',
+  (SELECT count(*) FROM public.bache_envases e JOIN public.baches b ON b.id = e.batch_id
+    WHERE b.local_id = 'e-8'), 0::bigint);
 
 -- 22. Las guardas de los baches no se saltan si quien escribe se va en la misma sentencia: el
 --     DELETE del WITH ya lo ve la consulta del trigger, pero no la RLS de la sentencia. El mensaje

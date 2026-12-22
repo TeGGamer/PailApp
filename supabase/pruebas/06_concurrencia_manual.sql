@@ -194,8 +194,74 @@
 -- Verificación: h-12 tiene las dos líneas y costo_completo falso.
 --
 -- =====================================================================================
+-- Casos 13 a 18 · contador de cambios, altas parecidas y archivada sin owner. Preparación (como
+-- postgres, confirmada): ab miembro de A; en A, los baches m-1 y m-2 (registrar_bache con
+-- confirmadoDistinto) y una cervecería G con a1 como único miembro, ya archivada. Las sesiones
+-- empiezan como en los casos 6 a 12. «bache(x, fecha, nombre)» es
+-- registrar_bache('<id de A>', gen_random_uuid(), pruebas.bache_json(x, fecha, 20000, nombre), '[]').
+--
+-- =====================================================================================
+-- Caso 13 · Empieza antes y confirma después → quien baja en medio no se salta el cambio.
+-- =====================================================================================
+-- Paso 1 (A, a1): BEGIN, claims y rol; todavía no escribe.
+-- Paso 2 (B, ab): UPDATE public.baches SET notas_cata = 'b' WHERE local_id = 'm-2'; COMMIT;
+-- Paso 3 (A): UPDATE public.baches SET notas_cata = 'a' WHERE local_id = 'm-1';    -- sin confirmar
+-- Paso 4 (lector, otra sesión): SELECT max(cambio) FROM public.baches WHERE brewery_id = '<id de A>';
+--             Anotar ese número como «marca»: es el de m-2.
+-- Paso 5 (A): COMMIT;
+-- Verificación: SELECT local_id FROM public.baches WHERE brewery_id = '<id de A>' AND cambio > <marca>;
+--   esperado: m-1, aunque su updated_at es ANTERIOR al de m-2.
+-- Al revés (A escribe primero): el UPDATE de B espera hasta el COMMIT de A y recibe un número mayor.
+--
+-- =====================================================================================
+-- Caso 14 · Dos altas a la vez en la misma cervecería → entran las dos, sin 40P01.
+-- =====================================================================================
+-- Paso 1 (A, a1): bache('m-3', '2026-06-01', 'Tres');
+-- Paso 2 (B, ab): bache('m-4', '2026-07-01', 'Cuatro');                            -- espera
+-- Paso 3 (A): COMMIT;  → B: 'registrado', sin error; COMMIT.
+-- Verificación: m-3 y m-4 tienen códigos distintos y cambios distintos.
+--
+-- =====================================================================================
+-- Caso 15 · Un alta y el cambio de otro bache a la vez → pasan los dos, sin 40P01.
+-- =====================================================================================
+-- Paso 1 (A, a1): bache('m-5', '2026-08-01', 'Cinco');
+-- Paso 2 (B, ab): UPDATE public.baches SET notas_cata = 'x' WHERE local_id = 'm-1';  -- espera
+-- Paso 3 (A): COMMIT;  → B pasa; COMMIT.
+-- Al revés (primero el UPDATE; el alta con otro local_id y otra fecha): el alta espera y entra.
+--
+-- =====================================================================================
+-- Caso 16 · Dos cervecerías distintas no se esperan.
+-- =====================================================================================
+-- Paso 1 (A, a1): UPDATE public.baches SET notas_cata = 'y' WHERE local_id = 'm-1';
+-- Paso 2 (B, b1): registrar_bache en la cervecería B.   → responde sin esperar; COMMIT.
+-- Paso 3 (A): COMMIT;
+--
+-- =====================================================================================
+-- Caso 17 · Dos altas a la vez de la misma cocción → una entra y la otra avisa.
+-- =====================================================================================
+-- Paso 1 (A, a1): bache('m-6', '2026-09-10', 'Doble');
+-- Paso 2 (B, ab): bache('m-7', '2026-09-10', 'Doble');                             -- espera
+-- Paso 3 (A): COMMIT;  → B: 'posible_duplicado' con m-6 como candidato. m-7 no existe.
+-- Repetir con el mismo localId en las dos (m-8, otra fecha): la segunda responde 'existente'.
+--
+-- =====================================================================================
+-- Caso 18 · Desarchivar mientras la misma persona se baja el rol → nunca sin owner.
+-- =====================================================================================
+-- Paso 1 (A, a1): UPDATE public.cervecerias SET archivada_en = NULL WHERE id = '<id de G>';
+-- Paso 2 (B, a1): UPDATE public.cerveceria_miembros SET rol = 'lectura'
+--                  WHERE user_id = auth.uid() AND brewery_id = '<id de G>';
+-- Paso 3 (B): COMMIT;                                                              -- espera
+-- Paso 4 (A): COMMIT;  → B: ERROR «la cervecería se queda sin owner: primero se traspasa».
+-- Al revés (archivar G de nuevo): B hace el UPDATE y el COMMIT antes de que A escriba → ERROR
+-- «desarchívala primero»; después A desarchiva sin problema.
+-- Verificación, en los dos órdenes: a1 sigue como 'owner' de G.
+--
+-- =====================================================================================
 -- Sin prueba automática
 -- =====================================================================================
+-- * interno.cambio_sin_permiso: perder el permiso entre la foto de la sentencia y el trigger, en
+--   una escritura sin otra guarda (por ejemplo, las notas de cata). Debe responder 42501 «ya no
+--   puede escribir» y no guardar nada.
 -- * interno.verificar_balance, control de `v_umbral` NULL: la membresía tiene que desaparecer
 --   entre leer el bache y leer el umbral. El asesor lo comprobó con una pausa artificial: sin ese
 --   control se guarda una merma de 17,5 % sin firma.

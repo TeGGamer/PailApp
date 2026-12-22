@@ -102,6 +102,34 @@ SELECT pruebas.falla('escribir en una cervecería archivada', $q$
   SELECT id, 'ins-arch', 'libre', 'No', 'kg', 'COP' FROM public.cervecerias WHERE local_id = 'cerv-f2'
 $q$, 'row-level security');
 
+-- 9b. En una archivada, quien está solo no se baja el rol: nadie podría desarchivarla. Irse sí.
+SELECT public.crear_cerveceria('cerv-f5', 'Cinco', 'CO', 'America/Bogota', 'COP', 'Fabio');
+UPDATE public.cervecerias SET archivada_en = now() WHERE local_id = 'cerv-f5';
+SELECT pruebas.falla('solo y archivada: no se baja a lectura', $q$
+  UPDATE public.cerveceria_miembros SET rol = 'lectura'
+   WHERE user_id = auth.uid() AND brewery_id = (SELECT id FROM public.cervecerias WHERE local_id = 'cerv-f5')
+$q$, 'desarchívala primero');
+SELECT pruebas.pasa('desarchivar, agregar a alguien y traspasar', $q$
+  UPDATE public.cervecerias SET archivada_en = NULL WHERE local_id = 'cerv-f5';
+  INSERT INTO public.cerveceria_miembros (brewery_id, user_id, rol, nombre_mostrado)
+  SELECT id, '00000000-0000-4000-a000-0000000000a1', 'owner', 'Ana'
+    FROM public.cervecerias WHERE local_id = 'cerv-f5';
+  UPDATE public.cerveceria_miembros SET rol = 'lectura'
+   WHERE user_id = auth.uid() AND brewery_id = (SELECT id FROM public.cervecerias WHERE local_id = 'cerv-f5')
+$q$);
+SELECT public.crear_cerveceria('cerv-f4', 'Cuatro', 'CO', 'America/Bogota', 'COP', 'Fabio');
+UPDATE public.cervecerias SET archivada_en = now() WHERE local_id = 'cerv-f4';
+SELECT pruebas.pasa('solo y archivada: irse sí', $q$
+  DELETE FROM public.cerveceria_miembros
+   WHERE user_id = auth.uid() AND brewery_id = (SELECT id FROM public.cervecerias WHERE local_id = 'cerv-f4')
+$q$);
+RESET ROLE;
+SELECT pruebas.igual('queda archivada y sin miembros',
+  (SELECT c.archivada_en IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM public.cerveceria_miembros m WHERE m.brewery_id = c.id)
+     FROM public.cervecerias c WHERE c.local_id = 'cerv-f4'), true);
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000f1');
+
 -- 10. Zona horaria inválida.
 SELECT pruebas.falla('zona horaria inventada', $q$
   SELECT public.crear_cerveceria('cerv-z', 'Z', 'CO', 'America/Ningunlado', 'COP', 'Fabio')

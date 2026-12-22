@@ -97,6 +97,21 @@ SELECT pruebas.falla('un libre exige su insumo', $q$
   SELECT brewery_id, id, 'libre', 'Sin insumo', 1, 'kg', 'hervor' FROM public.baches WHERE local_id = 'b-3'
 $q$, 'nace de un insumo propio');
 
+-- 9b. Pasar a libre pide insumo, igual que nacer libre. Una que ya es libre puede quedarse sin él.
+INSERT INTO public.bache_insumos (brewery_id, batch_id, tipo, nombre, cantidad, unidad, etapa)
+SELECT brewery_id, id, 'adicion', 'Panela', 1, 'kg', 'hervor' FROM public.baches WHERE local_id = 'b-3';
+SELECT pruebas.falla('pasar a libre sin insumo', $q$
+  UPDATE public.bache_insumos SET tipo = 'libre' WHERE nombre = 'Panela'
+$q$, 'nace de un insumo propio');
+SELECT pruebas.pasa('pasar a libre con insumo', $q$
+  UPDATE public.bache_insumos
+     SET tipo = 'libre', custom_ingredient_id = (SELECT id FROM public.insumos_propios WHERE local_id = 'ins-donas')
+   WHERE nombre = 'Panela'
+$q$);
+SELECT pruebas.pasa('una libre se queda sin insumo y se sigue editando', $q$
+  UPDATE public.bache_insumos SET custom_ingredient_id = NULL, cantidad = 2 WHERE nombre = 'Panela'
+$q$);
+
 -- 10. Estilo propio nunca sobre `sin-estilo` (respuesta b).
 SELECT pruebas.falla('estilo propio sobre sin-estilo', $q$
   UPDATE public.baches SET estilo_id = 'sin-estilo', estilo_propio_nombre = 'De la casa' WHERE local_id = 'b-3'

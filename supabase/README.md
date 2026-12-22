@@ -33,7 +33,7 @@ en la variable `PAILA_PRUEBAS_DB_URL`: **nunca se imprime, nunca se guarda en un
 se pega en un mensaje.** Nada de esto se corre contra el Supabase real.
 
 ```bash
-# Ida y vuelta de las 4 migraciones y después las pruebas 01 a 05 y 07:
+# Ida y vuelta de las 4 migraciones y después las pruebas 01 a 05, 07 y 08:
 psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/ida_y_vuelta.sql
 
 # Si las migraciones ya están aplicadas, solo las pruebas:
@@ -58,7 +58,20 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
 | `04_alergenos.sql` | Forma de los alérgenos, código retirado, correcciones por rol, motivo, vista efectiva |
 | `05_politica_h.sql` | Al menos un owner, traspaso, archivo automático, reclamo de una cervecería ajena o archivada |
 | `07_purga.sql` | La purga a los 30 días: antes no borra nada, después borra todo de esa cervecería y nada de otra |
-| `06_concurrencia_manual.sql` | Carreras con dos sesiones |
+| `08_contador.sql` | El contador de cambios, la época y `revision`: quién los pone, quién los ve y el bache cerrado |
+| `06_concurrencia_manual.sql` | Carreras con dos sesiones, también el contador y las altas parecidas |
+
+## Después de restaurar un respaldo
+
+**Antes de abrir la app a nadie**, como `postgres`:
+
+```sql
+UPDATE public.cerveceria_cambios SET epoca = gen_random_uuid();
+```
+
+Al restaurar, el contador vuelve atrás y los equipos quedan por delante: no bajarían nada. Al ver
+otra época bajan todo de nuevo. Es un uuid al azar y no un número porque, con 1, 2, 3, restaurar
+dos veces el mismo respaldo repetiría el 2 y el equipo no lo notaría.
 
 ## Decisiones de diseño
 
@@ -69,7 +82,11 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
   incluye `brewery_id`. Ver `ola1-guardas-arquitecto.md` §0.
 - **Esquema `interno`.** Los helpers y las funciones de trigger viven en un esquema que PostgREST
   no expone. `authenticated` tiene `USAGE` para que la RLS y los triggers los puedan usar.
-- **Lo que pone el servidor:** `id`, `version`, `updated_at`, el número del bache, la autoría con
+- **Para bajar sin perder cambios:** `cerveceria_cambios` lleva un contador por cervecería, y
+  `baches`, `recetas` e `insumos_propios` guardan en `cambio` el número de su última escritura.
+  Dos escrituras de la misma cervecería van una tras otra. Puede haber saltos; nunca repetidos.
+- **Para subir sin pisar:** `revision` es un uuid nuevo en cada escritura, venga de donde venga.
+- **Lo que pone el servidor:** `cambio`, `revision`, `id`, `version`, `updated_at`, el número del bache, la autoría con
   su nombre, la clave de idempotencia de Hola y la firma de la merma (`merma_confirmada_por` sale
   de `auth.uid()`, nunca del cliente).
 - **Dos miembros a la vez.** Las dos partes toman el candado de la misma fila y vuelven a leer:
@@ -78,7 +95,8 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
   error.
 - **Para la sincronización:** dos personas que cambian varias líneas del mismo bache en orden
   cruzado pueden recibir `40P01` (bloqueo mutuo). La base deshace una de las dos: hay que
-  reintentarla.
+  reintentarla. También pasa con **una** línea, si una transacción ya cambió el bache y otra cambia
+  esa línea. Al editar varias cosas, tomar primero el bache y repetir la transacción completa.
 - **El balance en ml es un trigger diferido.** Se comprueba al final de la transacción, así una
   operación puede escribir envases y mermas en varias sentencias.
 - **Idempotencia (R1).** `operacion_id` es único por cervecería. Las operaciones compuestas derivan

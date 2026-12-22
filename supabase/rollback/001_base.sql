@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS public.baches              CASCADE;
 DROP TABLE IF EXISTS public.bache_consecutivos  CASCADE;
 DROP TABLE IF EXISTS public.recetas             CASCADE;
 DROP TABLE IF EXISTS public.insumos_propios     CASCADE;
+DROP TABLE IF EXISTS public.cerveceria_cambios  CASCADE;
 DROP TABLE IF EXISTS public.cerveceria_miembros CASCADE;
 DROP TABLE IF EXISTS public.cervecerias         CASCADE;
 
@@ -28,6 +29,9 @@ DROP FUNCTION IF EXISTS interno.baches_al_borrar();
 DROP FUNCTION IF EXISTS interno.en_purga(uuid);
 DROP FUNCTION IF EXISTS interno.baches_al_actualizar();
 DROP FUNCTION IF EXISTS interno.consecutivo_solo_sube();
+DROP FUNCTION IF EXISTS interno.cambio_sin_permiso();
+DROP FUNCTION IF EXISTS interno.marcar_cambio();
+DROP FUNCTION IF EXISTS interno.cambios_guarda();
 DROP FUNCTION IF EXISTS interno.baches_al_insertar();
 DROP FUNCTION IF EXISTS interno.sync_al_actualizar();
 DROP FUNCTION IF EXISTS interno.sync_al_insertar();

@@ -78,6 +78,7 @@ SELECT pruebas.igual('nada de B queda en ninguna tabla',
         + (SELECT count(*) FROM public.recetas                     WHERE brewery_id = i.cerv_b)
         + (SELECT count(*) FROM public.insumos_propios             WHERE brewery_id = i.cerv_b)
         + (SELECT count(*) FROM public.bache_consecutivos          WHERE brewery_id = i.cerv_b)
+        + (SELECT count(*) FROM public.cerveceria_cambios          WHERE brewery_id = i.cerv_b)
      FROM pruebas.ids i), 0::bigint);
 SELECT pruebas.igual('A sigue', (SELECT count(*) FROM public.cervecerias WHERE local_id = 'cerv-a'), 1::bigint);
 SELECT pruebas.igual('una segunda pasada no purga nada', interno.purgar_cervecerias_archivadas(), 0);
