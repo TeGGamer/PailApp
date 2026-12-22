@@ -253,4 +253,18 @@ $q$);
 RESET ROLE;
 SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
 
+-- 16. E-026 S3: un bache borrado no sale a Hola, aunque el envío ya estuviera pendiente.
+INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta)
+SELECT brewery_id, id, '88888888-8888-4888-8888-888888888888', 'produccion', 'barril-89996ml',
+       'item-6', 'negocio-1', 'seccion-1', 1 FROM public.baches WHERE local_id = 'e-3';
+SELECT pruebas.pasa('se borra con el envío pendiente', $q$
+  UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-3'
+$q$);
+RESET ROLE;                                          -- service_role en la Ola 2
+SELECT pruebas.falla('un bache borrado no sale a Hola', $q$
+  UPDATE public.envios_hola SET estado = 'enviando', intentos = 1
+   WHERE operacion_id = '88888888-8888-4888-8888-888888888888'
+$q$, 'está borrado');
+
 ROLLBACK;

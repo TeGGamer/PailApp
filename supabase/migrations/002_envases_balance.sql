@@ -348,6 +348,12 @@ BEGIN
     RAISE EXCEPTION 'envios_hola: los intentos solo suben' USING ERRCODE = '23514';
   END IF;
   IF NEW.estado = 'enviando' AND OLD.estado <> 'enviando' THEN
+    -- Un bache borrado no sale a Hola. FOR SHARE pone en fila el borrado y el envío simultáneos.
+    PERFORM 1 FROM public.baches b
+      WHERE b.id = NEW.batch_id AND b.deleted_at IS NULL FOR SHARE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'envios_hola: el bache está borrado, no se envía' USING ERRCODE = '23514';
+    END IF;
     NEW.ultimo_intento_en := now();
     NEW.primer_intento_en := coalesce(OLD.primer_intento_en, now());
   END IF;
