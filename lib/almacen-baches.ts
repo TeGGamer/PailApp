@@ -77,14 +77,21 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
     cantidad: receta.sobresLevadura, atenuacionPct: cepa.atenuacionPct, etapa: "fermentacion", uso: "fermentacion",
     cultivoPapel: "primaria", cultivoTipo: receta.cultivoPrimarioTipo ?? null,
     costoUnitario: ctx.cerveceria.moneda === "COP" ? String(cepa.costoSobreCop) : null, unidadCosto: "sobre" });
+  // Campo por campo: un dato de más en la receta (un costo sin su unidad) no debe llegar a la línea.
   for (const c of receta.cultivosAdicionales ?? []) {
-    agregar({ ...c, tipo: "levadura", cultivoTipo: c.tipo, cultivoPapel: c.papel, customIngredientLocalId: c.insumoPropioLocalId });
+    agregar({ tipo: "levadura", nombre: c.nombre, insumoCatalogoId: c.insumoCatalogoId,
+      customIngredientLocalId: c.insumoPropioLocalId, cultivoTipo: c.tipo, cultivoPapel: c.papel, cantidad: c.cantidad,
+      unidad: c.unidad, atenuacionPct: c.atenuacionPct, etapa: c.etapa, diaRelativo: c.diaRelativo });
   }
   for (const f of receta.ingredientesLibres ?? []) {
-    agregar({ ...f, tipo: "libre", customIngredientLocalId: f.insumoPropioLocalId });
+    agregar({ tipo: "libre", nombre: f.nombre, customIngredientLocalId: f.insumoPropioLocalId, cantidad: f.cantidad,
+      unidad: f.unidad, etapa: f.etapa, diaRelativo: f.diaRelativo, nota: f.nota });
   }
   for (const a of receta.adicionesHervor ?? []) {
-    if (a.cantidad > 0) agregar({ ...a, tipo: "adicion", etapa: "hervor", uso: "hervor" });
+    if (a.cantidad > 0) {
+      agregar({ tipo: "adicion", nombre: a.nombre, cantidad: a.cantidad, unidad: a.unidad, minutos: a.minutos,
+        etapa: "hervor", uso: "hervor" });
+    }
   }
   for (const [nombre, cantidad] of Object.entries({ ...receta.planta?.sales })) {
     if (nombre !== "acidoMl" && cantidad > 0) {
