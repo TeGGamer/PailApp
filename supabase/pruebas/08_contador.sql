@@ -121,15 +121,17 @@ SELECT pruebas.igual('y cada una sube el número y cambia la revision',
      FROM public.baches b, pruebas.visto v WHERE b.local_id = 'r-1' AND v.nombre = 'cerrado'), true);
 
 -- 8. Cambiar una receta o un insumo propio también sube el número, no solo el alta.
-INSERT INTO pruebas.visto (nombre, cambio) VALUES ('antes de la receta', pruebas.contador());
+INSERT INTO pruebas.visto
+SELECT 'antes de la receta', pruebas.contador(), revision FROM public.recetas WHERE local_id = 'rec-1';
 UPDATE public.recetas SET nombre = 'Porter de invierno' WHERE local_id = 'rec-1';
-SELECT pruebas.igual('receta cambiada: número nuevo, en la fila y en el contador',
-  (SELECT r.cambio = v.cambio + 1 AND pruebas.contador() = r.cambio
+SELECT pruebas.igual('receta cambiada: número y revision nuevos',
+  (SELECT r.cambio = v.cambio + 1 AND pruebas.contador() = r.cambio AND r.revision <> v.revision
      FROM public.recetas r, pruebas.visto v WHERE r.local_id = 'rec-1' AND v.nombre = 'antes de la receta'), true);
-INSERT INTO pruebas.visto (nombre, cambio) VALUES ('antes del insumo', pruebas.contador());
+INSERT INTO pruebas.visto
+SELECT 'antes del insumo', pruebas.contador(), revision FROM public.insumos_propios WHERE local_id = 'ins-1';
 UPDATE public.insumos_propios SET nombre = 'Cacao tostado' WHERE local_id = 'ins-1';
-SELECT pruebas.igual('insumo cambiado: número nuevo, en la fila y en el contador',
-  (SELECT i.cambio = v.cambio + 1 AND pruebas.contador() = i.cambio
+SELECT pruebas.igual('insumo cambiado: número y revision nuevos',
+  (SELECT i.cambio = v.cambio + 1 AND pruebas.contador() = i.cambio AND i.revision <> v.revision
      FROM public.insumos_propios i, pruebas.visto v WHERE i.local_id = 'ins-1' AND v.nombre = 'antes del insumo'), true);
 
 ROLLBACK;
