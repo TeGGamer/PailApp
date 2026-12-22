@@ -342,7 +342,7 @@ SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(
 SELECT pruebas.falla('cerrar_envasado con los envases en NULL', $q$
   SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-7'),
     '99999999-9999-4999-8999-999999999999', 100000, 100000, NULL, true)
-$q$, 'al menos un envase');
+$q$, 'hace falta al menos un envase');
 SELECT pruebas.falla('UPDATE directo a empacado sin envases, con la pérdida total firmada', $q$
   UPDATE public.baches SET estado = 'empacado', litros_lote_ml = 100000,
          merma_fermentador_ml = 100000, merma_envasado_ml = 0
