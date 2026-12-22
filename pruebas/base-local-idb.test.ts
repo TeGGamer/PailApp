@@ -189,3 +189,50 @@ test("persist se pide una vez, en la primera escritura", async () => {
     Object.defineProperty(globalThis, "navigator", antes);
   }
 });
+
+/* ───────── Reglas del simulador que la parte B necesita (revisiones/ola2-almacen-cierre-lupa.md) ───────── */
+
+const fila = (operacionId: string, extra: object = {}) =>
+  ({ tabla: "cola" as const, poner: { operacionId, breweryId: "planta-a", ...extra } });
+
+test("la cola no acepta dos filas con el mismo operacionId: el índice se pide único", async () => {
+  const { base } = contexto();
+  await base.ejecutar(["cola"], "readwrite", () => [fila("z")]);
+  await assert.rejects(base.ejecutar(["cola"], "readwrite", () => [fila("z")]));
+  assert.equal(fabrica.filas(NOMBRE, "cola"), 1);
+});
+
+test("simulador: un número null no es una clave válida", async () => {
+  const { base } = contexto();
+  await assert.rejects(base.ejecutar(["cola"], "readwrite", () => [fila("z", { numero: null })]));
+  assert.equal(fabrica.filas(NOMBRE, "cola"), 0);
+});
+
+test("simulador: borrar la base espera a cada conexión por sus propias transacciones", async () => {
+  const a = contexto();
+  const b = contexto();
+  await guardarInsumoPropio(a, insumo, "a");
+  await leerCola(b);
+  const escribiendo = guardarInsumoPropio(b, insumo, "b");
+  await null;
+  await null;
+  let fin = false;
+  fabrica.deleteDatabase(NOMBRE).onsuccess = () => { fin = true; };
+  await escribiendo;
+  await vueltas(200);
+  assert.equal(fin, true);
+});
+
+test("simulador: el cierre forzado de una conexión no aborta a la otra", async () => {
+  const a = contexto();
+  const b = contexto();
+  await guardarInsumoPropio(a, insumo, "a");
+  const deA = fabrica.conexion(NOMBRE);
+  await leerCola(b);
+  fabrica.antesDeConfirmar = () => {
+    fabrica.antesDeConfirmar = null;
+    deA.cerrarALaFuerza();
+  };
+  await guardarInsumoPropio(b, insumo, "b");
+  assert.equal(fabrica.filas(NOMBRE, "insumos"), 2);
+});

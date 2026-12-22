@@ -70,7 +70,7 @@ class Transaccion {
   private pedidos: { pedido: Pedido; hacer: () => unknown }[] = [];
   private copia: [Almacen, number, Map<string, Guardado>][] = [];
 
-  constructor(private readonly conexion: Conexion, readonly tablas: string[], readonly modo: string) {}
+  constructor(readonly conexion: Conexion, readonly tablas: string[], readonly modo: string) {}
 
   objectStore(tabla: string) {
     if (this.terminada) throw errorDom("InvalidStateError");
@@ -97,7 +97,10 @@ class Transaccion {
         exigirEscritura();
         const nueva = structuredClone(valor);
         let clave = extraer(almacen.keyPath, nueva);
-        if (clave === undefined && !almacen.autoIncrement) throw errorDom("DataError");
+        // El número se genera solo si el campo falta: un `null` es una clave no válida.
+        if (clave === undefined && !(almacen.autoIncrement && !(String(almacen.keyPath) in nueva))) {
+          throw errorDom("DataError");
+        }
         return pedir(() => {
           const falla = this.conexion.fabrica.fallaPut?.(tabla);
           if (falla) throw errorDom(falla);
@@ -188,7 +191,11 @@ export class Conexion {
       keyPath: opciones.keyPath, autoIncrement: !!opciones.autoIncrement, siguiente: 1, unicos: [], filas: new Map(),
     };
     this.base.almacenes.set(tabla, almacen);
-    return { createIndex: (_nombre: string, campo: string) => { almacen.unicos.push(campo); } };
+    return {
+      createIndex: (_nombre: string, campo: string, indice?: { unique?: boolean }) => {
+        if (indice?.unique) almacen.unicos.push(campo);
+      },
+    };
   }
 
   transaction(tablas: string[], modo: string, opciones?: { durability?: string }) {
@@ -217,8 +224,12 @@ export class Conexion {
     this.soltar();
   }
 
+  private propias() {
+    return this.base.transacciones.filter((t) => t.conexion === this);
+  }
+
   private soltar() {
-    if (this.cerrando && !this.base.transacciones.length) this.base.conexiones.delete(this);
+    if (this.cerrando && !this.propias().length) this.base.conexiones.delete(this);
   }
 
   close() {
@@ -232,7 +243,7 @@ export class Conexion {
    */
   cerrarALaFuerza() {
     this.cerrando = true;
-    for (const tx of [...this.base.transacciones]) tx.abortar(errorDom("AbortError"));
+    for (const tx of this.propias()) tx.abortar(errorDom("AbortError"));
     this.base.conexiones.delete(this);
     void tarea().then(tarea).then(tarea).then(() => this.onclose?.());
   }
