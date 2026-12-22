@@ -338,6 +338,26 @@ test("un cambio suelto se avisa, y un bache que no está en la nube no entra sin
   assert.match(s.descartados[0], /incompletos/);
 });
 
+test("lo que un cambio mandará al servidor también se valida", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  const casos: [string, (p: any) => void][] = [
+    ["i1", (p) => { p.nombre = MALO; }], ["a1", (p) => { p.bache.notasCata = MALO; }],
+    ["a1", (p) => { p.insumos[0].cantidad = -1; }], ["a1", (p) => { p.de_mas = "x".repeat(1_500_000); }],
+    ["c1", (p) => { p.estado = "listo"; }], ["c1", (p) => { p.localId = "otro"; }],
+    ["b2", (p) => { p.deletedAt = MALO; }], ["b2", (p) => { p.localId = "otro"; }],
+  ];
+  for (const [i, [operacion, cambio]] of casos.entries()) {
+    const c = structuredClone(copia);
+    cambio(c.cola.find((o: any) => o.operacionId === operacion).payload);
+    const b = await equipo();
+    const r = await restaurarLocal(b.base, c);
+    assert.ok(r.descartados.some((d) => /dañados|falta un insumo/.test(d)), `caso ${i}`);
+    assert.ok(!b.base.filas<any>("cola").some((o) => o.operacionId === operacion), `caso ${i}`);
+  }
+});
+
 test("topes y valores fuera de lista no entran; una copia que no es de este formato se rechaza", async () => {
   const a = await equipo();
   await lleno(a);

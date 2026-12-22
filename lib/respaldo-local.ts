@@ -194,11 +194,15 @@ function operacionValida(o: Obj, fila: Obj) {
       !oNulo(o.enviadaEn, (v) => texto(v, 60)) || !textos(o.absorbidas, 10_000)) return false;
   const p = o.payload;
   if (p === null) return (o.sincronizacion as Obj).estado === "sincronizado";
-  if (!obj(p) || (p.breweryId !== undefined && p.breweryId !== o.breweryId)) return false;
+  if (!obj(p) || (p.breweryId !== undefined && p.breweryId !== o.breweryId) ||
+      JSON.stringify(p).length > 1_500_000) return false;
+  // Es lo que se enviará: cumple las mismas reglas que el registro.
   if (o.entidad === "bache" && o.accion === "rpc") {
-    return obj(p.bache) && textos(p.bache.confirmadoDistintoDe) && lineas(p.insumos);
+    return obj(p.bache) && bacheValido({ ...fila, ...p.bache }) && lineas(p.insumos);
   }
-  return true;
+  if (p.localId !== fila.localId) return false;
+  if (o.accion === "baja") return sincronizable(p);
+  return o.entidad === "bache" ? bacheValido(p) : insumoValido(p);
 }
 
 function cerveceriaValida(c: unknown): c is CerveceriaCopiada {
