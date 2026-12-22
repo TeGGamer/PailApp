@@ -199,3 +199,39 @@ test("punta a punta: 40 g de un insumo a 30000 el kg llegan al bache como 40, g,
     assert.deepEqual(lineas.find((i) => i.tipo === "fermentable")!.alergenos.codigos, ["gluten"]);
   }
 });
+
+const conMalta = (nombre: string, insumoId?: string) => ({
+  ...v2,
+  fermentables: [{ id: "f1", nombre, kg: 1, ppg: 36, lovibond: 3, ...(insumoId === undefined ? {} : { insumoId }) }],
+});
+
+test("el nombre coincide por palabras completas, no a medias", () => {
+  const ficha = (nombre: string, insumoId?: string) =>
+    normalizarReceta(conMalta(nombre, insumoId)).receta!.fermentables[0].insumoId;
+  for (const nombre of ["Malt", "Malto", "Pan", "Dex", "Panó"]) assert.equal(ficha(nombre), "", nombre);
+  assert.equal(ficha("Lactosa"), "lactosa");
+  assert.equal(ficha("Trigo"), "trigo-malteado");
+  assert.equal(ficha("Avena"), "avena-hojuelas");
+  assert.equal(ficha("Panela"), "panela-antioquena");
+  assert.equal(ficha("Maltodextrina"), "maltodextrina");
+  assert.equal(ficha("maltodextrina de maíz"), "maltodextrina");
+  assert.equal(ficha("Malt", "maltodextrina"), "maltodextrina");
+});
+
+test("punta a punta: una malta llamada «Malt» llega al bache sin ficha y sin revisar", () => {
+  const mapa = new Map<string, string>();
+  const ctx: ContextoLocal = {
+    cerveceria: { id: "", localId: "planta-a", moneda: "COP" },
+    almacen: {
+      getItem: (k) => mapa.get(k) ?? null,
+      setItem: (k, v) => mapa.set(k, v),
+      removeItem: (k) => mapa.delete(k),
+    },
+  };
+  const importado = interpretarArchivoImportado({ formato: FORMATO_EXPORTACION, receta: conMalta("Malt") });
+  assert.equal(importado.error, null);
+  const receta = importado.recetas[0];
+  const bache = registrarBache(ctx, { receta, fechaCoccion: "2026-12-31", metricas: metricas(receta) }, "alta");
+  const l = bache.insumos.find((i) => i.tipo === "fermentable")!;
+  assert.deepEqual([l.nombre, l.insumoCatalogoId, l.alergenos.estado], ["Malt", null, "sin_revisar"]);
+});

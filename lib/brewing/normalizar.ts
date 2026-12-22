@@ -271,9 +271,15 @@ function buscarEnCatalogo<T extends { id: string; nombre: string }>(
   }
   if (typeof nombre === "string" && nombre.trim().length >= 3) {
     const n = nombre.trim().toLowerCase();
-    return catalogo.find((c) => c.nombre.toLowerCase().startsWith(n) || n.startsWith(c.nombre.toLowerCase()));
+    return catalogo.find((c) => coincidePorPalabras(c.nombre.toLowerCase(), n));
   }
   return undefined;
+}
+
+/** El nombre corto tiene que ser el comienzo del largo en palabras completas: «Malt» no es «Maltodextrina». */
+function coincidePorPalabras(a: string, b: string): boolean {
+  const [corto, largo] = a.length <= b.length ? [a, b] : [b, a];
+  return largo.startsWith(corto) && !/^[\p{L}\p{M}\p{N}]/u.test(largo.slice(corto.length));
 }
 
 function normalizarFermentable(x: unknown, i: number, b: Bitacora, ids: Set<string>): ItemFermentableReceta | null {
