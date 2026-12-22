@@ -320,4 +320,40 @@ SELECT pruebas.pasa('sin firma: se puede marcar borrado', $q$
   UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-5'
 $q$);
 
+-- 19. No hay bache empacado sin envases, aunque la pérdida total esté firmada.
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('e-7', '2026-03-01', 100000), '[]'::jsonb);
+SELECT pruebas.falla('cerrar_envasado con los envases en NULL', $q$
+  SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-7'),
+    '99999999-9999-4999-8999-999999999999', 100000, 100000, NULL, true)
+$q$, 'al menos un envase');
+SELECT pruebas.falla('UPDATE directo a empacado sin envases, con la pérdida total firmada', $q$
+  UPDATE public.baches SET estado = 'empacado', litros_lote_ml = 100000,
+         merma_fermentador_ml = 100000, merma_envasado_ml = 0
+   WHERE local_id = 'e-7';
+  UPDATE public.baches SET merma_confirmada_por = auth.uid() WHERE local_id = 'e-7'
+$q$, 'al menos un envase');
+SELECT pruebas.pasa('cierre normal de e-7', $q$
+  SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-7'),
+    '99999999-9999-4999-8999-999999999999', 100000, 0,
+    '[{"tipo":"barril","volumenMl":99000,"cantidad":1}]'::jsonb)
+$q$);
+SELECT pruebas.igual('su reintento responde yaAplicado',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-7'),
+     '99999999-9999-4999-8999-999999999999', 100000, 0,
+     '[{"tipo":"barril","volumenMl":99000,"cantidad":1}]'::jsonb) ->> 'yaAplicado')::boolean, true);
+SELECT pruebas.pasa('revertir todos los envases sigue siendo válido', $q$
+  SELECT public.corregir_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-7'),
+    gen_random_uuid(),
+    ARRAY(SELECT e.id FROM public.bache_envases e JOIN public.baches b ON b.id = e.batch_id
+           WHERE b.local_id = 'e-7' AND e.movimiento = 'alta'),
+    '[]'::jsonb, true)
+$q$);
+SELECT pruebas.igual('quedó con neto cero',
+  (SELECT coalesce(sum(n.litros_ml), 0) FROM public.bache_envases_neto n JOIN public.baches b ON b.id = n.batch_id
+    WHERE b.local_id = 'e-7'), 0::numeric);
+SELECT pruebas.pasa('con todo revertido se puede cerrar', $q$
+  UPDATE public.baches SET estado = 'cerrado' WHERE local_id = 'e-7'
+$q$);
+
 ROLLBACK;

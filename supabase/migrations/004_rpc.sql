@@ -366,7 +366,8 @@ BEGIN
     RAISE EXCEPTION 'el bache ya está %: para cambiar envases se usa corregir_envasado', b.estado
       USING ERRCODE = '23514';
   END IF;
-  IF jsonb_typeof(p_envases) <> 'array' OR jsonb_array_length(p_envases) = 0 THEN
+  -- p_envases en NULL deja las otras dos condiciones en NULL: se pregunta aparte.
+  IF p_envases IS NULL OR jsonb_typeof(p_envases) <> 'array' OR jsonb_array_length(p_envases) = 0 THEN
     RAISE EXCEPTION 'hace falta al menos un envase' USING ERRCODE = '22023';
   END IF;
 

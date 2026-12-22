@@ -191,6 +191,14 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
+  -- Aunque las mermas expliquen todo el lote: sin un alta no queda ni envase que corregir ni la
+  -- fila que identifica el reintento. Los envases solo se agregan, así que revertirlos todos
+  -- conserva las altas.
+  IF NOT EXISTS (SELECT 1 FROM public.bache_envases e
+                  WHERE e.batch_id = p_batch_id AND e.movimiento = 'alta') THEN
+    RAISE EXCEPTION 'bache %: empacado exige al menos un envase', b.codigo USING ERRCODE = '23514';
+  END IF;
+
   IF NOT p_juzgar_umbral THEN
     RETURN;
   END IF;
