@@ -192,16 +192,17 @@ export function urlHolaValida(url: string): boolean {
   return baseApiHola(normalizarApiUrlHola(url)) !== null;
 }
 
-export const ENVIO_HOLA_NO_DISPONIBLE = "El envío a Hola todavía no está disponible";
+export const ENVIO_HOLA_NO_DISPONIBLE = "El envío a Hola todavía no está disponible.";
 
 /**
- * El envío directo no puede funcionar contra Hola (no responde CORS). Solo se ofrece en
- * `next dev` contra un servidor de este equipo (scripts/hola-simulado.ts). El envío real irá
- * desde el servidor.
+ * Hola no responde CORS, así que el envío directo no puede funcionar contra ella: solo se ofrece
+ * fuera de producción y contra un servidor de este equipo (scripts/hola-simulado.ts). El envío
+ * real irá desde el servidor. En la app compilada esto es siempre false.
  */
-export function envioHolaDisponible(apiUrl: string, entorno: string | undefined = process.env.NODE_ENV): boolean {
+export function envioHolaDisponible(apiUrl: string): boolean {
+  if (process.env.NODE_ENV === "production") return false;
   const base = baseApiHola(normalizarApiUrlHola(apiUrl));
-  return entorno === "development" && !!base && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
+  return !!base && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
 }
 
 function nuevoIdHola(): string {
@@ -438,9 +439,9 @@ export async function enviarPaqueteAHola(
   bearerToken: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<ResultadoEnvioHola> {
+  // Antes de leer o marcar nada. La pantalla apaga los botones; esto cierra cualquier otro camino.
+  if (!envioHolaDisponible(conexion.apiUrl)) return { ok: false, enviados: 0, errores: [ENVIO_HOLA_NO_DISPONIBLE] };
   if (typeof window === "undefined") return { ok: false, enviados: 0, errores: [FALLO_LOCAL] };
-  // La pantalla ya apaga los botones; esto impide que la app compilada envíe por otro camino.
-  if (process.env.NODE_ENV === "production") return { ok: false, enviados: 0, errores: [ENVIO_HOLA_NO_DISPONIBLE] };
 
   const errores: string[] = [];
   const apiUrl = normalizarApiUrlHola(conexion.apiUrl);
@@ -448,8 +449,7 @@ export async function enviarPaqueteAHola(
   const sectionId = conexion.sectionId.trim();
   const token = bearerToken.trim();
 
-  const base = baseApiHola(apiUrl);
-  if (!base) errores.push(URL_HOLA_NO_VALIDA);
+  const base = baseApiHola(apiUrl)!; // disponible implica una URL válida
   if (!esUuidValido(businessId)) errores.push("El Business ID de Hola debe ser un UUID válido.");
   if (!esUuidValido(sectionId)) errores.push("El Section ID de la sede en Hola debe ser un UUID válido.");
   if (!token) errores.push("Falta el token de sesión (Bearer) para autenticar en Hola.");
@@ -464,7 +464,7 @@ export async function enviarPaqueteAHola(
     }
   }
 
-  if (!base || errores.length > 0) return { ok: false, enviados: 0, errores };
+  if (errores.length > 0) return { ok: false, enviados: 0, errores };
 
   let enviados = 0;
   try {

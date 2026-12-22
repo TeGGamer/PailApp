@@ -17,7 +17,7 @@ import * as H from "../lib/hola/puente-hola";
 const cargarModulo = createRequire(import.meta.url);
 const receta = RECETAS_EJEMPLO[0];
 const conexion = {
-  apiUrl: "https://hola.invalid", businessId: crypto.randomUUID(), sectionId: crypto.randomUUID(),
+  apiUrl: "http://127.0.0.1:9", businessId: crypto.randomUUID(), sectionId: crypto.randomUUID(),
   itemIds: { "keg-20l": crypto.randomUUID() },
 };
 const entrada = {

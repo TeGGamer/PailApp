@@ -741,7 +741,7 @@ export function CierreLoteHola({
               {enviando ? "Subiendo a Hola Negocios..." : activo?.enviadoEn ? "Producción ya enviada" :
                 congelado ? "Enviar pendientes" : "Subir producción a Hola Negocios"}
             </button>
-            {!envioDisponible && <p className="th-ayuda">{ENVIO_HOLA_NO_DISPONIBLE}.</p>}
+            {!envioDisponible && <p className="th-ayuda">{ENVIO_HOLA_NO_DISPONIBLE}</p>}
           </div>
         </details>
 
@@ -800,7 +800,7 @@ export function CierreLoteHola({
                           disabled={!envioDisponible || bloqueado} onClick={() => subirAHola(reg.paquete)}>
                           Enviar pendientes de este cierre
                         </button>
-                        {!envioDisponible && <p className="th-ayuda">{ENVIO_HOLA_NO_DISPONIBLE}.</p>}
+                        {!envioDisponible && <p className="th-ayuda">{ENVIO_HOLA_NO_DISPONIBLE}</p>}
                       </>
                     )}
                   </div>

@@ -15,7 +15,7 @@ import {
 
 const receta = RECETAS_EJEMPLO[0];
 const conexion = {
-  apiUrl: "https://hola.invalid",
+  apiUrl: "http://127.0.0.1:9",
   businessId: crypto.randomUUID(),
   sectionId: crypto.randomUUID(),
   itemIds: { "keg-20l": crypto.randomUUID(), "keg-30l": crypto.randomUUID(), "keg-50l": crypto.randomUUID() },
@@ -436,7 +436,7 @@ test("la URL de Hola exige HTTPS salvo en loopback y rechaza credenciales, consu
 });
 
 test("el POST de inventario conserva el prefijo de la API de Hola con o sin barra final", async () => {
-  for (const apiUrl of ["https://x.com/api", "https://x.com/api/"]) {
+  for (const apiUrl of ["http://127.0.0.1:9/api", "http://127.0.0.1:9/api/"]) {
     const destino = { ...conexion, apiUrl };
     const paquete = await prepararCierreHola({ ...entrada, conexion: destino }, true);
     const urls: string[] = [];
@@ -446,7 +446,7 @@ test("el POST de inventario conserva el prefijo de la API de Hola con o sin barr
     });
     assert.equal(res.enviados, 1);
     assert.deepEqual(urls, [
-      `https://x.com/api/business/${conexion.businessId}/sections/${conexion.sectionId}/inventory/adjust`,
+      `http://127.0.0.1:9/api/business/${conexion.businessId}/sections/${conexion.sectionId}/inventory/adjust`,
     ]);
   }
 });

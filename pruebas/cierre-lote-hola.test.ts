@@ -172,7 +172,7 @@ test("puente Hola: genera paquete paila.produccion.hola.v1, notas <= 400 y enví
   });
 
   const conexion: ConexionHola = {
-    apiUrl: "https://api.holatienda.co/",
+    apiUrl: "http://127.0.0.1:9/",
     businessId: "11111111-1111-4111-8111-111111111111",
     sectionId: "22222222-2222-4222-8222-222222222222",
     itemIds: {
@@ -224,7 +224,7 @@ test("puente Hola: genera paquete paila.produccion.hola.v1, notas <= 400 y enví
   assert.equal(llamadas.length, 4);
   assert.equal(
     llamadas[0].url,
-    "https://api.holatienda.co/business/11111111-1111-4111-8111-111111111111/sections/22222222-2222-4222-8222-222222222222/inventory/adjust"
+    "http://127.0.0.1:9/business/11111111-1111-4111-8111-111111111111/sections/22222222-2222-4222-8222-222222222222/inventory/adjust"
   );
 
   quitarVentana();
