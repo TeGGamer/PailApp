@@ -22,6 +22,8 @@ SELECT pruebas.igual('umbral pide confirmación',
      gen_random_uuid(), 100000, 10000,
      '[{"tipo":"barril","volumenMl":20000,"cantidad":4}]'::jsonb) ->> 'requiereConfirmacion')::boolean, true);
 SELECT pruebas.igual('sigue sin envases', (SELECT count(*) FROM public.bache_envases), 0::bigint);
+SELECT pruebas.igual('ni el bloqueo ni la falta de confirmación cambian el estado',
+  (SELECT estado FROM public.baches WHERE local_id = 'e-1'), 'fermentando');
 
 -- 3. Con confirmación: escribe y firma el servidor (criterio 11).
 SELECT pruebas.igual('umbral confirmado',
@@ -35,6 +37,10 @@ SELECT pruebas.igual('merma calculada por el servidor (100000 - 10000 - 60000 - 
 SELECT pruebas.igual('firma la confirmación quien llama',
   (SELECT merma_confirmada_por FROM public.baches WHERE local_id = 'e-1'),
   '00000000-0000-4000-a000-0000000000a1'::uuid);
+SELECT pruebas.igual('repetir la operación devuelve yaAplicado',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-1'),
+     '33333333-3333-4333-8333-333333333333', 100000, 10000,
+     '[{"tipo":"barril","volumenMl":20000,"cantidad":3}]'::jsonb, true) ->> 'yaAplicado')::boolean, true);
 SELECT pruebas.igual('neto de botellas de 330 ml',
   (SELECT unidades FROM public.bache_envases_neto n JOIN public.baches b ON b.id = n.batch_id
     WHERE b.local_id = 'e-1' AND n.tipo_unidad = 'botella' AND n.volumen_ml = 330), 48);
@@ -266,5 +272,21 @@ SELECT pruebas.falla('un bache borrado no sale a Hola', $q$
   UPDATE public.envios_hola SET estado = 'enviando', intentos = 1
    WHERE operacion_id = '88888888-8888-4888-8888-888888888888'
 $q$, 'está borrado');
+
+-- 17. Parte 1b: un bache sin empacar no admite envases, ni con un INSERT directo.
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('e-5', '2026-05-01', 100000), '[]'::jsonb);
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('e-6', '2026-04-01', 100000) || '{"estado":"cocinando"}'::jsonb,
+                              '[]'::jsonb);
+SELECT pruebas.falla('INSERT directo con el bache fermentando', $q$
+  INSERT INTO public.bache_envases (brewery_id, batch_id, operacion_id, movimiento, tipo, volumen_ml, cantidad)
+  SELECT brewery_id, id, gen_random_uuid(), 'alta', 'barril', 20000, 1 FROM public.baches WHERE local_id = 'e-5'
+$q$, 'todavía no está empacado');
+SELECT pruebas.falla('INSERT directo con el bache cocinando', $q$
+  INSERT INTO public.bache_envases (brewery_id, batch_id, operacion_id, movimiento, tipo, volumen_ml, cantidad)
+  SELECT brewery_id, id, gen_random_uuid(), 'alta', 'barril', 20000, 1 FROM public.baches WHERE local_id = 'e-6'
+$q$, 'todavía no está empacado');
 
 ROLLBACK;

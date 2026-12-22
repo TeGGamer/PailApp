@@ -80,7 +80,8 @@ SELECT e.brewery_id,
 -- -------------------------------------------------------------------------------------
 
 -- Al insertar: el servidor pone id, autoría y hora. Una reversa copia exactamente la fila que
--- revierte (misma cervecería, mismo bache, solo un `alta`). El bache no puede estar borrado.
+-- revierte (misma cervecería, mismo bache, solo un `alta`). El bache no puede estar borrado y
+-- tiene que estar empacado o cerrado: cerrar_envasado lo empaca antes de insertar.
 CREATE FUNCTION interno.envases_al_insertar()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -96,6 +97,12 @@ BEGIN
 
   IF EXISTS (SELECT 1 FROM public.baches b WHERE b.id = NEW.batch_id AND b.deleted_at IS NOT NULL) THEN
     RAISE EXCEPTION 'el bache está borrado' USING ERRCODE = '23514';
+  END IF;
+  -- Sin FOR SHARE: de empacado o cerrado no se vuelve a un estado abierto (001).
+  IF EXISTS (SELECT 1 FROM public.baches b
+              WHERE b.id = NEW.batch_id AND b.estado NOT IN ('empacado', 'cerrado')) THEN
+    RAISE EXCEPTION 'el bache todavía no está empacado: los envases entran con cerrar_envasado'
+      USING ERRCODE = '23514';
   END IF;
 
   IF NEW.movimiento = 'reversa' THEN

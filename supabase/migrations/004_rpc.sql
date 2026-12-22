@@ -379,15 +379,8 @@ BEGIN
     RETURN v_resultado;                          -- bloqueado o falta confirmar: no escribe
   END IF;
 
-  FOR v_env IN SELECT * FROM jsonb_array_elements(p_envases) LOOP
-    v_i := v_i + 1;
-    INSERT INTO public.bache_envases (brewery_id, batch_id, operacion_id, movimiento, tipo,
-                                      volumen_ml, unidad_en_caja, unidades_por_caja, cantidad)
-    VALUES (p_brewery_id, b.id, interno.operacion_hija(p_operacion_id, 'a:' || v_i), 'alta',
-            v_env ->> 'tipo', (v_env ->> 'volumenMl')::integer, v_env ->> 'unidadEnCaja',
-            (v_env ->> 'unidadesPorCaja')::integer, (v_env ->> 'cantidad')::integer);
-  END LOOP;
-
+  -- Primero el bache: los envases solo entran en uno empacado (002). El balance es diferido y
+  -- se comprueba al final de la transacción.
   UPDATE public.baches
      SET litros_lote_ml       = p_litros_lote_ml,
          merma_fermentador_ml = p_merma_fermentador_ml,
@@ -396,6 +389,15 @@ BEGIN
          fecha_empaque        = coalesce(fecha_empaque, (now() AT TIME ZONE v_zona)::date),
          ultima_operacion_id  = p_operacion_id
    WHERE id = b.id;
+
+  FOR v_env IN SELECT * FROM jsonb_array_elements(p_envases) LOOP
+    v_i := v_i + 1;
+    INSERT INTO public.bache_envases (brewery_id, batch_id, operacion_id, movimiento, tipo,
+                                      volumen_ml, unidad_en_caja, unidades_por_caja, cantidad)
+    VALUES (p_brewery_id, b.id, interno.operacion_hija(p_operacion_id, 'a:' || v_i), 'alta',
+            v_env ->> 'tipo', (v_env ->> 'volumenMl')::integer, v_env ->> 'unidadEnCaja',
+            (v_env ->> 'unidadesPorCaja')::integer, (v_env ->> 'cantidad')::integer);
+  END LOOP;
 
   -- Confirmar en una sentencia aparte: el trigger de 001 borra la confirmación cuando cambian
   -- las mermas, y firma con auth.uid() cuando pasa de NULL a un valor.
