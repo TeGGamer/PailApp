@@ -298,7 +298,9 @@ test("es este pasa el id a los cambios posteriores del mismo bache, que siguen p
   cambiarBache(ctx, otro.localId, { notasCata: "Otro" }, "otro-cambio");
   const bache = trabar(ctx, "alta", "s1");
   cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
+  cambiarBache(ctx, otro.localId, { notasCata: "Otro más" }, "otro-despues");
   enlazarBacheExistente(ctx, "alta", "s1");
+  assert.equal((operacion(ctx, "otro-despues").payload as { id: string }).id, "");
   assert.equal((operacion(ctx, "cambio").payload as { id: string }).id, "s1");
   assert.equal(operacion(ctx, "cambio").sincronizacion.estado, "pendiente");
   assert.equal((operacion(ctx, "otro-cambio").payload as { id: string }).id, "");
@@ -381,4 +383,62 @@ test("una nota de 20001 caracteres da error, dice cuál y no guarda nada", () =>
     assert.throws(() => cambiarBache(ctx, bache.localId, { [campo]: larga }), nombre);
   }
   assert.deepEqual(claves(ctx), antes);
+});
+
+/** Cambia a mano la cola o los baches: estados que solo produciría una sincronización futura. */
+type Fila = { id: string; operacionId: string; payload: { id: string } };
+
+function retocar(ctx: ContextoLocal, clave: "cola" | "baches", cambio: (filas: Fila[]) => void) {
+  const filas: Fila[] = JSON.parse(ctx.almacen.getItem(CLAVES_LOCALES[clave])!);
+  cambio(filas);
+  ctx.almacen.setItem(CLAVES_LOCALES[clave], JSON.stringify(filas));
+}
+
+function rechazaLasDos(ctx: ContextoLocal, operacionId: string, batchId: string) {
+  const antes = claves(ctx);
+  assert.throws(() => confirmarBacheDistinto(ctx, operacionId), /alta/);
+  assert.throws(() => enlazarBacheExistente(ctx, operacionId, batchId), /alta/);
+  assert.deepEqual(claves(ctx), antes);
+}
+
+test("un cambio en posible_duplicado no se resuelve como si fuera el alta", () => {
+  const ctx = contexto();
+  const bache = registrarBache(ctx, base, "alta");
+  cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
+  registrarResultado(ctx, "cambio", { estado: "posible_duplicado", candidatos: [candidato("s2")] });
+  rechazaLasDos(ctx, "cambio", "s2");
+});
+
+test("después de enlazar, un cambio en posible_duplicado no mueve el bache a otro", () => {
+  const ctx = contexto();
+  const bache = trabar(ctx, "alta", "s1");
+  enlazarBacheExistente(ctx, "alta", "s1");
+  cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
+  registrarResultado(ctx, "cambio", { estado: "posible_duplicado", candidatos: [candidato("s2")] });
+  rechazaLasDos(ctx, "cambio", "s2");
+});
+
+test("un alta cuyo registro ya tiene id del servidor no se vuelve a resolver", () => {
+  const ctx = contexto();
+  trabar(ctx, "alta", "s2");
+  retocar(ctx, "baches", (filas) => { filas[0].id = "s1"; });
+  rechazaLasDos(ctx, "alta", "s2");
+});
+
+test("es otro marca confirmadoDistinto en un alta normal, sin candidatos locales", () => {
+  const ctx = contexto();
+  registrarBache(ctx, base, "alta");
+  assert.equal((operacion(ctx, "alta").payload as ParamsRegistrarBache).confirmadoDistinto, undefined);
+  registrarResultado(ctx, "alta", { estado: "posible_duplicado", candidatos: [candidato("s1")] });
+  confirmarBacheDistinto(ctx, "alta");
+  assert.equal((operacion(ctx, "alta").payload as ParamsRegistrarBache).confirmadoDistinto, true);
+});
+
+test("es este no pisa el id de una operación posterior que ya lo trae", () => {
+  const ctx = contexto();
+  const bache = trabar(ctx, "alta", "s1");
+  cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
+  retocar(ctx, "cola", (filas) => { filas.find((o) => o.operacionId === "cambio")!.payload.id = "previo"; });
+  enlazarBacheExistente(ctx, "alta", "s1");
+  assert.equal((operacion(ctx, "cambio").payload as { id: string }).id, "previo");
 });

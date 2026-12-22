@@ -202,9 +202,12 @@ function operacionTrabada(ctx: ContextoLocal, operacionId: string) {
   if (!op || op.entidad !== "bache" || op.sincronizacion.estado !== "posible_duplicado") {
     throw new Error("La operación no es un bache en posible duplicado de esta cervecería.");
   }
+  // Un cambio mal clasificado apuntaría el bache a otro del servidor.
+  if (op.accion !== "rpc") throw new Error("Solo el alta de un bache se resuelve como duplicado.");
   const lista = leerLista<BacheLocal>(ctx.almacen, CLAVES_LOCALES.baches);
   const previo = lista.find((b) => pertenece(ctx, b.breweryId) && b.localId === op.localId);
   if (!previo) throw new Error("Falta el bache local de la operación.");
+  if (previo.id) throw new Error("El alta ya está resuelta: el bache local tiene id del servidor.");
   const candidatos: ResumenBacheCandidato[] = op.sincronizacion.candidatos;
   return { cola, op, lista, previo, candidatos };
 }
