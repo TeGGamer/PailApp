@@ -321,6 +321,18 @@ test("el simulador contesta CORS solo a la app en el puerto 3002", () => {
   assert.equal(pedir(sim, "POST", "/otra").estado, 404);
 });
 
+test("toda respuesta cierra la conexión, para que el navegador no reenvíe el POST cortado", () => {
+  const CASOS: [Modo, string, string][] = [
+    ...MODOS.filter((m) => m !== "sin-respuesta").map((m): [Modo, string, string] => [m, "POST", RUTA]),
+    ["sin-respuesta", "OPTIONS", RUTA], ["exito", "GET", "/"], ["exito", "GET", "/modo/429"],
+    ["exito", "GET", "/otra"], ["exito", "PUT", RUTA],
+  ];
+  for (const [modo, metodo, ruta] of CASOS) {
+    const c = pedir(crearSimulador(modo), metodo, ruta);
+    assert.equal(c.cabeceras.connection, "close", `${modo} ${metodo} ${ruta}`);
+  }
+});
+
 test("el simulador escucha solo en 127.0.0.1", () => {
   const pedidos: unknown[][] = [];
   arrancar({ listen: (...args: unknown[]) => { pedidos.push(args); } }, 4010);

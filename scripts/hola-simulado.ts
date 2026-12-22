@@ -67,6 +67,9 @@ function anotar(sim: Simulador, cuerpo: string) {
 }
 
 export function atender(sim: Simulador, req: Pedido, res: Respuesta, cuerpo = "") {
+  // Chrome reenvía solo un pedido si se corta una conexión ya usada: con el POST de «sin respuesta»
+  // en la del OPTIONS llegarían dos movimientos por un envío.
+  res.setHeader("Connection", "close");
   const origen = req.headers.origin ?? "";
   if (ORIGENES.includes(origen)) {
     res.setHeader("Access-Control-Allow-Origin", origen);
