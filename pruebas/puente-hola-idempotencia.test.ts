@@ -427,7 +427,8 @@ test("la URL de Hola exige HTTPS salvo en loopback y rechaza credenciales, consu
     urls.push(String(url));
     return respuesta();
   });
-  for (const url of ["http://api.x.com", "https://u:p@x", "https://x?a=1", "https://x#ruta"]) {
+  // Consulta y fragmento van sobre este equipo: con otro destino se rechazan antes, por no ser local.
+  for (const url of ["http://api.x.com", "https://u:p@x", "http://127.0.0.1:9?a=1", "http://127.0.0.1:9#ruta"]) {
     assert.equal((await enviarA(url)).ok, false);
   }
   assert.equal(urls.length, 0);

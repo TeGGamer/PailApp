@@ -506,7 +506,7 @@ export async function enviarPaqueteAHola(
         delete op.reintentarDesde;
         guardar(lista);
 
-        const respuestaConcluyente = await enviarOperacion(base.href.replace(/\/+$/, "") + ruta, {
+        const respuesta = await enviarOperacion(base.href.replace(/\/+$/, "") + ruta, {
           itemId, quantityDelta: op.quantityDelta, movementType: "production", notes: guardada.body.notes,
         }, token, op, fetchImpl);
         // Otra pestaña pudo confirmar movimientos mientras esperábamos el POST.
@@ -515,8 +515,10 @@ export async function enviarPaqueteAHola(
         const registro = buscarRegistro(actual, paquete.loteId);
         const vigente = registro.operaciones.find((o) => o.operacionId === op.operacionId);
         // Mientras tanto pudo quedar en duda, o darse por no llegada en otra pestaña.
-        const tardia = (vigente?.estado === "dudosa" && respuestaConcluyente) ||
-          (vigente?.estado === "pendiente" && (op.estado as EstadoOperacionHola["estado"]) === "exito");
+        // Un 2xx, aun sin movimiento, dice que pudo llegar: no puede quedar para reenviar.
+        const tardia = (vigente?.estado === "dudosa" && respuesta === "concluyente") ||
+          (vigente?.estado === "pendiente" &&
+            ((op.estado as EstadoOperacionHola["estado"]) === "exito" || respuesta === "sin_movimiento"));
         if (!vigente || vigente.intentos !== op.intentos || vigente.enviandoDesde !== op.enviandoDesde ||
             (vigente.estado !== "enviando" && !tardia)) {
           errores.push(`${etiqueta}: el intento cambió durante el envío. Verifica el movimiento en Hola.`);
@@ -543,7 +545,7 @@ export async function enviarPaqueteAHola(
 
 async function enviarOperacion(
   url: string, body: OperacionApiHola["body"], token: string, op: EstadoOperacionHola, fetchImpl: typeof fetch
-) {
+): Promise<"concluyente" | "sin_movimiento" | "incierta"> {
   const controlador = new AbortController();
   const timer = setTimeout(() => controlador.abort(), 60_000);
   try {
@@ -562,7 +564,7 @@ async function enviarOperacion(
       if (typeof id !== "string" || !id.trim() || id.includes(token)) {
         op.estado = "dudosa";
         op.ultimoError = "Hola respondió sin el movimiento. Verifica en Hola si llegó.";
-        return false;
+        return "sin_movimiento";
       }
       op.estado = "exito";
       op.confirmadoEn = new Date().toISOString();
@@ -589,11 +591,11 @@ async function enviarOperacion(
       op.estado = "dudosa";
       op.ultimoError = `Respuesta HTTP ${resp.status}. Verifica en Hola si llegó.`;
     }
-    return resp.ok || (resp.status >= 400 && resp.status < 500);
+    return resp.ok || (resp.status >= 400 && resp.status < 500) ? "concluyente" : "incierta";
   } catch {
     op.estado = "dudosa";
     op.ultimoError = "Sin respuesta de Hola. Verifica si llegó antes de reintentar.";
-    return false;
+    return "incierta";
   } finally {
     clearTimeout(timer);
   }

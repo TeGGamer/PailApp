@@ -176,6 +176,30 @@ test("sin candado: un 201 tardío del mismo intento vale aunque en la otra pesta
   assert.equal(llamadas, 0);
 });
 
+// Lupa, lote C: un 2xx es señal de que pudo llegar; un 4xx, de que no.
+for (const [caso, respuesta, esperado, posts] of [
+  ["201 sin movimiento", () => Response.json({ currentStock: "12.000" }, { status: 201 }), "dudosa", 0],
+  ["401", () => new Response("", { status: 401 }), "pendiente", 1],
+  ["400", () => new Response("", { status: 400 }), "pendiente", 1],
+  ["sin respuesta", () => { throw new Error("corte"); }, "pendiente", 1],
+] as const) {
+  test(`sin candado: un ${caso} tardío del mismo intento sobre «No llegó» queda ${esperado}`, async (t) => {
+    const b = otraPestana();
+    const p = await H.prepararCierreHola(entrada);
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    await H.enviarPaqueteAHola(p, conexion, token, async () => {
+      t.mock.timers.tick(66_000);
+      await b.recuperarCierresHola();
+      await b.confirmarOperacionHola(p.loteId, p.operacionesApiHola[0].operacionId, false);
+      return respuesta();
+    });
+    assert.equal(op().estado, esperado);
+    let llamadas = 0;
+    await H.enviarPaqueteAHola(p, conexion, token, async () => { llamadas++; return ok(); });
+    assert.equal(llamadas, posts);
+  });
+}
+
 test("sin candado: la pantalla abierta vuelve a revisar al cumplirse los 65 s", async (t) => {
   await H.prepararCierreHola(entrada);
   trabar(new Date().toISOString());
