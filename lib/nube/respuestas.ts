@@ -173,7 +173,8 @@ export const formaCrearCerveceria: Forma<RespuestaCrearCerveceria> = (c) => {
   if (!esObjeto(c) || (c.estado !== "creada" && c.estado !== "existente")) return null;
   const fila = c.cerveceria;
   return esObjeto(fila) && esTexto(fila.id) && esTexto(fila.local_id) && esTexto(fila.nombre)
-    && esTexto(fila.moneda)
+    && esTexto(fila.moneda) && esTexto(fila.pais) && esTexto(fila.zona_horaria)
+    && (fila.archivada_en === null || esTexto(fila.archivada_en))
     ? (c as unknown as RespuestaCrearCerveceria)
     : null;
 };

@@ -3,7 +3,9 @@
  * transacciones en fila, todo o nada, copias al leer y al guardar, orden por clave, índice único en
  * la cola, número que no se reutiliza y sin escribir en modo lectura ni fuera de sus tablas.
  */
+import { nuevaSinCuenta } from "../lib/almacen-cerveceria";
 import { ESQUEMA_BASE, type BaseLocal, type ClaveLocal, type Filas, type TablaLocal } from "../lib/db/base-local";
+import type { CerveceriaLocal } from "../lib/db/tipos-bd";
 
 type Fila = Record<string, unknown>;
 type Tablas = Record<TablaLocal, Map<string, Fila>>;
@@ -32,6 +34,13 @@ function comparar(a: ClaveLocal, b: ClaveLocal): number {
 
 const ordenadas = <T>(tabla: TablaLocal, mapa: Map<string, Fila>) =>
   [...mapa.values()].sort((a, b) => comparar(claveDe(tabla, a), claveDe(tabla, b))).map((f) => structuredClone(f) as T);
+
+/** Con la fila «sin cuenta», como la deja la app antes de escribir sin cuenta. */
+export function baseConSinCuenta(localId = "sin-cuenta"): BaseEnMemoria {
+  const base = baseEnMemoria();
+  base.retocar<CerveceriaLocal>("cervecerias", (f) => { f.push({ ...nuevaSinCuenta("COP"), localId }); });
+  return base;
+}
 
 export function baseEnMemoria(): BaseEnMemoria {
   let datos: Tablas = { insumos: new Map(), baches: new Map(), cola: new Map(), cervecerias: new Map(), ajustes: new Map() };

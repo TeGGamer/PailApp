@@ -2,6 +2,7 @@ import {
   cambiarLocal, copiarAlergenos, delaCerveceria, leerInsumosPropios, leerLocales, nuevoIdLocal,
   pertenece, recortar, type ContextoLocal, type FilaCola,
 } from "./almacen-insumos-propios";
+import { exigirVisible } from "./almacen-cerveceria";
 import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS, CATALOGO_LUPULOS, levaduraEfectivaDe } from "./brewing/catalogo-insumos";
 import type { ResultadoMetricasReceta } from "./brewing/calculos";
 import { eficienciaDe, litrosFrios, type CoccionRegistrada } from "./brewing/eficiencia";
@@ -249,7 +250,8 @@ function operacionTrabada(ctx: ContextoLocal, filas: Filas, operacionId: string)
 
 /** «Es otro»: el alta vuelve a la cola con el mismo operacionId. */
 export function confirmarBacheDistinto(ctx: ContextoLocal, operacionId: string): Promise<BacheLocal> {
-  return transaccion(ctx.base, ["baches", "cola"], "readwrite", (filas) => {
+  return transaccion(ctx.base, ["baches", "cola", "cervecerias", "ajustes"], "readwrite", (filas) => {
+    exigirVisible(filas, ctx.cerveceria);
     const { op, lista, previo, candidatos } = operacionTrabada(ctx, filas, operacionId);
     const sumar = (previos: string[]) => [...new Set([...previos, ...candidatos.map((c) => c.batchId)])];
     const payload = op.payload as ParamsRegistrarBache;
@@ -266,7 +268,8 @@ export function confirmarBacheDistinto(ctx: ContextoLocal, operacionId: string):
 
 /** «Es este»: el registro local pasa a apuntar al bache del servidor y el alta no se envía más. */
 export function enlazarBacheExistente(ctx: ContextoLocal, operacionId: string, batchId: string): Promise<BacheLocal> {
-  return transaccion(ctx.base, ["baches", "cola"], "readwrite", (filas) => {
+  return transaccion(ctx.base, ["baches", "cola", "cervecerias", "ajustes"], "readwrite", (filas) => {
+    exigirVisible(filas, ctx.cerveceria);
     const { cola, op, lista, previo, candidatos } = operacionTrabada(ctx, filas, operacionId);
     if (!candidatos.some((c) => c.batchId === batchId)) throw new Error("Ese bache no está entre los candidatos.");
     // La baja que quedó en cola llevaría este id y borraría en el servidor el bache de otra persona.

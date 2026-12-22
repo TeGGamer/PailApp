@@ -1,4 +1,5 @@
 /** La base se inyecta (lib/db/base-local.ts). Sin selección global de cervecería. */
+import { exigirVisible } from "./almacen-cerveceria";
 import { transaccion, type BaseLocal, type Filas, type TablaLocal } from "./db/base-local";
 import {
   ALERGENOS_SIN_REVISAR, erroresAlergenos, LIMITES_TEXTO, TABLAS_LOCALES,
@@ -37,27 +38,6 @@ export function copiarAlergenos(a: AlergenosDeInsumo = ALERGENOS_SIN_REVISAR): A
   const errores = erroresAlergenos(copia);
   if (errores.length) throw new Error(errores.join(". "));
   return copia;
-}
-
-/**
- * Al recibir el id remoto se conserva la misma cervecería. Los filtros admiten
- * ambas claves. Las tres tablas cambian juntas: si la clave nueva ya existe, no cambia nada.
- */
-export async function adoptarIdCerveceria({ base, cerveceria: { id, localId } }: ContextoLocal) {
-  if (!id.trim() || !localId.trim() || id === localId) return;
-  const tablas: TablaLocal[] = ["insumos", "baches", "cola"];
-  await transaccion(base, tablas, "readwrite", (filas) => {
-    for (const tabla of tablas) {
-      for (const fila of filas[tabla] as { breweryId: string; payload?: unknown }[]) {
-        if (fila.breweryId !== localId) continue;
-        fila.breweryId = id;
-        if (tabla === "cola" && fila.payload && typeof fila.payload === "object" &&
-            "breweryId" in fila.payload && fila.payload.breweryId === localId) {
-          fila.payload.breweryId = id;
-        }
-      }
-    }
-  });
 }
 
 /** Los registros de esta cervecería, sin orden garantizado: el orden lo pone la pantalla. */
@@ -149,8 +129,10 @@ export function cambiarLocal<T extends CampoSync>(
   construir: (sync: CampoSync, previo: T | undefined, todos: T[], filas: Filas) => { registro: T; payload: unknown }
 ): Promise<T> {
   const tabla = entidad === "bache" ? "baches" : "insumos";
-  const tablas: TablaLocal[] = entidad === "bache" ? ["insumos", "baches", "cola"] : ["insumos", "cola"];
+  const tablas: TablaLocal[] = [...(entidad === "bache" ? ["insumos", "baches"] as const : ["insumos"] as const),
+    "cola", "cervecerias", "ajustes"];
   return transaccion(ctx.base, tablas, "readwrite", (filas) => {
+    exigirVisible(filas, ctx.cerveceria);
     const breweryId = idCerveceria(ctx);
     if (!operacionId.trim()) throw new Error("Falta el identificador de operación.");
     const cola = filas.cola as FilaCola[];
