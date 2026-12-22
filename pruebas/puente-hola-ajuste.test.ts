@@ -138,3 +138,207 @@ test("«Ya lo revisé» no da por visto lo que se apartó después de mostrar el
   await H.marcarApartadosRevisados(hasta);
   assert.deepEqual(H.leerApartadosHola(), { hasta: 2, recetas: [], sinReceta: 1 });
 });
+
+/* ───────── Bajos 3 a 7 ───────── */
+
+const op = () => H.leerCierresHola()[0].operaciones[0];
+const trabar = (desde: string) => retocar((r) => {
+  Object.assign(r.operaciones[0], { estado: "enviando", intentos: 1, enviandoDesde: desde });
+});
+
+/** Otra pestaña: su propio estado en memoria y el mismo localStorage. */
+function otraPestana(): typeof H {
+  const ruta = cargarModulo.resolve("../lib/hola/puente-hola.ts");
+  const previo = cargarModulo.cache[ruta];
+  delete cargarModulo.cache[ruta];
+  try {
+    return cargarModulo(ruta) as typeof H;
+  } finally {
+    if (previo) cargarModulo.cache[ruta] = previo;
+    else delete cargarModulo.cache[ruta];
+  }
+}
+
+test("sin candado: un 201 tardío del mismo intento vale aunque en la otra pestaña dijeran «No llegó»", async (t) => {
+  const b = otraPestana();
+  const p = await H.prepararCierreHola(entrada);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const res = await H.enviarPaqueteAHola(p, conexion, token, async () => {
+    t.mock.timers.tick(66_000);
+    await b.recuperarCierresHola();
+    await b.confirmarOperacionHola(p.loteId, p.operacionesApiHola[0].operacionId, false);
+    return ok();
+  });
+  assert.equal(res.enviados, 1);
+  assert.equal(op().estado, "exito");
+  let llamadas = 0;
+  await H.enviarPaqueteAHola(p, conexion, token, async () => { llamadas++; return ok(); });
+  assert.equal(llamadas, 0);
+});
+
+test("sin candado: la pantalla abierta vuelve a revisar al cumplirse los 65 s", async (t) => {
+  await H.prepararCierreHola(entrada);
+  trabar(new Date().toISOString());
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.now() });
+  t.mock.timers.tick(10_000);
+  let avisos = 0;
+  await H.recuperarCierresHola(() => { avisos++; });
+  t.mock.timers.tick(54_000);
+  assert.equal(op().estado, "enviando");
+  t.mock.timers.tick(2_000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(op().estado, "dudosa");
+  assert.equal(avisos, 1);
+});
+
+test("sin candado: si al cumplirse los 65 s esta pestaña está escribiendo, se revisa después", async (t) => {
+  await H.prepararCierreHola(entrada);
+  trabar(new Date().toISOString());
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.now() });
+  await H.recuperarCierresHola();
+  let soltar = () => {};
+  const otro = { ...entrada, receta: RECETAS_EJEMPLO[1] };
+  const p = await H.prepararCierreHola(otro);
+  const envio = H.enviarPaqueteAHola(p, conexion, token, () => new Promise((r) => { soltar = () => r(ok()); }));
+  t.mock.timers.tick(66_000);
+  await new Promise((r) => setImmediate(r));
+  soltar();
+  await envio;
+  t.mock.timers.tick(2_000);
+  await new Promise((r) => setImmediate(r));
+  const trabada = H.leerCierresHola().find((r) => r.paquete.cerveza.recetaId === receta.id)!;
+  assert.equal(trabada.operaciones[0].estado, "dudosa");
+});
+
+test("reloj corregido hacia atrás: una operación enviando no queda trabada", async () => {
+  await H.prepararCierreHola(entrada);
+  trabar(new Date(Date.now() + 3_600_000).toISOString());
+  await H.recuperarCierresHola();
+  assert.equal(op().estado, "dudosa");
+});
+
+test("si la copia de dañados no se puede leer, se guarda como una entrada más", async () => {
+  await H.prepararCierreHola(entrada);
+  datos.set(K, `[null,${datos.get(K)!.slice(1)}`);
+  for (const vieja of ["{roto", '{"no":"es una lista"}']) {
+    datos.set(D, vieja);
+    assert.equal(H.leerApartadosHola().sinReceta, 1, "se avisa aunque no se pueda leer");
+    await H.apartarCierresDanados();
+    assert.deepEqual(JSON.parse(datos.get(D)!).map((x: { crudo: string }) => x.crudo), [vieja, "null"]);
+    assert.equal(H.diagnosticarCierresHola().danados, 0);
+    datos.set(K, `[null,${datos.get(K)!.slice(1)}`);
+  }
+  datos.set(D, "{roto");
+  await H.marcarApartadosRevisados(H.leerApartadosHola().hasta);
+  assert.equal(JSON.parse(datos.get(D)!)[0].crudo, "{roto");
+  assert.equal(H.leerApartadosHola().sinReceta, 0);
+});
+
+test("con una URL a medias se guardan los demás datos y se conserva la última URL válida", () => {
+  assert.equal(H.guardarConexionHola(conexion), true);
+  const guardo = H.guardarConexionHola({ ...conexion, apiUrl: "http://192.168.1.5:3000", sectionId: "nueva" });
+  assert.equal(guardo, false);
+  assert.equal(H.leerConexionHola().sectionId, "nueva");
+  assert.equal(H.leerConexionHola().apiUrl, conexion.apiUrl);
+});
+
+test("la pantalla muestra el error junto al campo cuando la URL no es válida", () => {
+  const error = /Usa una URL HTTPS[\s\S]*id="hola-bearer-token"/;
+  datos.set(H.CLAVE_CONEXION_HOLA, JSON.stringify({ ...conexion, apiUrl: "http://192.168.1.5" }));
+  assert.match(pantalla(), error);
+  datos.set(H.CLAVE_CONEXION_HOLA, JSON.stringify(conexion));
+  assert.doesNotMatch(pantalla(), error);
+});
+
+test("la descarga se revoca a los 60 s, no en el acto", (t) => {
+  const { descargarTexto } = cargarModulo("../components/bitacora/cierre-lote-hola.tsx") as
+    typeof import("../components/bitacora/cierre-lote-hola");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const revocadas: string[] = [];
+  t.mock.method(URL, "createObjectURL", () => "blob:copia");
+  t.mock.method(URL, "revokeObjectURL", (url: string) => { revocadas.push(url); });
+  const enlace = { href: "", download: "", click() {}, remove() {} };
+  Object.defineProperty(globalThis, "document", { configurable: true, value: {
+    createElement: () => enlace, body: { appendChild() {} },
+  } });
+  t.after(() => { Reflect.deleteProperty(globalThis, "document"); });
+  Object.assign(globalThis.window, { setTimeout: (f: () => void, ms: number) => setTimeout(f, ms) });
+  descargarTexto("{}", "copia.json");
+  assert.equal(enlace.download, "copia.json");
+  t.mock.timers.tick(59_999);
+  assert.deepEqual(revocadas, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(revocadas, ["blob:copia"]);
+});
+
+/* ───────── Hallazgo 8: reglas que no tenían prueba ───────── */
+
+test("la respuesta de un intento viejo no se aplica a uno nuevo", async (t) => {
+  const b = otraPestana();
+  const p = await H.prepararCierreHola(entrada);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  let responderNuevo = () => {};
+  let nuevo: Promise<unknown> = Promise.resolve();
+  const res = await H.enviarPaqueteAHola(p, conexion, token, async () => {
+    t.mock.timers.tick(66_000);
+    await b.recuperarCierresHola();
+    await b.confirmarOperacionHola(p.loteId, p.operacionesApiHola[0].operacionId, false);
+    await new Promise<void>((enVuelo) => {
+      nuevo = b.enviarPaqueteAHola(p, conexion, token, () => new Promise((r) => {
+        responderNuevo = () => r(new Response("", { status: 503 }));
+        enVuelo();
+      }));
+    });
+    return ok();
+  });
+  assert.equal(res.enviados, 0);
+  assert.match(res.errores.join(" "), /el intento cambió/);
+  assert.deepEqual([op().estado, op().intentos, op().holaMovimientoId], ["enviando", 2, null]);
+  responderNuevo();
+  await nuevo;
+  assert.equal(op().estado, "dudosa");
+});
+
+test("un 429 sin Retry-After espera 60 s", async (t) => {
+  const p = await H.prepararCierreHola(entrada);
+  const ahora = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: ahora });
+  await H.enviarPaqueteAHola(p, conexion, token, async () => new Response("", { status: 429 }));
+  assert.equal(op().reintentarDesde, ahora + 60_000);
+});
+
+test("apartar se rechaza si el historial cambió después de confirmar", async () => {
+  datos.set(K, "[null]");
+  const visto = H.leerTextoCierresHola();
+  datos.set(K, "[null,7]");
+  await assert.rejects(H.apartarCierresDanados(visto), /El historial cambió/);
+  assert.equal(datos.get(K), "[null,7]");
+  assert.equal(datos.has(D), false);
+});
+
+test("un estado, un número de intentos o un loteId no válidos cuentan como dañados", async () => {
+  await H.prepararCierreHola(entrada);
+  const sano = datos.get(K)!;
+  const danos: Parameters<typeof retocar>[0][] = [
+    (r) => { r.operaciones[0].estado = "listo"; },
+    (r) => { r.operaciones[0].intentos = -1; },
+    (r) => { r.operaciones[0].intentos = 1.5; },
+    (r) => { r.loteId = ""; },
+    (r) => { r.loteId = 7; },
+  ];
+  for (const romper of danos) {
+    datos.set(K, sano);
+    retocar(romper);
+    assert.equal(H.diagnosticarCierresHola().danados, 1, romper.toString());
+  }
+});
+
+test("con Web Locks la reapertura no espera los 65 s", async () => {
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: {
+    locks: { request: async (_: string, __: unknown, hacer: (candado: object) => unknown) => hacer({}) },
+  } });
+  await H.prepararCierreHola(entrada);
+  trabar(new Date().toISOString());
+  await H.recuperarCierresHola();
+  assert.equal(op().estado, "dudosa");
+});

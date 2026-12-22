@@ -184,6 +184,13 @@ function baseApiHola(url: string): URL | null {
   return null;
 }
 
+export const URL_HOLA_NO_VALIDA =
+  "Usa una URL HTTPS sin credenciales, consulta ni fragmento. HTTP solo se permite en este equipo.";
+
+export function urlHolaValida(url: string): boolean {
+  return baseApiHola(normalizarApiUrlHola(url)) !== null;
+}
+
 function nuevoIdHola(): string {
   if (crypto.randomUUID) return crypto.randomUUID();
   // En una LAN sin HTTPS no siempre hay randomUUID.
@@ -427,9 +434,7 @@ export async function enviarPaqueteAHola(
   const token = bearerToken.trim();
 
   const base = baseApiHola(apiUrl);
-  if (!base) {
-    errores.push("Usa una URL HTTPS sin credenciales, consulta ni fragmento. HTTP solo se permite en este equipo.");
-  }
+  if (!base) errores.push(URL_HOLA_NO_VALIDA);
   if (!esUuidValido(businessId)) errores.push("El Business ID de Hola debe ser un UUID válido.");
   if (!esUuidValido(sectionId)) errores.push("El Section ID de la sede en Hola debe ser un UUID válido.");
   if (!token) errores.push("Falta el token de sesión (Bearer) para autenticar en Hola.");
@@ -494,8 +499,11 @@ export async function enviarPaqueteAHola(
         const actual = cargar();
         const registro = buscarRegistro(actual, paquete.loteId);
         const vigente = registro.operaciones.find((o) => o.operacionId === op.operacionId);
+        // Mientras tanto pudo quedar en duda, o darse por no llegada en otra pestaña.
+        const tardia = (vigente?.estado === "dudosa" && respuestaConcluyente) ||
+          (vigente?.estado === "pendiente" && (op.estado as EstadoOperacionHola["estado"]) === "exito");
         if (!vigente || vigente.intentos !== op.intentos || vigente.enviandoDesde !== op.enviandoDesde ||
-            (vigente.estado !== "enviando" && !(vigente.estado === "dudosa" && respuestaConcluyente))) {
+            (vigente.estado !== "enviando" && !tardia)) {
           errores.push(`${etiqueta}: el intento cambió durante el envío. Verifica el movimiento en Hola.`);
           continue;
         }
@@ -598,15 +606,16 @@ export function leerConexionHola(): ConexionHola {
 export function guardarConexionHola(conexion: ConexionHola): boolean {
   if (typeof window === "undefined") return false;
   try {
-    if (!baseApiHola(normalizarApiUrlHola(conexion.apiUrl))) return false;
+    // Con una URL a medias no se pierde el resto: se conserva la última guardada.
+    const valida = urlHolaValida(conexion.apiUrl);
     const limpia: ConexionHola = {
-      apiUrl: normalizarApiUrlHola(conexion.apiUrl),
+      apiUrl: valida ? normalizarApiUrlHola(conexion.apiUrl) : leerConexionHola().apiUrl,
       businessId: conexion.businessId.trim(),
       sectionId: conexion.sectionId.trim(),
       itemIds: conexion.itemIds,
     };
     window.localStorage.setItem(CLAVE_CONEXION_HOLA, JSON.stringify(limpia));
-    return true;
+    return valida;
   } catch {
     return false;
   }
@@ -795,10 +804,17 @@ interface CierreApartado {
   revisadoEn?: string;
 }
 
+/** Si la copia no se puede leer como lista, su texto es una entrada más: ni se pierde ni bloquea. */
 function leerCopiaDanados(): CierreApartado[] {
-  const lista: unknown = JSON.parse(window.localStorage.getItem(CLAVE_LOTES_HOLA_DANADOS) ?? "[]");
-  if (!Array.isArray(lista)) throw new Error(FALLO_LOCAL);
-  return lista;
+  const texto = window.localStorage.getItem(CLAVE_LOTES_HOLA_DANADOS);
+  if (texto === null) return [];
+  try {
+    const lista: unknown = JSON.parse(texto);
+    if (Array.isArray(lista)) return lista;
+  } catch {
+    // Se conserva abajo.
+  }
+  return [{ apartadoEn: new Date().toISOString(), crudo: texto }];
 }
 
 const sinRevisar = (e: CierreApartado) => !!e && typeof e === "object" && !e.revisadoEn;
@@ -854,21 +870,45 @@ function guardar(lista: RegistroCierreHola[]) {
   return siguiente;
 }
 
-export function recuperarCierresHola() {
+// Sin candado, otra pestaña todavía puede estar esperando el POST (60 s más 5 s de margen).
+const ESPERA_SIN_CANDADO_MS = 65_000;
+let revision: ReturnType<typeof setTimeout> | undefined;
+
+function programarRevision(ms: number, alRevisar?: () => void) {
+  clearTimeout(revision);
+  revision = setTimeout(() => {
+    recuperarCierresHola(alRevisar).then(() => alRevisar?.(), (error: Error) => {
+      // Esta pestaña estaba escribiendo: se vuelve a mirar enseguida.
+      if (error.message === OCUPADO) programarRevision(1000, alRevisar);
+    });
+  }, ms);
+  // En Node (las pruebas) el temporizador no debe retener el proceso.
+  (revision as unknown as { unref?: () => void }).unref?.();
+}
+
+/** `alRevisar` corre si más tarde hace falta revisar otra vez, para refrescar la pantalla. */
+export function recuperarCierresHola(alRevisar?: () => void) {
   return exclusivo(() => {
+    clearTimeout(revision);
     const lista = cargar();
+    const sinCandado = typeof navigator === "undefined" || !navigator.locks;
+    let faltan = Infinity;
     for (const r of lista) {
       for (const op of r.operaciones) {
-        if (op.estado === "enviando") {
-          // Sin candado, otra pestaña todavía puede estar esperando el POST (60 s más 5 s de margen).
-          const sinCandado = typeof navigator === "undefined" || !navigator.locks;
-          if (sinCandado && op.enviandoDesde && Date.now() - Date.parse(op.enviandoDesde) < 65_000) continue;
-          op.estado = "dudosa";
-          op.ultimoError = "Se interrumpió el envío. Verifica en Hola si llegó.";
+        if (op.estado !== "enviando") continue;
+        const edad = sinCandado && op.enviandoDesde ? Date.now() - Date.parse(op.enviandoDesde) : NaN;
+        // Una hora futura (reloj corregido hacia atrás) cuenta como vencida.
+        if (edad >= 0 && edad < ESPERA_SIN_CANDADO_MS) {
+          faltan = Math.min(faltan, ESPERA_SIN_CANDADO_MS - edad);
+          continue;
         }
+        op.estado = "dudosa";
+        op.ultimoError = "Se interrumpió el envío. Verifica en Hola si llegó.";
       }
     }
-    return lista.length ? guardar(lista) : lista;
+    const guardada = lista.length ? guardar(lista) : lista;
+    if (faltan < Infinity) programarRevision(faltan, alRevisar);
+    return guardada;
   }, true);
 }
 

@@ -25,6 +25,8 @@ import {
   prepararCierreHola,
   recuperarCierresHola,
   PRESENTACIONES_HOLA,
+  urlHolaValida,
+  URL_HOLA_NO_VALIDA,
   type ClavePresentacionHola,
   type ConexionHola,
   type PaqueteProduccionHola,
@@ -111,14 +113,17 @@ const enteroOpc = (v: unknown): number | null =>
 
 const f1 = (n: number) => (Number.isFinite(n) ? n.toFixed(1) : "0.0");
 
-function descargarTexto(texto: string, nombre: string) {
+export function descargarTexto(texto: string, nombre: string) {
   const blob = new Blob([texto], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const enlace = document.createElement("a");
   enlace.href = url;
   enlace.download = nombre;
+  document.body.appendChild(enlace);
   enlace.click();
-  URL.revokeObjectURL(url);
+  enlace.remove();
+  // Revocar en el acto rompe la descarga en Safari de iOS.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function textoApartados({ recetas, sinReceta }: typeof SIN_APARTADOS) {
@@ -219,7 +224,7 @@ export function CierreLoteHola({
       }
     };
     window.addEventListener("storage", actualizar);
-    recuperarCierresHola().then(refrescarCierresStore).catch(() => {
+    recuperarCierresHola(refrescarCierresStore).then(refrescarCierresStore).catch(() => {
       refrescarCierresStore();
       if (leerCierresStore().danados) return;
       setEstadoAccion({ tipo: "error", texto: "No se pudo recuperar el historial de Hola. Revisa el almacenamiento local." });
@@ -260,7 +265,7 @@ export function CierreLoteHola({
       if (!window.confirm("¿Apartar los registros dañados y revisar los movimientos en Hola a mano? Se conservará una copia local.")) return;
       setApartando(true);
       await apartarCierresDanados(crudo);
-      await recuperarCierresHola();
+      await recuperarCierresHola(refrescarCierresStore);
     } catch (error) {
       setEstadoAccion({ tipo: "error", texto: error instanceof Error ? error.message : "No se pudo apartar el historial." });
     } finally {
@@ -657,6 +662,9 @@ export function CierreLoteHola({
                   onChange={(e) => guardarConexionStore({ ...conexion, apiUrl: e.target.value })}
                   placeholder="https://api.holatienda.co"
                 />
+                {!urlHolaValida(conexion.apiUrl) && (
+                  <p className="th-ayuda" role="alert">{URL_HOLA_NO_VALIDA} Se conserva la última URL válida.</p>
+                )}
               </div>
               <div>
                 <label htmlFor="hola-bearer-token" className="th-etiqueta block">
