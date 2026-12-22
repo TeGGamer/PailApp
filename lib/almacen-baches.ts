@@ -291,7 +291,11 @@ export function cambiarBache(ctx: ContextoLocal, localId: string, cambios: Cambi
     if (cambios.notasCata !== undefined) registro.notasCata = notaBache(cambios.notasCata, "cata");
     if (cambios.notasProceso !== undefined) registro.notasProceso = notaBache(cambios.notasProceso, "proceso");
     registro.resumenAgente = resumen(registro);
-    return { registro, payload: registro };
+    // `origen` y `releer` son del equipo: no viajan en la operación.
+    const payload: BacheLocal = { ...registro };
+    delete payload.origen;
+    delete payload.releer;
+    return { registro, payload };
   });
 }
 

@@ -401,3 +401,14 @@ test("editar un insumo conserva origen y releer, y no los manda en la operación
   const enviado = (await op(ctx, "b")).payload as object;
   assert.ok(!("origen" in enviado) && !("releer" in enviado));
 });
+
+test("editar un bache conserva origen y releer, y no los manda en la operación", async () => {
+  const ctx = contexto();
+  const creado = await registrarBache(ctx, base, "a");
+  ctx.base.retocar<Record<string, unknown>>("baches", (filas) => Object.assign(filas[0], deLaNube));
+  await cambiarBache(ctx, creado.localId, { notasCata: "x" }, "b");
+  const [editado] = await leerBaches(ctx);
+  assert.deepEqual([editado.origen, editado.releer, editado.notasCata], [deLaNube.origen, true, "x"]);
+  const enviado = (await op(ctx, "b")).payload as object;
+  assert.ok(!("origen" in enviado) && !("releer" in enviado));
+});
