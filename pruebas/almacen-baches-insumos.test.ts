@@ -445,3 +445,35 @@ test("es este no pisa el id de una operación posterior que ya lo trae", () => {
   enlazarBacheExistente(ctx, "alta", "s1");
   assert.equal((operacion(ctx, "cambio").payload as { id: string }).id, "previo");
 });
+
+test("cultivos, libres y adiciones copian solo sus campos: un costo de más no llega a la línea", () => {
+  const ctx = contexto();
+  const propio = guardarInsumoPropio(ctx, ingrediente);
+  // Objetos con campos que sus interfaces no tienen, como podría traerlos una receta guardada.
+  const extra = { uso: "dryhop", lovibond: 9, alfaAcidos: 5 } as const;
+  const cultivo = {
+    id: "c", nombre: "Brett de la casa", insumoCatalogoId: null, insumoPropioLocalId: null, tipo: "brett",
+    papel: "secundaria", cantidad: 2, unidad: "ml", atenuacionPct: 80, etapa: "maduracion", diaRelativo: 3,
+    costoUnitario: "7", ...extra,
+  } as const;
+  const conExtra = { ...libre, insumoPropioLocalId: propio.localId, minutos: 40, ...extra };
+  const adicion = { id: "a", nombre: "Irish moss", cantidad: 3, unidad: "g", minutos: 15, costoUnitario: "10",
+    ...extra } as const;
+  const bache = registrarBache(ctx, { ...base, receta: {
+    ...base.receta, cultivosAdicionales: [cultivo], ingredientesLibres: [conExtra], adicionesHervor: [adicion],
+  } }, "alta");
+  const enCola = (operacion(ctx, "alta").payload as ParamsRegistrarBache).insumos;
+  for (const lineas of [bache.insumos, enCola]) {
+    const c = lineas.find((i) => i.nombre === "Brett de la casa")!;
+    const l = lineas.find((i) => i.tipo === "libre")!;
+    const a = lineas.find((i) => i.tipo === "adicion")!;
+    assert.deepEqual([c.costoUnitario, c.unidadCosto, a.costoUnitario, a.unidadCosto], [null, null, null, null]);
+    for (const i of [c, l, a]) assert.deepEqual([i.lovibond, i.alfaAcidos], [null, null]);
+    assert.deepEqual([c.uso, l.uso, a.uso], [null, null, "hervor"]);
+    assert.deepEqual([c.cantidad, c.unidad, c.etapa, c.diaRelativo, c.cultivoTipo, c.cultivoPapel, c.atenuacionPct],
+      [2, "ml", "maduracion", 3, "brett", "secundaria", 80]);
+    assert.deepEqual([l.cantidad, l.unidad, l.etapa, l.diaRelativo, l.nota, l.minutos],
+      [5, "kg", "maduracion", 12, "Tostado", null]);
+    assert.deepEqual([a.cantidad, a.unidad, a.etapa, a.minutos], [3, "g", "hervor", 15]);
+  }
+});
