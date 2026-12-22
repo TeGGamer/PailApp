@@ -521,7 +521,7 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
-  v_mermas_cambian :=NEW.litros_lote_ml IS DISTINCT FROM OLD.litros_lote_ml
+  v_mermas_cambian := NEW.litros_lote_ml IS DISTINCT FROM OLD.litros_lote_ml
                    OR NEW.merma_fermentador_ml IS DISTINCT FROM OLD.merma_fermentador_ml
                    OR NEW.merma_envasado_ml IS DISTINCT FROM OLD.merma_envasado_ml;
 
