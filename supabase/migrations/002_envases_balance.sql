@@ -149,11 +149,14 @@ CREATE TRIGGER bache_envases_sin_truncate BEFORE TRUNCATE ON public.bache_envase
 -- Balance en ml (P3, opción a): trigger diferido sobre baches y bache_envases.
 -- Al COMMIT, si el bache está empacado o cerrado:
 --   litros_lote_ml = Σ neto_ml + merma_fermentador_ml + merma_envasado_ml
---   mermas >= 0 (el CHECK de 001) y ningún formato con unidades netas negativas;
---   merma total > umbral de la cervecería  =>  merma_confirmada_por NOT NULL.
+--   mermas >= 0 (el CHECK de 001) y ningún formato con unidades netas negativas.
+-- Eso se comprueba siempre. El umbral de merma se juzga al envasar, no en cada cambio:
+--   merma total > umbral de la cervecería  =>  merma_confirmada_por NOT NULL,
+-- solo cuando el bache pasa de un estado abierto a empacado o cerrado, o cuando cambian
+-- litros_lote_ml, las mermas o la confirmación. Así, bajar el umbral no traba baches ya hechos.
 -- Cubre a cualquier vía de escritura, incluida service_role.
 -- -------------------------------------------------------------------------------------
-CREATE FUNCTION interno.verificar_balance(p_batch_id uuid)
+CREATE FUNCTION interno.verificar_balance(p_batch_id uuid, p_juzgar_umbral boolean)
 RETURNS void
 LANGUAGE plpgsql
 SET search_path = ''
@@ -188,6 +191,10 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
+  IF NOT p_juzgar_umbral THEN
+    RETURN;
+  END IF;
+
   SELECT c.umbral_merma_pct INTO v_umbral FROM public.cervecerias c WHERE c.id = b.brewery_id;
   IF (b.merma_fermentador_ml + b.merma_envasado_ml) * 100.0 > v_umbral * b.litros_lote_ml
      AND b.merma_confirmada_por IS NULL THEN
@@ -196,18 +203,31 @@ BEGIN
   END IF;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION interno.verificar_balance(uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION interno.verificar_balance(uuid, boolean) TO authenticated, service_role;
 
+-- Un cambio de envases no juzga el umbral: si cambia el total, el balance obliga a cambiar la
+-- merma, y eso lo juzga la fila del bache. Los IF van anidados porque OLD solo existe en el
+-- UPDATE de baches.
 CREATE FUNCTION interno.balance_trigger()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
 AS $$
+DECLARE
+  v_juzgar boolean := true;
 BEGIN
   IF TG_TABLE_NAME = 'baches' THEN
-    PERFORM interno.verificar_balance(NEW.id);
+    IF TG_OP = 'UPDATE' THEN
+      v_juzgar := OLD.estado NOT IN ('empacado', 'cerrado')
+        OR (NEW.litros_lote_ml, NEW.merma_fermentador_ml, NEW.merma_envasado_ml,
+            NEW.merma_confirmada_por)
+           IS DISTINCT FROM
+           (OLD.litros_lote_ml, OLD.merma_fermentador_ml, OLD.merma_envasado_ml,
+            OLD.merma_confirmada_por);
+    END IF;
+    PERFORM interno.verificar_balance(NEW.id, v_juzgar);
   ELSE
-    PERFORM interno.verificar_balance(NEW.batch_id);
+    PERFORM interno.verificar_balance(NEW.batch_id, false);
   END IF;
   RETURN NULL;
 END;

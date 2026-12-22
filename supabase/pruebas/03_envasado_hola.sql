@@ -289,4 +289,35 @@ SELECT pruebas.falla('INSERT directo con el bache cocinando', $q$
   SELECT brewery_id, id, gen_random_uuid(), 'alta', 'barril', 20000, 1 FROM public.baches WHERE local_id = 'e-6'
 $q$, 'todavía no está empacado');
 
+-- 18. Parte 1b: el umbral se juzga al envasar. e-5 queda con 5 % sin firma y e-6 con 20 %
+--     firmado; después el owner baja el umbral a 2 %.
+SELECT pruebas.pasa('envasar e-5 con 5 %', $q$
+  SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-5'),
+    gen_random_uuid(), 100000, 0, '[{"tipo":"barril","volumenMl":95000,"cantidad":1}]'::jsonb)
+$q$);
+SELECT pruebas.pasa('envasar e-6 con 20 % confirmado', $q$
+  SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-6'),
+    gen_random_uuid(), 100000, 0, '[{"tipo":"barril","volumenMl":80000,"cantidad":1}]'::jsonb, true)
+$q$);
+SELECT pruebas.pasa('el owner baja el umbral', $q$
+  UPDATE public.cervecerias SET umbral_merma_pct = 2 WHERE id = (SELECT cerv_a FROM pruebas.ids)
+$q$);
+SELECT pruebas.igual('quedó en 2 %',
+  (SELECT umbral_merma_pct = 2 FROM public.cervecerias WHERE id = (SELECT cerv_a FROM pruebas.ids)), true);
+SELECT pruebas.pasa('sin firma: cambiar las notas de cata pasa', $q$
+  UPDATE public.baches SET notas_cata = 'limpia' WHERE local_id = 'e-5'
+$q$);
+SELECT pruebas.falla('cambiar las mermas sin confirmar se rechaza con el umbral nuevo', $q$
+  UPDATE public.baches SET merma_fermentador_ml = 100, merma_envasado_ml = 4900 WHERE local_id = 'e-5'
+$q$, 'nadie la confirmó');
+SELECT pruebas.falla('quitar una confirmación que hace falta se rechaza', $q$
+  UPDATE public.baches SET merma_confirmada_por = NULL WHERE local_id = 'e-6'
+$q$, 'nadie la confirmó');
+SELECT pruebas.pasa('sin firma: de empacado se pasa a cerrado', $q$
+  UPDATE public.baches SET estado = 'cerrado' WHERE local_id = 'e-5'
+$q$);
+SELECT pruebas.pasa('sin firma: se puede marcar borrado', $q$
+  UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-5'
+$q$);
+
 ROLLBACK;

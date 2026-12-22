@@ -14,7 +14,7 @@ DROP FUNCTION IF EXISTS interno.baches_borrar_con_hola();
 DROP FUNCTION IF EXISTS interno.envios_al_actualizar();
 DROP FUNCTION IF EXISTS interno.envios_al_insertar();
 DROP FUNCTION IF EXISTS interno.balance_trigger();
-DROP FUNCTION IF EXISTS interno.verificar_balance(uuid);
+DROP FUNCTION IF EXISTS interno.verificar_balance(uuid, boolean);
 DROP FUNCTION IF EXISTS interno.solo_agregar();
 DROP FUNCTION IF EXISTS interno.envases_al_insertar();
 DROP FUNCTION IF EXISTS interno.ml_envase(text, integer, integer, integer);
