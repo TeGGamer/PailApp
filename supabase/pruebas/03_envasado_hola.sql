@@ -28,8 +28,8 @@ SELECT pruebas.igual('umbral confirmado',
   (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-1'),
      '33333333-3333-4333-8333-333333333333', 100000, 10000,
      '[{"tipo":"barril","volumenMl":20000,"cantidad":3},
-       {"tipo":"caja","volumenMl":330,"unidadEnCaja":"botella","unidadesPorCaja":24,"cantidad":2}]'::jsonb)
-   ->> 'ok')::boolean, true);
+       {"tipo":"caja","volumenMl":330,"unidadEnCaja":"botella","unidadesPorCaja":24,"cantidad":2}]'::jsonb,
+     true) ->> 'ok')::boolean, true);
 SELECT pruebas.igual('merma calculada por el servidor (100000 - 10000 - 60000 - 15840)',
   (SELECT merma_envasado_ml FROM public.baches WHERE local_id = 'e-1'), 14160);
 SELECT pruebas.igual('firma la confirmación quien llama',
@@ -60,6 +60,9 @@ SELECT pruebas.falla('DELETE de un envase', $q$ DELETE FROM public.bache_envases
 RESET ROLE;
 SELECT pruebas.falla('UPDATE de un envase como postgres', $q$ UPDATE public.bache_envases SET cantidad = 9 $q$,
                      'solo admite agregar');
+-- Sin eventos diferidos pendientes; si no, PostgreSQL rechaza el TRUNCATE antes que el trigger.
+SET CONSTRAINTS ALL IMMEDIATE;
+SET CONSTRAINTS ALL DEFERRED;
 SELECT pruebas.falla('TRUNCATE de envases', $q$ TRUNCATE public.bache_envases CASCADE $q$, 'solo admite agregar');
 
 -- 7. Una reversa copia exactamente la fila que revierte.
@@ -179,7 +182,7 @@ $q$);
 SELECT pruebas.igual('nuevo: sin importar, sin error ni tiempos',
   (SELECT format('%s/%s/%s/%s', estado, importado, ultimo_error IS NULL, primer_intento_en IS NULL)
      FROM public.envios_hola WHERE operacion_id = '77777777-7777-4777-8777-777777777777'),
-  'pendiente/false/true/true');
+  'pendiente/f/t/t');
 
 -- 12. Tiempos de intento: los pone el servidor al pasar a enviando (M6).
 RESET ROLE;
