@@ -156,7 +156,7 @@ CREATE TRIGGER bache_envases_sin_truncate BEFORE TRUNCATE ON public.bache_envase
 -- litros_lote_ml, las mermas o la confirmación. Así, bajar el umbral no traba baches ya hechos.
 -- Cubre a cualquier vía de escritura, incluida service_role.
 -- -------------------------------------------------------------------------------------
-CREATE FUNCTION interno.verificar_balance(p_batch_id uuid, p_juzgar_umbral boolean)
+CREATE FUNCTION interno.verificar_balance(p_batch_id uuid, p_brewery_id uuid, p_juzgar_umbral boolean)
 RETURNS void
 LANGUAGE plpgsql
 SET search_path = ''
@@ -167,7 +167,14 @@ DECLARE
   v_umbral  numeric;
 BEGIN
   SELECT * INTO b FROM public.baches WHERE id = p_batch_id;
-  IF NOT FOUND OR b.estado NOT IN ('empacado', 'cerrado') THEN
+  IF NOT FOUND THEN
+    -- Con la RLS de quien escribe, «no está» también es «ya no es miembro»: ahí no se deja pasar.
+    IF auth.uid() IS NOT NULL AND NOT public.es_miembro(p_brewery_id) THEN
+      RAISE EXCEPTION 'quien escribe ya no es miembro de la cervecería: no se guarda' USING ERRCODE = '42501';
+    END IF;
+    RETURN;
+  END IF;
+  IF b.estado NOT IN ('empacado', 'cerrado') THEN
     RETURN;
   END IF;
 
@@ -204,6 +211,10 @@ BEGIN
   END IF;
 
   SELECT c.umbral_merma_pct INTO v_umbral FROM public.cervecerias c WHERE c.id = b.brewery_id;
+  -- La columna es NOT NULL: si no se leyó, dejó de ser miembro a mitad de esta comprobación.
+  IF v_umbral IS NULL THEN
+    RAISE EXCEPTION 'quien escribe ya no es miembro de la cervecería: no se guarda' USING ERRCODE = '42501';
+  END IF;
   IF (b.merma_fermentador_ml + b.merma_envasado_ml) * 100.0 > v_umbral * b.litros_lote_ml
      AND b.merma_confirmada_por IS NULL THEN
     RAISE EXCEPTION 'bache %: la merma supera el umbral de % %% y nadie la confirmó', b.codigo, v_umbral
@@ -211,7 +222,7 @@ BEGIN
   END IF;
 END;
 $$;
-GRANT EXECUTE ON FUNCTION interno.verificar_balance(uuid, boolean) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION interno.verificar_balance(uuid, uuid, boolean) TO authenticated, service_role;
 
 -- Un cambio de envases no juzga el umbral: si cambia el total, el balance obliga a cambiar la
 -- merma, y eso lo juzga la fila del bache. Los IF van anidados porque OLD solo existe en el
@@ -233,9 +244,9 @@ BEGIN
            (OLD.litros_lote_ml, OLD.merma_fermentador_ml, OLD.merma_envasado_ml,
             OLD.merma_confirmada_por);
     END IF;
-    PERFORM interno.verificar_balance(NEW.id, v_juzgar);
+    PERFORM interno.verificar_balance(NEW.id, NEW.brewery_id, v_juzgar);
   ELSE
-    PERFORM interno.verificar_balance(NEW.batch_id, false);
+    PERFORM interno.verificar_balance(NEW.batch_id, NEW.brewery_id, false);
   END IF;
   RETURN NULL;
 END;
@@ -412,6 +423,8 @@ CREATE TRIGGER envios_hola_sin_truncate BEFORE TRUNCATE ON public.envios_hola
 -- Condición de Deivis en la 2(a): no se marca deleted_at en un bache que tiene neto ≠ 0 en
 -- Hola (suma de envíos en éxito por presentación), ni con envíos en curso o dudosos.
 -- Para borrarlo, primero va la reversa completa.
+-- Se apoya en baches_balance: si quien escribe deja de ser miembro en la misma sentencia, aquí
+-- ya no se ven los envíos y es la comprobación diferida la que lo frena.
 -- -------------------------------------------------------------------------------------
 CREATE FUNCTION interno.baches_borrar_con_hola()
 RETURNS trigger

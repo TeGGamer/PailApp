@@ -372,4 +372,45 @@ SELECT pruebas.pasa('con todo revertido se puede cerrar', $q$
   UPDATE public.baches SET estado = 'cerrado' WHERE local_id = 'e-7'
 $q$);
 
+
+-- 20. Irse de la cervecería en la misma transacción no salta el balance.
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('e-8', '2026-02-01', 100000), '[]'::jsonb);
+RESET ROLE;
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000ab');
+SELECT pruebas.falla('empacar sin envases e irse en la misma transacción', $q$
+  UPDATE public.baches SET estado = 'empacado' WHERE local_id = 'e-8';
+  DELETE FROM public.cerveceria_miembros
+   WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+$q$, 'empacado exige|ya no es miembro');
+
+-- 21. Los bloqueos vuelven como respuesta, no como error, y no escriben nada.
+SELECT pruebas.igual('lote 0 devuelve el bloqueo',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
+     gen_random_uuid(), 0, 0, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) -> 'bloqueos')
+   ? 'los litros del lote tienen que ser mayores que 0', true);
+SELECT pruebas.igual('lote NULL devuelve el bloqueo',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
+     gen_random_uuid(), NULL, 0, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) -> 'bloqueos')
+   ? 'los litros del lote tienen que ser mayores que 0', true);
+SELECT pruebas.igual('merma negativa del fermentador devuelve el bloqueo',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-8'),
+     gen_random_uuid(), 100000, -1, '[{"tipo":"barril","volumenMl":20000,"cantidad":1}]'::jsonb) -> 'bloqueos')
+   ? 'la merma del fermentador no puede ser negativa', true);
+SELECT pruebas.igual('los tres no escribieron nada',
+  (SELECT estado FROM public.baches WHERE local_id = 'e-8'), 'fermentando');
+
+-- 22. Quien se va en la misma sentencia tampoco borra un bache con envíos a Hola. La guarda de
+--     borrado ya no ve los envíos; lo frena la comprobación diferida del balance.
+SET CONSTRAINTS ALL IMMEDIATE;
+SET CONSTRAINTS ALL DEFERRED;
+SELECT pruebas.falla('borrar un bache en Hola e irse en la misma sentencia', $q$
+  WITH salida AS (
+    DELETE FROM public.cerveceria_miembros
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  UPDATE public.baches SET deleted_at = now()
+   WHERE local_id = 'e-2' AND brewery_id IN (SELECT brewery_id FROM salida)
+$q$, 'ya no es miembro');
+
 ROLLBACK;

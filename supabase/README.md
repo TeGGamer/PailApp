@@ -106,7 +106,7 @@ el SQL:
 | `Cerveceria.localId` y `fundadaEn` | `cervecerias.local_id` (hace idempotente a `crear_cerveceria`) y `fundada_en` (un fundador expulsado no vuelve a entrar solo) |
 | `ParamsCorregirEnvasado` | `corregir_envasado(p_brewery_id, p_batch_id, p_operacion_id, p_revertir_ids, p_envases_nuevos, p_confirmar_umbral)` |
 | `clavePresentacion()` | CHECK de `envios_hola.presentacion_clave` (`barril-20000ml`) |
-| `EnvioHolaRegistrado.importado`, `primerIntentoEn`, `ultimoIntentoEn` y `ParamsImportarEnvioHola` | Columnas de `envios_hola`, puestas por el servidor; el INSERT acepta el estado del registro local, nunca `enviando` |
+| `EnvioHolaRegistrado.importado`, `primerIntentoEn`, `ultimoIntentoEn` y `ParamsImportarEnvioHola` | Columnas de `envios_hola`, puestas por el servidor; el INSERT acepta el estado del registro local, nunca `enviando` ni una reversa |
 
 Las respuestas de Deivis:
 - **a)** `confirmar_revision` y `quitar` los hace solo un owner; `agregar`, owner o cervecero. Está
