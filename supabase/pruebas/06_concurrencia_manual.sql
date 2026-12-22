@@ -62,6 +62,27 @@
 --             ROLLBACK;
 -- Verificación: SELECT deleted_at FROM public.baches WHERE local_id = 'h-1';  -- esperado: NULL
 --
+-- =====================================================================================
+-- Caso 4 · Irse mientras se cambia una línea de un bache cerrado → no se cambia.
+-- =====================================================================================
+-- Preparación (como postgres, confirmada): un bache h-2 de A con una línea en bache_insumos,
+-- `cerrado` (registrar_bache con la línea, cerrar_envasado y UPDATE de estado). ab tiene que
+-- volver a ser miembro de A (el caso 3 lo saca) sin ser el único owner.
+-- Paso 1 (A): BEGIN;                                  -- como postgres: retiene la línea
+--             SELECT 1 FROM public.bache_insumos
+--              WHERE batch_id = (SELECT id FROM public.baches WHERE local_id = 'h-2') FOR UPDATE;
+-- Paso 2 (B): BEGIN; (claims de ab, rol authenticated)
+--             UPDATE public.bache_insumos SET cantidad = cantidad + 1
+--              WHERE batch_id = (SELECT id FROM public.baches WHERE local_id = 'h-2');
+--             -- B espera el candado: su foto de la sentencia todavía tiene a ab como miembro
+-- Paso 3 (A): DELETE FROM public.cerveceria_miembros
+--               WHERE user_id = '00000000-0000-4000-a000-0000000000ab' AND brewery_id = '<id de A>';
+--             COMMIT;
+-- Paso 4 (B): esperado: ERROR «quien escribe no es miembro de la cervecería» (42501). Sin la
+--             guarda, el UPDATE pasa y el COMMIT guarda el cambio en un bache cerrado.
+--             ROLLBACK;
+-- Verificación: la cantidad de la línea de h-2 sigue como estaba.
+--
 -- LIMPIEZA: como postgres, borrar los usuarios de prueba de auth.users y las cervecerías
--- creadas. Los baches cerrados no se borran (2a); en estas pruebas no se cierra ninguno. El h-1 del
--- caso 3 tiene envases y un envío, que solo se agregan: sale con la purga o borrando el proyecto.
+-- creadas. Los baches cerrados no se borran (2a). El h-1 del caso 3 (envases y un envío, que solo se
+-- agregan) y el h-2 del caso 4 (cerrado) salen con la purga o borrando el proyecto.

@@ -674,7 +674,12 @@ AS $$
 BEGIN
   UPDATE public.baches SET costo_completo = false
    WHERE id = NEW.batch_id AND costo_completo;
-  PERFORM interno.exigir_miembro(NEW.brewery_id);       -- sin RLS a favor, el UPDATE no toca nada
+  -- Sin RLS a favor el UPDATE no toca nada: quien ya no es miembro, quien bajó a lectura o una
+  -- cervecería archivada. En los dos últimos el bache todavía se ve.
+  PERFORM interno.exigir_miembro(NEW.brewery_id);
+  IF EXISTS (SELECT 1 FROM public.baches WHERE id = NEW.batch_id AND costo_completo) THEN
+    RAISE EXCEPTION 'no se pudo marcar el costo como incompleto: no se guarda' USING ERRCODE = '42501';
+  END IF;
   RETURN NULL;
 END;
 $$;
@@ -745,6 +750,7 @@ BEGIN
         RAISE EXCEPTION 'con otros miembros no se archiva: primero se traspasa (política H)'
           USING ERRCODE = '23514';
       ELSE
+        PERFORM interno.exigir_miembro(NEW.id);         -- sin ser miembro no se ven los demás
         NEW.archivada_en := now();
       END IF;
     END IF;

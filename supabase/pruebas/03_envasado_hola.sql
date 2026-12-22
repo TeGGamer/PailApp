@@ -440,4 +440,54 @@ SELECT pruebas.falla('irse y marcar el costo como completo', $q$
    WHERE local_id = 'e-8' AND brewery_id IN (SELECT brewery_id FROM salida)
 $q$, 'quien escribe no es miembro');
 
+-- 23. Cambiar una línea cerrada, archivar con otros dentro y dejar completo el costo con un libre.
+RESET ROLE;
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+  pruebas.bache_json('e-9', '2026-01-01', 100000),
+  '[{"tipo":"adicion","nombre":"Clarificante","cantidad":1,"unidad":"g","etapa":"hervor"}]'::jsonb);
+SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-9'),
+  gen_random_uuid(), 100000, 0, '[{"tipo":"barril","volumenMl":99000,"cantidad":1}]'::jsonb);
+UPDATE public.baches SET estado = 'cerrado' WHERE local_id = 'e-9';
+INSERT INTO public.insumos_propios (brewery_id, local_id, tipo, nombre, unidad_costo, moneda)
+SELECT cerv_a, 'ins-cacao', 'libre', 'Cacao', 'kg', 'COP' FROM pruebas.ids;
+SET CONSTRAINTS ALL IMMEDIATE;
+SET CONSTRAINTS ALL DEFERRED;
+RESET ROLE;
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000ab');
+SELECT pruebas.falla('irse y cambiar una línea de un bache cerrado', $q$
+  WITH salida AS (
+    DELETE FROM public.cerveceria_miembros
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  UPDATE public.bache_insumos SET cantidad = 2
+   WHERE nombre = 'Clarificante' AND brewery_id IN (SELECT brewery_id FROM salida)
+     AND batch_id = (SELECT id FROM public.baches WHERE local_id = 'e-9')
+$q$, 'quien escribe no es miembro');
+RESET ROLE;
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT pruebas.falla('irse y archivar con otros miembros dentro', $q$
+  WITH salida AS (
+    DELETE FROM public.cerveceria_miembros
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  UPDATE public.cervecerias SET archivada_en = now()
+   WHERE id IN (SELECT brewery_id FROM salida)
+$q$, 'quien escribe no es miembro');
+-- Bajarse de rol solo puede un owner, y tiene que quedar otro.
+UPDATE public.cerveceria_miembros SET rol = 'owner'
+ WHERE user_id = '00000000-0000-4000-a000-0000000000ab' AND brewery_id = (SELECT cerv_a FROM pruebas.ids);
+SELECT pruebas.falla('bajar a lectura y agregar un libre a un bache con costo completo', $q$
+  WITH baja AS (
+    UPDATE public.cerveceria_miembros SET rol = 'lectura'
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  INSERT INTO public.bache_insumos (brewery_id, batch_id, tipo, custom_ingredient_id, nombre, cantidad, unidad, etapa)
+  SELECT b.brewery_id, b.id, 'libre', i.id, 'Cacao', 1, 'kg', 'maduracion'
+    FROM public.baches b
+    JOIN baja s ON s.brewery_id = b.brewery_id
+    JOIN public.insumos_propios i ON i.brewery_id = b.brewery_id AND i.local_id = 'ins-cacao'
+   WHERE b.local_id = 'e-8'
+$q$, 'no se pudo marcar el costo');
+
 ROLLBACK;
