@@ -130,6 +130,8 @@ $$;
 
 -- -------------------------------------------------------------------------------------
 -- registrar_bache(ParamsRegistrarBache)
+-- 0. Un candado por cervecería, siempre el primero: sin él, dos altas parecidas a la vez no se ven
+--    entre sí y entran las dos sin aviso. Después vienen el consecutivo y el contador.
 -- 1. Idempotente por (brewery_id, local_id): un alta repetida devuelve la existente (R1).
 -- 2. Resuelve recipeLocalId y customIngredientLocalId SOLO dentro de p_brewery_id.
 -- 3. Sin confirmadoDistinto, si hay parecidos no inserta y devuelve los candidatos (R2).
@@ -160,6 +162,10 @@ BEGIN
   IF p_operacion_id IS NULL OR v_local_id IS NULL THEN
     RAISE EXCEPTION 'faltan operacionId o localId' USING ERRCODE = '22023';
   END IF;
+
+  -- Dura hasta confirmar. La segunda espera y, al consultar, ya ve el bache de la primera.
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('paila.registrar_bache:' || p_brewery_id::text, 0));
 
   SELECT * INTO b FROM public.baches WHERE brewery_id = p_brewery_id AND local_id = v_local_id;
   IF FOUND THEN
