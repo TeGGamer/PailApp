@@ -107,4 +107,32 @@ SELECT pruebas.falla('zona horaria inventada', $q$
   SELECT public.crear_cerveceria('cerv-z', 'Z', 'CO', 'America/Ningunlado', 'COP', 'Fabio')
 $q$, 'zona horaria');
 
+-- 11. Dos decisiones a la vez, aquí en una sola sentencia: la RLS mira la foto de antes y el
+--     trigger ya ve lo que hizo el WITH. Con dos sesiones de verdad: 06_concurrencia_manual.sql.
+SELECT pruebas.falla('irse y desarchivar', $q$
+  WITH salida AS (
+    DELETE FROM public.cerveceria_miembros
+     WHERE user_id = auth.uid()
+       AND brewery_id = (SELECT id FROM public.cervecerias WHERE local_id = 'cerv-f2')
+    RETURNING brewery_id)
+  UPDATE public.cervecerias SET archivada_en = NULL
+   WHERE id IN (SELECT brewery_id FROM salida)
+$q$, 'quien escribe no es miembro');
+SELECT public.crear_cerveceria('cerv-f3', 'Sola', 'CO', 'America/Bogota', 'COP', 'Fabio');
+SELECT pruebas.falla('archivar y agregar a alguien', $q$
+  WITH archivo AS (
+    UPDATE public.cervecerias SET archivada_en = now() WHERE local_id = 'cerv-f3' RETURNING id)
+  INSERT INTO public.cerveceria_miembros (brewery_id, user_id, rol, nombre_mostrado)
+  SELECT id, '00000000-0000-4000-a000-0000000000a1', 'cervecero', 'Ana' FROM archivo
+$q$, 'no entra el miembro');
+SELECT pruebas.falla('irse siendo el último owner y agregar a alguien', $q$
+  WITH salida AS (
+    DELETE FROM public.cerveceria_miembros
+     WHERE user_id = auth.uid()
+       AND brewery_id = (SELECT id FROM public.cervecerias WHERE local_id = 'cerv-f3')
+    RETURNING brewery_id)
+  INSERT INTO public.cerveceria_miembros (brewery_id, user_id, rol, nombre_mostrado)
+  SELECT brewery_id, '00000000-0000-4000-a000-0000000000a1', 'cervecero', 'Ana' FROM salida
+$q$, 'no entra el miembro');
+
 ROLLBACK;

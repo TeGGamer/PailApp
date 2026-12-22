@@ -45,9 +45,9 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
 - Cada archivo de prueba abre una transacción y termina con `ROLLBACK`: los usuarios de prueba, el
   esquema `pruebas` y los datos no quedan en la base.
 - `pruebas/06_concurrencia_manual.sql` necesita dos conexiones a la vez: dos owners que se quitan
-  el rol al mismo tiempo, el consecutivo concurrente y alguien que deja de ser miembro mientras
-  borra un bache, cambia una línea o agrega un libre. Son pasos a mano. Ese archivo **sí deja
-  datos** y trae su preparación y su bloque de limpieza.
+  el rol al mismo tiempo, el consecutivo concurrente, alguien que deja de ser miembro mientras
+  escribe y dos miembros que deciden cosas incompatibles a la vez. Son pasos a mano. Ese archivo
+  **sí deja datos** y trae su preparación y su bloque de limpieza.
 
 | Archivo | Qué prueba |
 |---|---|
@@ -72,6 +72,13 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
 - **Lo que pone el servidor:** `id`, `version`, `updated_at`, el número del bache, la autoría con
   su nombre, la clave de idempotencia de Hola y la firma de la merma (`merma_confirmada_por` sale
   de `auth.uid()`, nunca del cliente).
+- **Dos miembros a la vez.** Las dos partes toman el candado de la misma fila y vuelven a leer:
+  la cervecería al archivar y al agregar un miembro; el bache al cerrarlo, borrarlo, marcar su
+  costo completo, escribir sus líneas o insertar un envío. No ver la fila con la RLS puesta es un
+  error.
+- **Para la sincronización:** dos personas que cambian varias líneas del mismo bache en orden
+  cruzado pueden recibir `40P01` (bloqueo mutuo). La base deshace una de las dos: hay que
+  reintentarla.
 - **El balance en ml es un trigger diferido.** Se comprueba al final de la transacción, así una
   operación puede escribir envases y mermas en varias sentencias.
 - **Idempotencia (R1).** `operacion_id` es único por cervecería. Las operaciones compuestas derivan

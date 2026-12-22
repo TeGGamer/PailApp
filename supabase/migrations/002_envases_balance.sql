@@ -363,6 +363,30 @@ $$;
 CREATE TRIGGER envios_hola_al_insertar BEFORE INSERT ON public.envios_hola
   FOR EACH ROW EXECUTE FUNCTION interno.envios_al_insertar();
 
+-- El mismo candado que toma envios_al_actualizar: si otro está borrando el bache, se espera y se
+-- vuelve a mirar sobre la fila nueva. Vale también para service_role.
+CREATE FUNCTION interno.envios_candado()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  PERFORM 1 FROM public.baches
+    WHERE id = NEW.batch_id AND deleted_at IS NULL AND estado IN ('empacado', 'cerrado')
+    FOR SHARE;
+  IF FOUND THEN
+    RETURN NULL;
+  END IF;
+  -- Sin la fila: o perdió el permiso a mitad, o el bache ya no se puede enviar.
+  IF row_security_active('public.baches') AND NOT interno.puede_escribir(NEW.brewery_id) THEN
+    RAISE EXCEPTION 'quien escribe ya no puede enviar: no se guarda' USING ERRCODE = '42501';
+  END IF;
+  RAISE EXCEPTION 'envios_hola: el bache está borrado, no se envía' USING ERRCODE = '23514';
+END;
+$$;
+CREATE TRIGGER envios_hola_candado AFTER INSERT ON public.envios_hola
+  FOR EACH ROW EXECUTE FUNCTION interno.envios_candado();
+
 -- Actualizar el estado es del servidor (Edge Function con service_role, Ola 2): authenticated
 -- no tiene UPDATE. Aun así, la máquina de estados vale para todos:
 --   * solo cambian estado, intentos, ultimo_error y hola_movimiento_id;
