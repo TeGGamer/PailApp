@@ -59,7 +59,7 @@ psql "$PAILA_PRUEBAS_DB_URL" -X -q -f supabase/pruebas/correr.sql
 | `05_politica_h.sql` | Al menos un owner, traspaso, archivo automático, reclamo de una cervecería ajena o archivada |
 | `07_purga.sql` | La purga a los 30 días: antes no borra nada, después borra todo de esa cervecería y nada de otra |
 | `08_contador.sql` | El contador de cambios, la época y `revision`: quién los pone, quién los ve y el bache cerrado |
-| `06_concurrencia_manual.sql` | Carreras con dos sesiones |
+| `06_concurrencia_manual.sql` | Carreras con dos sesiones, también el contador y las altas parecidas |
 
 ## Después de restaurar un respaldo
 
