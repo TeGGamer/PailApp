@@ -40,27 +40,6 @@ export function copiarAlergenos(a: AlergenosDeInsumo = ALERGENOS_SIN_REVISAR): A
   return copia;
 }
 
-/**
- * Al recibir el id remoto se conserva la misma cervecería. Los filtros admiten
- * ambas claves. Las tres tablas cambian juntas: si la clave nueva ya existe, no cambia nada.
- */
-export async function adoptarIdCerveceria({ base, cerveceria: { id, localId } }: ContextoLocal) {
-  if (!id.trim() || !localId.trim() || id === localId) return;
-  const tablas: TablaLocal[] = ["insumos", "baches", "cola"];
-  await transaccion(base, tablas, "readwrite", (filas) => {
-    for (const tabla of tablas) {
-      for (const fila of filas[tabla] as { breweryId: string; payload?: unknown }[]) {
-        if (fila.breweryId !== localId) continue;
-        fila.breweryId = id;
-        if (tabla === "cola" && fila.payload && typeof fila.payload === "object" &&
-            "breweryId" in fila.payload && fila.payload.breweryId === localId) {
-          fila.payload.breweryId = id;
-        }
-      }
-    }
-  });
-}
-
 /** Los registros de esta cervecería, sin orden garantizado: el orden lo pone la pantalla. */
 export function delaCerveceria<T extends CampoSync>(ctx: ContextoLocal, lista: T[], incluirBajas = false): T[] {
   return lista.filter((r) => pertenece(ctx, r.breweryId) && (incluirBajas || !r.deletedAt));

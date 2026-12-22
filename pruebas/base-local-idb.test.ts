@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { cambiarBache, leerBaches, registrarBache, type EntradaBache } from "../lib/almacen-baches";
+import { nuevaSinCuenta } from "../lib/almacen-cerveceria";
 import { guardarInsumoPropio, leerCola, leerInsumosPropios } from "../lib/almacen-insumos-propios";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import { crearBaseLocal, transaccion } from "../lib/db/base-local";
@@ -13,9 +14,16 @@ import { FabricaFalsa, tarea } from "./idb-falso";
 
 const NOMBRE = "prueba";
 let fabrica: FabricaFalsa;
-beforeEach(() => {
+beforeEach(async () => {
   fabrica = new FabricaFalsa();
   Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: fabrica });
+  // La fila «sin cuenta», como la deja la app antes de escribir. Los contadores vuelven a cero.
+  const previa = crearBaseLocal(NOMBRE);
+  await previa.ejecutar(["cervecerias"], "readwrite", () =>
+    [{ tabla: "cervecerias", poner: { ...nuevaSinCuenta("COP"), localId: "planta-a" } }]);
+  await previa.cerrar();
+  fabrica.aperturas = 0;
+  fabrica.transacciones = [];
 });
 
 const contexto = () => ({

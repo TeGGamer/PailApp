@@ -229,7 +229,8 @@ function operacionValida(o: Obj, fila: Obj) {
   return o.entidad === "bache" ? bacheValido(p) : insumoValido(p);
 }
 
-function cerveceriaValida(c: unknown): c is CerveceriaCopiada {
+/** La regla de la restauración; también decide qué fila del servidor se guarda. */
+export function cerveceriaValida(c: unknown): c is CerveceriaCopiada {
   if (!obj(c) || !lleno(c.clave, 100) || !lleno(c.localId, 100) || !texto(c.id, 100) || !texto(c.nombre, 200) ||
       !texto(c.pais, 10) || !texto(c.zonaHoraria, 60) || !esCodigoMoneda(c.moneda) ||
       !oNulo(c.archivadaEn, (v) => texto(v, 60))) return false;

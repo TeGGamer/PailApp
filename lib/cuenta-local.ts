@@ -8,11 +8,12 @@ import { CambioDeCuenta } from "./almacen-cerveceria";
 import type { FilaCola } from "./almacen-insumos-propios";
 import { transaccion, type BaseLocal, type Filas } from "./db/base-local";
 import {
-  CLAVE_AJUSTES, CLAVE_SIN_CUENTA,
+  CLAVE_AJUSTES,
   type AjustesLocales, type CampoSync, type CerveceriaLocal, type InsumoPropioGuardado,
 } from "./db/tipos-bd";
 import type { FilaCerveceria } from "./nube/respuestas";
 import type { CodigoMoneda } from "./regiones/monedas";
+import { cerveceriaValida } from "./respaldo-local";
 
 export interface UsuarioCuenta {
   id: string;
@@ -47,6 +48,15 @@ function cuentaDe(filas: Filas, clave: string): CerveceriaLocal {
   return fila;
 }
 
+/** Para abrir la cuenta: paso libre, y la cervecería es de quien tiene la sesión. */
+function exigirSuya(filas: Filas, clave: string, usuarioId: string): AjustesLocales {
+  const ajustes = exigirLibre(filas, clave);
+  if (!usuarioId || cuentaDe(filas, clave).usuarioId !== usuarioId) {
+    throw new Error("La sesión es de otro usuario: no se abre la cervecería.");
+  }
+  return ajustes;
+}
+
 /** Los registros «sin cuenta», también los dados de baja. */
 function esSinCuenta(filas: Filas) {
   const fila = (filas.cervecerias as CerveceriaLocal[]).find((c) => c.id === "");
@@ -66,12 +76,16 @@ export function guardarCerveceria(
   base: BaseLocal, fila: FilaCerveceria, usuario: UsuarioCuenta
 ): Promise<CerveceriaLocal> {
   return transaccion(base, CUENTA, "readwrite", (filas) => {
-    if (!usuario.id || !fila.id || fila.id === CLAVE_SIN_CUENTA) throw new Error("Falta identificar la cuenta.");
+    if (!usuario.id) throw new Error("Falta identificar la cuenta.");
     exigirLibre(filas, fila.id);
     const delServidor = {
       nombre: fila.nombre, pais: fila.pais, zonaHoraria: fila.zona_horaria,
       moneda: fila.moneda as CodigoMoneda, archivadaEn: fila.archivada_en,
     };
+    // Lo que se guarde aquí tiene que poder volver desde una copia.
+    if (!cerveceriaValida({ ...delServidor, clave: fila.id, id: fila.id, localId: fila.id })) {
+      throw new Error("La cervecería llegó incompleta de la nube: no se guardó.");
+    }
     const previa = cerveceria(filas, fila.id);
     if (!previa) {
       const nueva: CerveceriaLocal = {
@@ -117,12 +131,14 @@ type OpMovible = { breweryId: string; localId: string; entidad: string; payload:
 
 /**
  * «Sí, son de aquí»: todo lo «sin cuenta» pasa a la cervecería con su cola, también lo dado de baja
- * y los insumos propios. Si los baches ya no son los que se mostraron, no se mueve nada.
+ * y los insumos propios. La cuenta queda abierta en la misma transacción: un corte no puede dejar los
+ * baches movidos y sin verse. Si ya no son los que se mostraron, no se mueve ni se abre nada.
  */
-export function pasarSinCuenta(base: BaseLocal, clave: string, mostrados: readonly string[]): Promise<ResultadoPaso> {
+export function pasarSinCuenta(
+  base: BaseLocal, clave: string, mostrados: readonly string[], usuarioId: string
+): Promise<ResultadoPaso> {
   return transaccion(base, TODAS, "readwrite", (filas): ResultadoPaso => {
-    const ajustes = exigirLibre(filas, clave);
-    cuentaDe(filas, clave);
+    const ajustes = exigirSuya(filas, clave, usuarioId);
     const activos = activosSinCuenta(filas);
     const vistos = new Set(mostrados);
     if (activos.length !== vistos.size || !activos.every((b) => vistos.has(b.localId))) {
@@ -155,6 +171,7 @@ export function pasarSinCuenta(base: BaseLocal, clave: string, mostrados: readon
       if (payload?.breweryId !== undefined) payload.breweryId = clave;
     }
     if (quedaron.size) anotarNoSon(filas, ajustes, clave, [...quedaron]);
+    guardarAjustes(filas, { ...ajustesDe(filas), activa: clave });
     return { movidos: true, quedaron: [...quedaron] };
   });
 }
@@ -166,14 +183,10 @@ export function responderNoSon(base: BaseLocal, clave: string, mostrados: readon
   });
 }
 
-/** Desde aquí se ve la cervecería de la cuenta. */
+/** Abre la cuenta cuando no hubo nada que pasar: sin baches que preguntar, o la respuesta fue «no». */
 export function activar(base: BaseLocal, clave: string, usuarioId: string): Promise<void> {
   return transaccion(base, CUENTA, "readwrite", (filas) => {
-    const ajustes = exigirLibre(filas, clave);
-    if (!usuarioId || cuentaDe(filas, clave).usuarioId !== usuarioId) {
-      throw new Error("La sesión es de otro usuario: no se abre la cervecería.");
-    }
-    guardarAjustes(filas, { ...ajustes, activa: clave });
+    guardarAjustes(filas, { ...exigirSuya(filas, clave, usuarioId), activa: clave });
   });
 }
 

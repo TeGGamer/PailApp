@@ -166,9 +166,18 @@ test("registrar_bache: sus tres estados, y nada más", () => {
 });
 
 test("crear_cerveceria y la fila con id", () => {
-  const cerveceria = { id: "c-1", local_id: "principal", nombre: "Prueba", moneda: "COP" };
+  const cerveceria = {
+    id: "c-1", local_id: "principal", nombre: "Prueba", moneda: "COP", pais: "CO",
+    zona_horaria: "America/Bogota", archivada_en: null,
+  };
   assert.ok(formaCrearCerveceria({ estado: "creada", cerveceria }));
   assert.ok(formaCrearCerveceria({ estado: "existente", cerveceria }));
+  assert.ok(formaCrearCerveceria({ estado: "existente", cerveceria: { ...cerveceria, archivada_en: "2026-12-01" } }));
+  for (const mala of [{ pais: undefined }, { zona_horaria: "" }, { archivada_en: undefined }, { archivada_en: 7 }]) {
+    assert.equal(
+      formaCrearCerveceria({ estado: "creada", cerveceria: { ...cerveceria, ...mala } }), null, Object.keys(mala)[0]
+    );
+  }
   assert.equal(formaCrearCerveceria({ estado: "otra", cerveceria }), null);
   assert.equal(formaCrearCerveceria({ estado: "creada", cerveceria: { ...cerveceria, id: "" } }), null);
   assert.ok(formaFilaConId({ id: "x" }));

@@ -8,12 +8,13 @@ import { test } from "node:test";
 import {
   borrarBache, cambiarBache, confirmarBacheDistinto, enlazarBacheExistente, registrarBache, type EntradaBache,
 } from "../lib/almacen-baches";
-import { CambioDeCuenta, nuevaSinCuenta } from "../lib/almacen-cerveceria";
+import { asegurarSinCuenta, CambioDeCuenta, nuevaSinCuenta } from "../lib/almacen-cerveceria";
 import {
   borrarInsumoPropio, guardarInsumoPropio, registrarResultado, type ContextoLocal,
 } from "../lib/almacen-insumos-propios";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import { CLAVE_AJUSTES } from "../lib/db/tipos-bd";
+import { borrarTodoLocal } from "../lib/respaldo-local";
 import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
 
 const activar = (base: BaseEnMemoria, activa: string | null) => base.ejecutar(["ajustes"], "readwrite", () =>
@@ -51,6 +52,7 @@ async function todasFallan(ctx: ContextoLocal, bache: string, insumo: string, ba
 
 test("una pestaña «sin cuenta» no guarda con una cuenta ya abierta", async () => {
   const base = baseEnMemoria();
+  await asegurarSinCuenta(base, "COP");
   const vieja = sinCuenta(base);
   const bache = await registrarBache(vieja, entrada());
   const insumo = await guardarInsumoPropio(vieja, cacao);
@@ -87,6 +89,30 @@ test("sin cuenta abierta, solo guarda la «sin cuenta» de este equipo", async (
   );
   await guardarInsumoPropio(sinCuenta(base), cacao);
   assert.equal(base.filas("insumos").length, 1);
+});
+
+test("sin cuenta y sin la fila «sin cuenta», como tras «Borrar todo», no guarda", async () => {
+  const base = baseEnMemoria();
+  await asegurarSinCuenta(base, "COP");
+  const vieja = sinCuenta(base);
+  await registrarBache(vieja, entrada());
+  const vacio = { length: 0, key: () => null, removeItem() {} } as unknown as Storage;
+  await borrarTodoLocal(base, vacio);
+  await assert.rejects(() => registrarBache(vieja, entrada("2026-12-20")), CambioDeCuenta);
+  await assert.rejects(() => guardarInsumoPropio(vieja, cacao), CambioDeCuenta);
+  assert.equal(foto(base), "[[],[],[]]");
+  // Al volver a cargar, la app la crea otra vez y se puede seguir.
+  await asegurarSinCuenta(base, "COP");
+  await registrarBache(vieja, entrada("2026-12-20"));
+});
+
+test("sin cuenta abierta, un contexto con id no guarda aunque apunte a la «sin cuenta»", async () => {
+  const base = baseEnMemoria();
+  await asegurarSinCuenta(base, "COP");
+  await assert.rejects(
+    () => guardarInsumoPropio({ base, cerveceria: { id: "c-1", localId: "sin-cuenta", moneda: "COP" } }, cacao),
+    CambioDeCuenta
+  );
 });
 
 test("las dos respuestas a un posible duplicado también lo comprueban", async () => {

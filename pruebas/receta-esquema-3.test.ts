@@ -14,7 +14,7 @@ import {
 } from "../lib/brewing/normalizar";
 import { registrarMotorExterno } from "../lib/brewing/puente-motor";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
-import { baseEnMemoria } from "./base-en-memoria";
+import { baseConSinCuenta } from "./base-en-memoria";
 import type { RecetaCervecera } from "../lib/brewing/types";
 import {
   DIA_RELATIVO_MAX, LIMITES_TEXTO, VERSION_ESQUEMA_RECETA_D21, type ParamsRegistrarBache,
@@ -172,7 +172,7 @@ test("escalar no borra los campos nuevos, aunque el motor no los devuelva", () =
 test("punta a punta: 40 g de un insumo a 30000 el kg llegan al bache como 40, g, 30000 y kg", async () => {
   const ctx: ContextoLocal = {
     cerveceria: { id: "", localId: "planta-a", moneda: "COP" },
-    base: baseEnMemoria(),
+    base: baseConSinCuenta("planta-a"),
   };
   const propio = await guardarInsumoPropio(ctx, {
     nombre: "Cacao", tipo: "libre", fabricante: null, notas: "", parametros: {},
@@ -217,7 +217,7 @@ test("el nombre coincide por palabras completas, no a medias", () => {
 test("punta a punta: una malta llamada «Malt» llega al bache sin ficha y sin revisar", async () => {
   const ctx: ContextoLocal = {
     cerveceria: { id: "", localId: "planta-a", moneda: "COP" },
-    base: baseEnMemoria(),
+    base: baseConSinCuenta("planta-a"),
   };
   const importado = interpretarArchivoImportado({ formato: FORMATO_EXPORTACION, receta: conMalta("Malt") });
   assert.equal(importado.error, null);
@@ -230,7 +230,7 @@ test("punta a punta: una malta llamada «Malt» llega al bache sin ficha y sin r
 test("«sin alérgenos» no se hereda si cambió el nombre; los alérgenos declarados sí", async () => {
   const ctx: ContextoLocal = {
     cerveceria: { id: "", localId: "planta-a", moneda: "COP" },
-    base: baseEnMemoria(),
+    base: baseConSinCuenta("planta-a"),
   };
   const casos: [string, string, string, string[]][] = [
     ["dextrosa", "Trigo crudo", "sin_revisar", []],

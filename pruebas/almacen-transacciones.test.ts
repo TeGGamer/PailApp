@@ -10,7 +10,7 @@ import {
   registrarBache, type EntradaBache,
 } from "../lib/almacen-baches";
 import {
-  adoptarIdCerveceria, borrarInsumoPropio, guardarInsumoPropio, leerCola, leerInsumosPropios, marcarEnviada,
+  borrarInsumoPropio, guardarInsumoPropio, leerCola, leerInsumosPropios, marcarEnviada,
   operacionesPendientes, registrarResultado, type ContextoLocal,
 } from "../lib/almacen-insumos-propios";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
@@ -18,13 +18,16 @@ import {
   crearBaseLocal, errorAlmacen, pedirPersistencia, transaccion,
 } from "../lib/db/base-local";
 import { CLAVE_AJUSTES, type EstadoSincronizacion, type OperacionCola } from "../lib/db/tipos-bd";
-import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
+import { baseConSinCuenta, baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
 
 type Contexto = ContextoLocal & { base: BaseEnMemoria };
 
 function contexto(): Contexto {
-  return { cerveceria: { id: "", localId: "planta-a", moneda: "COP" }, base: baseEnMemoria() };
+  return { cerveceria: { id: "", localId: "planta-a", moneda: "COP" }, base: baseConSinCuenta("planta-a") };
 }
+
+const abrirCuenta = (base: BaseEnMemoria, activa: string | null) => base.ejecutar(["ajustes"], "readwrite", () =>
+  [{ tabla: "ajustes", poner: { clave: CLAVE_AJUSTES, activa, saliendo: false, noSonDe: {} } }]);
 
 const base: EntradaBache = {
   receta: { ...RECETAS_EJEMPLO[0], volumenFinalLitros: 110 },
@@ -229,10 +232,10 @@ test("lo de otra cervecería no estorba, y las dos claves de la cervecería son 
   const bache = await registrarBache(ctx, base, "alta");
   await cambiarBache(ctx, bache.localId, { notasCata: "1" }, "c1");
   const otra = { ...ctx, cerveceria: { ...ctx.cerveceria, localId: "local-b" } };
+  await abrirCuenta(ctx.base, "local-b");
   await guardarInsumoPropio(otra, insumo, "ajena");
   const remoto = { ...ctx, cerveceria: { ...ctx.cerveceria, id: "servidor-a" } };
-  await ctx.base.ejecutar(["ajustes"], "readwrite", () =>
-    [{ tabla: "ajustes", poner: { clave: CLAVE_AJUSTES, activa: "servidor-a", saliendo: false, noSonDe: {} } }]);
+  await abrirCuenta(ctx.base, "servidor-a");
   await cambiarBache(remoto, bache.localId, { notasCata: "2" }, "c2");
   assert.deepEqual(await ids(remoto), ["alta", "c2"]);
   assert.deepEqual((await leerCola(remoto))[1].absorbidas, ["c1"]);
@@ -246,7 +249,9 @@ test("también se juntan las ediciones de un insumo, y la que quedó conserva el
   const propio = await guardarInsumoPropio(ctx, insumo, "alta");
   await guardarInsumoPropio(ctx, { ...insumo, nombre: "Cacao 2" }, "c1", propio.localId);
   const otra = { ...ctx, cerveceria: { ...ctx.cerveceria, localId: "local-b" } };
+  await abrirCuenta(ctx.base, "local-b");
   await guardarInsumoPropio(otra, insumo, "ajena");
+  await abrirCuenta(ctx.base, null);
   await guardarInsumoPropio(ctx, { ...insumo, nombre: "Cacao 3" }, "c2", propio.localId);
   assert.deepEqual(ctx.base.filas<OperacionCola>("cola").map((o) => o.operacionId), ["alta", "c2", "ajena"]);
   await borrarInsumoPropio(ctx, propio.localId, "baja");
@@ -323,19 +328,6 @@ test("«es este» funciona con operaciones posteriores sin payload y limpia el a
 });
 
 /* ───────── La transacción, los errores y el navegador ───────── */
-
-test("adoptar el id del servidor no cambia nada si la clave nueva ya existe", async () => {
-  const ctx = contexto();
-  await registrarBache(ctx, base, "alta");
-  await guardarInsumoPropio(ctx, insumo, "insumo");
-  const remoto = { ...ctx, cerveceria: { ...ctx.cerveceria, id: "servidor-a" } };
-  ctx.base.retocar<{ breweryId: string; localId: string }>("baches", (filas) => {
-    filas.push({ ...filas[0], breweryId: "servidor-a" });
-  });
-  const antes = [ctx.base.filas("insumos"), ctx.base.filas("baches"), ctx.base.filas("cola")];
-  await assert.rejects(() => adoptarIdCerveceria(remoto), /misma clave/);
-  assert.deepEqual([ctx.base.filas("insumos"), ctx.base.filas("baches"), ctx.base.filas("cola")], antes);
-});
 
 test("los borrados van antes que los puestos: una fila puede cambiar de lugar", async () => {
   const ctx = contexto();

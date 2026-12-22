@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  adoptarIdCerveceria, borrarInsumoPropio, guardarInsumoPropio, leerCola, leerInsumosPropios,
+  borrarInsumoPropio, guardarInsumoPropio, leerCola, leerInsumosPropios,
   operacionesPendientes, registrarResultado, type ContextoLocal,
 } from "../lib/almacen-insumos-propios";
 import { NOMBRE_BASE } from "../lib/db/base-local";
 import { CLAVE_AJUSTES, LIMITES_TEXTO } from "../lib/db/tipos-bd";
-import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
+import { baseConSinCuenta, type BaseEnMemoria } from "./base-en-memoria";
 
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import {
@@ -18,11 +18,11 @@ import type { ParamsRegistrarBache } from "../lib/db/tipos-bd";
 type Contexto = ContextoLocal & { base: BaseEnMemoria };
 
 function contexto(): Contexto {
-  return { cerveceria: { id: "", localId: "planta-a", moneda: "COP" }, base: baseEnMemoria() };
+  return { cerveceria: { id: "", localId: "planta-a", moneda: "COP" }, base: baseConSinCuenta("planta-a") };
 }
 
 /** Con un id del servidor solo se escribe en la cuenta abierta (contrato §1.9). */
-const abrirCuenta = (base: BaseEnMemoria, activa: string) => base.ejecutar(["ajustes"], "readwrite", () =>
+const abrirCuenta = (base: BaseEnMemoria, activa: string | null) => base.ejecutar(["ajustes"], "readwrite", () =>
   [{ tabla: "ajustes", poner: { clave: CLAVE_AJUSTES, activa, saliendo: false, noSonDe: {} } }]);
 
 const ingrediente = {
@@ -95,6 +95,7 @@ test("una línea libre exige una referencia propia y de su cervecería", async (
   const ctx = contexto();
   const otro = await guardarInsumoPropio(ctx, ingrediente);
   const b = { ...ctx, cerveceria: { ...ctx.cerveceria, localId: "b" } };
+  await abrirCuenta(ctx.base, "b");
   for (const insumoPropioLocalId of [null, otro.localId]) {
     await assert.rejects(() => registrarBache(b, {
       ...base, receta: { ...base.receta, ingredientesLibres: [{ ...libre, insumoPropioLocalId }] },
@@ -153,11 +154,12 @@ test("parecidos incluye un día y 10 %, con numeración anual provisional y baja
   assert.ok(NOMBRE_BASE.startsWith("taphaus_bitacora_"));
 });
 
-test("recibir el id del servidor conserva la vista y adoptar dos veces no duplica ni cambia operaciones", async () => {
+test("con el id del servidor se sigue viendo lo guardado con el localId, sin duplicar", async () => {
   const local = contexto();
   const propio = await guardarInsumoPropio(local, ingrediente, "alta");
   await registrarBache(local, base, "bache");
   const otro = { ...local, cerveceria: { ...local.cerveceria, localId: "local-b" } };
+  await abrirCuenta(local.base, "local-b");
   await guardarInsumoPropio(otro, ingrediente, "otra");
   const remoto = { ...local, cerveceria: { ...local.cerveceria, id: "servidor-a" } };
   await abrirCuenta(local.base, "servidor-a");
@@ -165,17 +167,6 @@ test("recibir el id del servidor conserva la vista y adoptar dos veces no duplic
   assert.equal((await leerBaches(remoto)).length, 1);
   assert.equal((await guardarInsumoPropio(remoto, ingrediente, "alta")).localId, propio.localId);
   assert.deepEqual((await operacionesPendientes(remoto)).map((o) => o.operacionId), ["alta", "bache"]);
-  await adoptarIdCerveceria(remoto);
-  await adoptarIdCerveceria(remoto);
-  assert.equal((await leerInsumosPropios(remoto))[0].breweryId, "servidor-a");
-  assert.equal((await leerBaches(remoto))[0].breweryId, "servidor-a");
-  const cola = await operacionesPendientes(remoto);
-  assert.deepEqual(cola.map((o) => o.operacionId), ["alta", "bache"]);
-  for (const op of cola) {
-    assert.equal(op.breweryId, "servidor-a");
-    assert.equal((op.payload as { breweryId: string }).breweryId, "servidor-a");
-  }
-  assert.equal((await leerCola(otro))[0].breweryId, "local-b");
 });
 
 const candidato = (batchId: string) => ({
@@ -282,6 +273,7 @@ test("solo se resuelve una operación de bache en posible_duplicado y de esta ce
   for (const [quien, id] of [
     [ctx, "insumo"], [ctx, "pendiente"], [ctx, "error"], [ctx, "rechazada"], [ctx, "no-existe"], [b, "de-a"],
   ] as const) {
+    await abrirCuenta(ctx.base, quien === b ? "local-b" : null);
     await assert.rejects(() => confirmarBacheDistinto(quien, id), /duplicado/, `es otro ${id}`);
     await assert.rejects(() => enlazarBacheExistente(quien, id, "s1"), /duplicado/, `es este ${id}`);
   }

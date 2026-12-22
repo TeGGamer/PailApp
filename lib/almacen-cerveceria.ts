@@ -15,8 +15,8 @@ export class CambioDeCuenta extends Error {
 }
 
 /**
- * Contrato §1.9: toda escritura lo comprueba dentro de su transacción. Sin fila de ajustes no hay
- * cuenta abierta, así que solo escribe quien no tiene `id` del servidor.
+ * Contrato §1.9: toda escritura lo comprueba dentro de su transacción. Sin cuenta abierta solo escribe
+ * la «sin cuenta», y su fila tiene que estar: sin ella (recién borrado todo) no se vería lo guardado.
  */
 export function exigirVisible(filas: Filas, { id, localId }: Pick<Cerveceria, "id" | "localId">) {
   const activa = (filas.ajustes as AjustesLocales[])[0]?.activa ?? null;
@@ -26,7 +26,7 @@ export function exigirVisible(filas: Filas, { id, localId }: Pick<Cerveceria, "i
     return;
   }
   const sin = (filas.cervecerias as CerveceriaLocal[]).find((c) => c.id === "");
-  if (id !== "" || (sin && !es(sin.clave) && !es(sin.localId))) throw new CambioDeCuenta();
+  if (id !== "" || !sin || (!es(sin.clave) && !es(sin.localId))) throw new CambioDeCuenta();
 }
 
 /** La que se ve, con las filas ya leídas: así la restauración la decide dentro de su transacción. */

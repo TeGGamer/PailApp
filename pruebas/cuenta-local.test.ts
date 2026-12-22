@@ -113,11 +113,28 @@ test("la de otro usuario da error y no cambia nada", async () => {
   assert.equal(foto(base), antes);
 });
 
+test("una fila que la restauración no aceptaría no se guarda, ni nueva ni encima de otra", async () => {
+  const malas: Partial<Record<keyof FilaCerveceria, unknown>>[] = [
+    { pais: undefined }, { zona_horaria: undefined }, { archivada_en: undefined }, { moneda: "BRL" },
+  ];
+  const base = baseEnMemoria();
+  for (const yaEstaba of [false, true]) {
+    if (yaEstaba) await guardarCerveceria(base, fila("c-a"), ANA);
+    const antes = foto(base);
+    for (const cambio of malas) {
+      await assert.rejects(
+        () => guardarCerveceria(base, fila("c-a", cambio as Partial<FilaCerveceria>), ANA), /incompleta/,
+        Object.keys(cambio)[0]
+      );
+    }
+    assert.equal(foto(base), antes);
+  }
+});
+
 test("no se guarda una cervecería sin id, sin usuario o con la clave de «sin cuenta»", async () => {
   const base = baseEnMemoria();
-  for (const [f, u] of [[fila(""), ANA], [fila("sin-cuenta"), ANA], [fila("c-a"), { id: "", correo: "a@b.co" }]] as const) {
-    await assert.rejects(() => guardarCerveceria(base, f, u), /identificar/);
-  }
+  for (const id of ["", "sin-cuenta"]) await assert.rejects(() => guardarCerveceria(base, fila(id), ANA), /incompleta/);
+  await assert.rejects(() => guardarCerveceria(base, fila("c-a"), { id: "", correo: "a@b.co" }), /identificar/);
   assert.equal(base.filas("cervecerias").length, 0);
 });
 
@@ -166,7 +183,8 @@ test("«sí»: pasa todo, también las bajas y los insumos, con su cola en orden
   await guardarCerveceria(base, fila("c-a", { moneda: "MXN" }), ANA);
   const colaAntes = base.filas<OperacionCola>("cola");
 
-  assert.deepEqual(await pasarSinCuenta(base, "c-a", [a.localId]), { movidos: true, quedaron: [] });
+  assert.deepEqual(await pasarSinCuenta(base, "c-a", [a.localId], "u-a"), { movidos: true, quedaron: [] });
+  assert.equal(ajustes(base).activa, "c-a");
   for (const tabla of ["insumos", "baches", "cola"] as const) {
     for (const f of base.filas(tabla)) assert.equal(f.breweryId, "c-a", tabla);
   }
@@ -185,7 +203,7 @@ test("si la lista cambió desde la pregunta, no se mueve nada y vuelve la de aho
   const c = (await baches(base, 1))[0];
   const antes = foto(base);
   for (const mostrados of [[a.localId, b.localId], [a.localId, b.localId, "otro"], [a.localId, b.localId, c.localId, "x"]]) {
-    const r = await pasarSinCuenta(base, "c-a", mostrados);
+    const r = await pasarSinCuenta(base, "c-a", mostrados, "u-a");
     assert.equal(r.movidos, false);
     assert.deepEqual(!r.movidos && ids(r.baches), ids([a, b, c]));
   }
@@ -205,7 +223,8 @@ test("lo que la cervecería ya tiene, como registro o como huella, se queda «si
     sincronizacion: { estado: "sincronizado" }, payload: null, numero: 99,
   } as OperacionCola));
 
-  const r = await pasarSinCuenta(base, "c-a", ids([repetido, conHuella, libre]));
+  const r = await pasarSinCuenta(base, "c-a", ids([repetido, conHuella, libre]), "u-a");
+  assert.equal(ajustes(base).activa, "c-a");
   assert.deepEqual(r.movidos && r.quedaron.sort(), [insumo.localId, repetido.localId, conHuella.localId].sort());
   const donde = (localId: string) => base.filas<BacheLocal>("baches")
     .filter((b) => b.localId === localId).map((b) => [b.breweryId, b.notasCata]);
@@ -243,7 +262,7 @@ test("con otra cuenta abierta o una salida a medias, ningún paso de entrar escr
   await baches(base, 1);
   const pasos = () => [
     () => guardarCerveceria(base, fila("c-b"), BETO),
-    () => pasarSinCuenta(base, "c-b", ids(base.filas<BacheLocal>("baches"))),
+    () => pasarSinCuenta(base, "c-b", ids(base.filas<BacheLocal>("baches")), "u-b"),
     () => responderNoSon(base, "c-b", ["x"]),
     () => activar(base, "c-b", "u-b"),
   ];
@@ -263,7 +282,18 @@ test("pasar o activar una cervecería que no está en el equipo no hace nada", a
   const [a] = await baches(base, 1);
   const antes = foto(base);
   for (const clave of ["c-x", "sin-cuenta"]) {
-    await assert.rejects(() => pasarSinCuenta(base, clave, [a.localId]), /no está/);
+    await assert.rejects(() => pasarSinCuenta(base, clave, [a.localId], "u-a"), /no está/);
+  }
+  assert.equal(foto(base), antes);
+});
+
+test("«sí» con la cervecería de otro usuario no mueve ni abre nada", async () => {
+  const base = baseEnMemoria();
+  const [a] = await baches(base, 1);
+  await guardarCerveceria(base, fila("c-a"), ANA);
+  const antes = foto(base);
+  for (const usuario of ["u-b", ""]) {
+    await assert.rejects(() => pasarSinCuenta(base, "c-a", [a.localId], usuario), /otro usuario/);
   }
   assert.equal(foto(base), antes);
 });
@@ -498,13 +528,12 @@ test("6 · un fallo de la base en cualquier paso no deja nada a medias", async (
   };
   await falla("cervecerias", () => guardarCerveceria(base, fila("c-a"), ANA));
   await guardarCerveceria(base, fila("c-a"), ANA);
-  for (const tabla of ["insumos", "baches", "cola"] as const) {
-    await falla(tabla, () => pasarSinCuenta(base, "c-a", [a.localId]));
+  for (const tabla of ["insumos", "baches", "cola", "ajustes"] as const) {
+    await falla(tabla, () => pasarSinCuenta(base, "c-a", [a.localId], "u-a"));
   }
   await falla("ajustes", () => responderNoSon(base, "c-a", [a.localId]));
-  await pasarSinCuenta(base, "c-a", [a.localId]);
   await falla("ajustes", () => activar(base, "c-a", "u-a"));
-  await activar(base, "c-a", "u-a");
+  await pasarSinCuenta(base, "c-a", [a.localId], "u-a");
   conEpoca(base, "c-a", "e1");
   subido(base, "baches", a.localId, "e1");
   // Aquí salir borra además de escribir: si la escritura falla, lo borrado vuelve.
@@ -516,11 +545,13 @@ test("6 · un fallo de la base en cualquier paso no deja nada a medias", async (
 test("6 · un corte entre pasos termina bien al abrir", async () => {
   const base = baseEnMemoria();
   const [a] = await baches(base, 1);
-  // Cortado tras guardar la cervecería y pasar, antes de activar: sigue la entrada.
+  // Cortado tras guardar la cervecería: sigue la entrada.
   await guardarCerveceria(base, fila("c-a"), ANA);
-  await pasarSinCuenta(base, "c-a", [a.localId]);
   assert.equal((await queQuedoAMedias(base, "u-a")).que, "entrada_a_medias");
-  const ctx = await entrar(base, "c-a");
+  // Cortado justo después del «sí»: sin sesión se siguen viendo los baches.
+  await pasarSinCuenta(base, "c-a", [a.localId], "u-a");
+  assert.equal((await queQuedoAMedias(base, null)).que, "sesion_perdida");
+  const ctx = de(base, (await leerCerveceriaVisible(base))!.id);
   assert.deepEqual(ids(await leerBaches(ctx)), [a.localId]);
   // Cortado entre salir y cerrar la sesión: se termina la salida.
   await salirLocal(base, "c-a", null);
@@ -534,8 +565,7 @@ test("18 · copia de antes de entrar: lo que pasó a una cuenta no se le ofrece 
   const [x] = await baches(base, 1);
   const { copia } = await copiaLocal(base);
   await guardarCerveceria(base, fila("c-a"), ANA);
-  await pasarSinCuenta(base, "c-a", [x.localId]);
-  await activar(base, "c-a", "u-a");
+  await pasarSinCuenta(base, "c-a", [x.localId], "u-a");
   conEpoca(base, "c-a", "e1");
   subido(base, "baches", x.localId, "e1");
   assert.deepEqual(await salirLocal(base, "c-a", "e1"), { quitados: 1, ocultos: 0 });
