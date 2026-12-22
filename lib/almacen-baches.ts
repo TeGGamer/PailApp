@@ -1,6 +1,6 @@
 import {
-  cambiarLocal, copiarAlergenos, leerInsumosPropios, leerLocales, nuevoIdLocal, recortar,
-  type ContextoLocal,
+  cambiarLocal, copiarAlergenos, escribirConCola, leerInsumosPropios, leerLista, leerLocales, nuevoIdLocal,
+  pertenece, recortar, type ContextoLocal,
 } from "./almacen-insumos-propios";
 import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS, CATALOGO_LUPULOS, levaduraEfectivaDe } from "./brewing/catalogo-insumos";
 import type { ResultadoMetricasReceta } from "./brewing/calculos";
@@ -9,7 +9,8 @@ import type { RecetaCervecera } from "./brewing/types";
 import {
   CLAVES_LOCALES, DIA_RELATIVO_MAX, ESTILO_BASE_PROPIO_DEFECTO, ESTILO_SIN_ESTILO, ETAPA_DESDE_USO,
   ETAPAS_INSUMO, LIMITES_TEXTO, UNIDADES_LINEA,
-  type AlergenosDeInsumo, type BacheRegistrado, type CamposRecetaD21, type ParamsRegistrarBache,
+  type AlergenosDeInsumo, type BacheRegistrado, type CamposRecetaD21, type OperacionCola, type ParamsRegistrarBache,
+  type ResumenBacheCandidato,
 } from "./db/tipos-bd";
 import { litrosAMl } from "./db/unidades";
 
@@ -181,6 +182,55 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
     };
     return { registro, payload };
   });
+}
+
+/** Las dos respuestas a un «posible duplicado» parten de la misma operación trabada. */
+function operacionTrabada(ctx: ContextoLocal, operacionId: string) {
+  const cola = leerLista<OperacionCola>(ctx.almacen, CLAVES_LOCALES.cola);
+  const op = cola.find((o) => pertenece(ctx, o.breweryId) && o.operacionId === operacionId);
+  if (!op || op.entidad !== "bache" || op.sincronizacion.estado !== "posible_duplicado") {
+    throw new Error("La operación no es un bache en posible duplicado de esta cervecería.");
+  }
+  const lista = leerLista<BacheLocal>(ctx.almacen, CLAVES_LOCALES.baches);
+  const previo = lista.find((b) => pertenece(ctx, b.breweryId) && b.localId === op.localId);
+  if (!previo) throw new Error("Falta el bache local de la operación.");
+  const candidatos: ResumenBacheCandidato[] = op.sincronizacion.candidatos;
+  return { cola, op, lista, previo, candidatos };
+}
+
+/** «Es otro»: el alta vuelve a la cola con el mismo operacionId. */
+export function confirmarBacheDistinto(ctx: ContextoLocal, operacionId: string): BacheLocal {
+  const { cola, op, lista, previo, candidatos } = operacionTrabada(ctx, operacionId);
+  const sumar = (previos: string[]) => [...new Set([...previos, ...candidatos.map((c) => c.batchId)])];
+  const payload = op.payload as ParamsRegistrarBache;
+  op.payload = {
+    ...payload, confirmadoDistinto: true,
+    bache: { ...payload.bache, confirmadoDistintoDe: sumar(payload.bache.confirmadoDistintoDe) },
+  };
+  op.sincronizacion = { estado: "pendiente" };
+  const registro = { ...previo, confirmadoDistintoDe: sumar(previo.confirmadoDistintoDe) };
+  escribirConCola(ctx.almacen, CLAVES_LOCALES.baches, lista.map((b) => (b === previo ? registro : b)), cola);
+  return registro;
+}
+
+/** «Es este»: el registro local pasa a apuntar al bache del servidor y el alta no se envía más. */
+export function enlazarBacheExistente(ctx: ContextoLocal, operacionId: string, batchId: string): BacheLocal {
+  const { cola, op, lista, previo, candidatos } = operacionTrabada(ctx, operacionId);
+  if (!candidatos.some((c) => c.batchId === batchId)) throw new Error("Ese bache no está entre los candidatos.");
+  // La baja que quedó en cola llevaría este id y borraría en el servidor el bache de otra persona.
+  if (previo.deletedAt) throw new Error("El bache local está dado de baja: no se puede enlazar.");
+  if (lista.some((b) => b !== previo && pertenece(ctx, b.breweryId) && b.id === batchId)) {
+    throw new Error("Ese bache del servidor ya lo tiene otro bache local.");
+  }
+  for (const posterior of cola.slice(cola.indexOf(op) + 1)) {
+    if (!pertenece(ctx, posterior.breweryId) || posterior.entidad !== "bache" || posterior.localId !== op.localId) continue;
+    const payload = posterior.payload as { id?: string };
+    if (payload.id === "") posterior.payload = { ...payload, id: batchId };
+  }
+  op.sincronizacion = { estado: "sincronizado" };
+  const registro = { ...previo, id: batchId };
+  escribirConCola(ctx.almacen, CLAVES_LOCALES.baches, lista.map((b) => (b === previo ? registro : b)), cola);
+  return registro;
 }
 
 type CambiosBache = Partial<Pick<BacheLocal, "notasProceso" | "notasCata" | "trazasNota" |

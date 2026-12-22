@@ -18,7 +18,7 @@ export function idCerveceria({ cerveceria }: ContextoLocal): string {
   return id;
 }
 
-function pertenece(ctx: ContextoLocal, breweryId: string) {
+export function pertenece(ctx: ContextoLocal, breweryId: string) {
   return breweryId === idCerveceria(ctx) || (!!ctx.cerveceria.localId && breweryId === ctx.cerveceria.localId);
 }
 
@@ -38,7 +38,7 @@ export function copiarAlergenos(a: AlergenosDeInsumo = ALERGENOS_SIN_REVISAR): A
 
 type Clave = (typeof CLAVES_LOCALES)[keyof typeof CLAVES_LOCALES];
 
-function leerLista<T>(almacen: AlmacenTexto, clave: Clave): T[] {
+export function leerLista<T>(almacen: AlmacenTexto, clave: Clave): T[] {
   const datos: unknown = JSON.parse(almacen.getItem(clave) ?? "[]");
   if (!Array.isArray(datos)) throw new Error("El almacén local no es una lista.");
   return datos;
@@ -103,6 +103,21 @@ export function nuevoIdLocal() {
   ).join("");
 }
 
+/** Escribe los registros y la cola. localStorage no ofrece transacciones: si falla la segunda, se deshace la primera. */
+export function escribirConCola(almacen: AlmacenTexto, clave: Clave, registros: unknown[], cola: OperacionCola[]) {
+  const anterior = almacen.getItem(clave);
+  const textoRegistros = JSON.stringify(registros);
+  const textoCola = JSON.stringify(cola);
+  almacen.setItem(clave, textoRegistros);
+  try {
+    almacen.setItem(CLAVES_LOCALES.cola, textoCola);
+  } catch (error) {
+    if (anterior === null) almacen.removeItem(clave);
+    else almacen.setItem(clave, anterior);
+    throw error;
+  }
+}
+
 /** La cola conserva el historial de operacionId, incluso cuando ya se aplicó un cambio posterior. */
 export function cambiarLocal<T extends CampoSync>(
   ctx: ContextoLocal, entidad: "insumo_propio" | "bache", localId: string | undefined,
@@ -140,18 +155,7 @@ export function cambiarLocal<T extends CampoSync>(
     operacionId, breweryId, entidad, localId: id, accion, payload, creadaEn: ahora,
     intentos: 0, sincronizacion: { estado: "pendiente" },
   });
-  const anterior = almacen.getItem(clave);
-  const registros = JSON.stringify([...lista.filter((r) => r !== previo), registro]);
-  const operaciones = JSON.stringify(cola);
-  almacen.setItem(clave, registros);
-  try {
-    almacen.setItem(CLAVES_LOCALES.cola, operaciones);
-  } catch (error) {
-    // localStorage no ofrece transacciones. Deshacer la primera escritura si falla la segunda.
-    if (anterior === null) almacen.removeItem(clave);
-    else almacen.setItem(clave, anterior);
-    throw error;
-  }
+  escribirConCola(almacen, clave, [...lista.filter((r) => r !== previo), registro], cola);
   return registro;
 }
 

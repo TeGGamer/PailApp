@@ -8,8 +8,8 @@ import { CLAVES_LOCALES, LIMITES_TEXTO } from "../lib/db/tipos-bd";
 
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import {
-  borrarBache, buscarBachesParecidos, cambiarBache, leerBaches, PosibleDuplicado,
-  registrarBache, type EntradaBache,
+  borrarBache, buscarBachesParecidos, cambiarBache, confirmarBacheDistinto, enlazarBacheExistente, leerBaches,
+  PosibleDuplicado, registrarBache, type EntradaBache,
 } from "../lib/almacen-baches";
 import type { ParamsRegistrarBache } from "../lib/db/tipos-bd";
 
@@ -177,4 +177,147 @@ test("recibir el id del servidor conserva la vista y adoptar dos veces no duplic
     assert.equal((op.payload as { breweryId: string }).breweryId, "servidor-a");
   }
   assert.equal(leerCola(otro)[0].breweryId, "local-b");
+});
+
+const candidato = (batchId: string) => ({
+  batchId, numeroBache: 7, nombreReceta: "La misma", fechaCoccion: "2026-12-31", litrosLoteMl: null,
+  creadoPorNombre: "Otra persona",
+});
+
+/** Deja en la cola un alta a la que el servidor respondió «posible duplicado». */
+function trabar(ctx: ContextoLocal, operacionId: string, ...ids: string[]) {
+  const bache = registrarBache(ctx, { ...base, confirmadoDistinto: true }, operacionId);
+  registrarResultado(ctx, operacionId, { estado: "posible_duplicado", candidatos: ids.map(candidato) });
+  return bache;
+}
+
+const claves = (ctx: ContextoLocal) =>
+  [CLAVES_LOCALES.baches, CLAVES_LOCALES.cola].map((k) => ctx.almacen.getItem(k));
+
+const operacion = (ctx: ContextoLocal, id: string) => leerCola(ctx).find((o) => o.operacionId === id)!;
+
+test("es otro reenvía con el mismo operacionId y suma los candidatos sin repetir", () => {
+  const ctx = contexto();
+  const previo = registrarBache(ctx, base, "primero");
+  const bache = trabar(ctx, "alta", "s1", "s2", "s1");
+  assert.deepEqual(bache.confirmadoDistintoDe, [previo.localId]);
+  confirmarBacheDistinto(ctx, "alta");
+  const op = operacion(ctx, "alta");
+  assert.deepEqual(operacionesPendientes(ctx).map((o) => o.operacionId), ["primero", "alta"]);
+  assert.equal(leerCola(ctx).length, 2);
+  assert.equal(op.intentos, 1);
+  const payload = op.payload as ParamsRegistrarBache;
+  assert.equal(payload.operacionId, "alta");
+  assert.equal(payload.confirmadoDistinto, true);
+  assert.deepEqual(payload.bache.confirmadoDistintoDe, [previo.localId, "s1", "s2"]);
+  const registro = leerBaches(ctx).find((b) => b.localId === bache.localId)!;
+  assert.deepEqual(registro, { ...bache, confirmadoDistintoDe: [previo.localId, "s1", "s2"] });
+  assert.throws(() => confirmarBacheDistinto(ctx, "alta"), /duplicado/);
+});
+
+test("es este no se reenvía, queda en la cola y conserva notas y mediciones", () => {
+  const ctx = contexto();
+  const bache = registrarBache(ctx, { ...base, notasProceso: "Hervor largo", notasCata: "Seca" }, "alta");
+  registrarResultado(ctx, "alta", { estado: "posible_duplicado", candidatos: [candidato("s1")] });
+  enlazarBacheExistente(ctx, "alta", "s1");
+  assert.deepEqual(operacionesPendientes(ctx), []);
+  assert.equal(operacion(ctx, "alta").sincronizacion.estado, "sincronizado");
+  assert.deepEqual(leerBaches(ctx), [{ ...bache, id: "s1" }]);
+  assert.equal(registrarResultado(ctx, "alta", { estado: "pendiente" }), false);
+  assert.throws(() => enlazarBacheExistente(ctx, "alta", "s1"), /duplicado/);
+});
+
+test("es este rechaza un batchId que no está entre los candidatos", () => {
+  const ctx = contexto();
+  trabar(ctx, "alta", "s1");
+  const antes = claves(ctx);
+  for (const batchId of ["ajeno", ""]) {
+    assert.throws(() => enlazarBacheExistente(ctx, "alta", batchId), /candidatos/);
+  }
+  assert.deepEqual(claves(ctx), antes);
+});
+
+test("es este nunca apunta dos baches locales al mismo del servidor, tampoco uno dado de baja", () => {
+  const ctx = contexto();
+  const a = trabar(ctx, "a", "s1");
+  enlazarBacheExistente(ctx, "a", "s1");
+  trabar(ctx, "b", "s1");
+  let antes = claves(ctx);
+  assert.throws(() => enlazarBacheExistente(ctx, "b", "s1"), /otro bache/);
+  assert.deepEqual(claves(ctx), antes);
+  borrarBache(ctx, a.localId);
+  antes = claves(ctx);
+  assert.throws(() => enlazarBacheExistente(ctx, "b", "s1"), /otro bache/);
+  assert.deepEqual(claves(ctx), antes);
+});
+
+test("es este no enlaza un registro dado de baja: la baja en cola no llega al bache ajeno", () => {
+  const ctx = contexto();
+  const bache = trabar(ctx, "alta", "s1");
+  borrarBache(ctx, bache.localId, "baja");
+  const antes = claves(ctx);
+  assert.throws(() => enlazarBacheExistente(ctx, "alta", "s1"), /baja/);
+  assert.deepEqual(claves(ctx), antes);
+  assert.equal((operacion(ctx, "baja").payload as { id: string }).id, "");
+  // «Es otro» sí vale: sube el alta y después su propia baja.
+  confirmarBacheDistinto(ctx, "alta");
+  assert.deepEqual(operacionesPendientes(ctx).map((o) => o.operacionId), ["alta", "baja"]);
+  assert.ok(leerBaches(ctx, true)[0].deletedAt);
+});
+
+test("solo se resuelve una operación de bache en posible_duplicado y de esta cervecería", () => {
+  const ctx = contexto();
+  const b = { ...ctx, cerveceria: { ...ctx.cerveceria, localId: "local-b" } };
+  const rechazada = { estado: "rechazada", motivo: "invalida", mensaje: "no" } as const;
+  guardarInsumoPropio(ctx, ingrediente, "insumo");
+  registrarResultado(ctx, "insumo", { estado: "posible_duplicado", candidatos: [candidato("s1")] });
+  registrarBache(ctx, base, "pendiente");
+  registrarBache(ctx, { ...base, confirmadoDistinto: true }, "error");
+  registrarResultado(ctx, "error", { estado: "error", mensaje: "sin red" });
+  trabar(ctx, "rechazada", "s1");
+  // Una respuesta tardía no la saca de posible_duplicado; se arma la rechazada desde la cola.
+  assert.equal(registrarResultado(ctx, "rechazada", rechazada), false);
+  const cola = JSON.parse(ctx.almacen.getItem(CLAVES_LOCALES.cola)!);
+  cola.at(-1).sincronizacion = rechazada;
+  ctx.almacen.setItem(CLAVES_LOCALES.cola, JSON.stringify(cola));
+  trabar(ctx, "de-a", "s1");
+
+  const antes = claves(ctx);
+  for (const [quien, id] of [
+    [ctx, "insumo"], [ctx, "pendiente"], [ctx, "error"], [ctx, "rechazada"], [ctx, "no-existe"], [b, "de-a"],
+  ] as const) {
+    assert.throws(() => confirmarBacheDistinto(quien, id), /duplicado/, `es otro ${id}`);
+    assert.throws(() => enlazarBacheExistente(quien, id, "s1"), /duplicado/, `es este ${id}`);
+  }
+  assert.deepEqual(claves(ctx), antes);
+});
+
+test("es este pasa el id a los cambios posteriores del mismo bache, que siguen pendientes", () => {
+  const ctx = contexto();
+  const otro = registrarBache(ctx, base, "otro-alta");
+  cambiarBache(ctx, otro.localId, { notasCata: "Otro" }, "otro-cambio");
+  const bache = trabar(ctx, "alta", "s1");
+  cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
+  enlazarBacheExistente(ctx, "alta", "s1");
+  assert.equal((operacion(ctx, "cambio").payload as { id: string }).id, "s1");
+  assert.equal(operacion(ctx, "cambio").sincronizacion.estado, "pendiente");
+  assert.equal((operacion(ctx, "otro-cambio").payload as { id: string }).id, "");
+  const registro = leerBaches(ctx).find((x) => x.localId === bache.localId)!;
+  assert.equal(registro.id, "s1");
+  assert.equal(registro.notasCata, "Seca");
+});
+
+test("si falla la segunda escritura, las dos claves quedan como estaban", () => {
+  const ctx = contexto();
+  trabar(ctx, "alta", "s1");
+  const antes = claves(ctx);
+  const guardar = ctx.almacen.setItem;
+  ctx.almacen.setItem = (k, v) => {
+    if (k === CLAVES_LOCALES.cola) throw new Error("Sin espacio");
+    guardar(k, v);
+  };
+  assert.throws(() => confirmarBacheDistinto(ctx, "alta"), /Sin espacio/);
+  assert.deepEqual(claves(ctx), antes);
+  assert.throws(() => enlazarBacheExistente(ctx, "alta", "s1"), /Sin espacio/);
+  assert.deepEqual(claves(ctx), antes);
 });
