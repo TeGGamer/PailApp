@@ -14,12 +14,14 @@ import {
   UNIDADES_LINEA, USOS_LINEA,
   type CerveceriaLocal, type InsumoPropioGuardado, type OperacionCola,
 } from "./db/tipos-bd";
+import { esIdPeligroso } from "./brewing/normalizar";
 import { esCodigoMoneda } from "./regiones/monedas";
 
 /** Las claves de la sesión de la cuenta en localStorage. */
 export const PREFIJO_SESION = "taphaus_sesion";
 /** Lo que se espera a la base antes de seguir sin ella. */
 export const ESPERA_BASE_MS = 5_000;
+export const ESPERA_RESTAURAR_MS = 15_000;
 export const AVISO_PENDIENTE = "Se borrará cuando cierres las otras pestañas.";
 
 export type CerveceriaCopiada = Pick<CerveceriaLocal,
@@ -189,18 +191,23 @@ function sincronizacionValida(s: unknown) {
 }
 
 function operacionValida(o: Obj, fila: Obj) {
-  if (!lleno(o.operacionId, 100) || o.breweryId !== fila.breweryId || !uno(o.accion, ["alta", "cambio", "baja", "rpc"]) ||
+  // El alta de un bache es su RPC; la de un insumo, un `alta`.
+  const acciones = [o.entidad === "bache" ? "rpc" : "alta", "cambio", "baja"];
+  if (!lleno(o.operacionId, 100) || o.breweryId !== fila.breweryId || !uno(o.accion, acciones) ||
       !texto(o.creadaEn, 60) || !entero(o.intentos) || !sincronizacionValida(o.sincronizacion) ||
       !oNulo(o.enviadaEn, (v) => texto(v, 60)) || !textos(o.absorbidas, 10_000)) return false;
   const p = o.payload;
   if (p === null) return (o.sincronizacion as Obj).estado === "sincronizado";
   if (!obj(p) || (p.breweryId !== undefined && p.breweryId !== o.breweryId) ||
       JSON.stringify(p).length > 1_500_000) return false;
-  // Es lo que se enviará: cumple las mismas reglas que el registro.
-  if (o.entidad === "bache" && o.accion === "rpc") {
-    return obj(p.bache) && bacheValido({ ...fila, ...p.bache }) && lineas(p.insumos);
+  // Es lo que se enviará: cumple las mismas reglas que el registro y apunta a él.
+  if (o.accion === "rpc") {
+    return obj(p.bache) && p.bache.localId === fila.localId && p.operacionId === o.operacionId &&
+      bacheValido({ ...fila, ...p.bache }) && lineas(p.insumos);
   }
   if (p.localId !== fila.localId) return false;
+  // Vacío: quedó en cola antes de subir.
+  if ((o.accion === "cambio" || o.accion === "baja") && p.id !== "" && p.id !== fila.id) return false;
   if (o.accion === "baja") return sincronizable(p);
   return o.entidad === "bache" ? bacheValido(p) : insumoValido(p);
 }
@@ -230,6 +237,8 @@ export interface ResultadoRestauracion {
   cambiosDanados: number;
   /** Lo que entró es de una cervecería que ahora no se ve. */
   oculto: boolean;
+  /** Y es la «sin cuenta»: se verá al salir de la cuenta. */
+  sinCuenta: boolean;
 }
 
 export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<ResultadoRestauracion> {
@@ -255,7 +264,7 @@ export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<Resulta
 
     const resultado: ResultadoRestauracion = {
       entraron: { baches: 0, insumos: 0 }, yaEstaban: { baches: 0, insumos: 0 },
-      descartados: [], cambiosNoAplicados: 0, cambiosDanados: 0, oculto: false,
+      descartados: [], cambiosNoAplicados: 0, cambiosDanados: 0, oculto: false, sinCuenta: false,
     };
     const enArchivo = new Set([...archivo.insumos, ...archivo.baches].filter(obj).map((r) => r.localId));
     const ops = archivo.cola.filter(obj).filter((o) => enArchivo.has(o.localId));
@@ -292,7 +301,7 @@ export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<Resulta
         if (suyas.some((o) => o.entidad !== entidad || !operacionValida(o, crudo))) {
           return descartar("sus cambios están dañados");
         }
-        // Sin su alta no subiría nunca.
+        // Sin su alta no subiría nunca. `operacionValida` ya exigió la acción de cada entidad.
         if (crudo.id === "" && !suyas.some((o) => o.accion === "alta" || o.accion === "rpc")) {
           return descartar("sus cambios están incompletos");
         }
@@ -335,6 +344,7 @@ export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<Resulta
       if (!delEquipo) cervecerias.push(destino);
       if (deLaNube) Object.assign(destino, { marca: 0, completa: false });
       resultado.oculto = cerveceriaVisible(filas)?.clave !== destino.clave;
+      resultado.sinCuenta = destino.id === "";
     }
     return resultado;
   });
@@ -343,7 +353,7 @@ export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<Resulta
 const contar = (n: number, uno_: string, varios: string) => `${n} ${n === 1 ? uno_ : varios}`;
 
 /** El aviso de la parte de los baches, para la pantalla. */
-export function textoRestauracion(r: ResultadoRestauracion): { texto: string; detalle: string[] } {
+export function textoRestauracion(r: ResultadoRestauracion) {
   const partes = [
     `Entraron ${contar(r.entraron.baches, "bache", "baches")} y ${contar(r.entraron.insumos, "insumo propio", "insumos propios")}.`,
   ];
@@ -358,8 +368,35 @@ export function textoRestauracion(r: ResultadoRestauracion): { texto: string; de
       : `${r.cambiosDanados} cambios de la copia están dañados y no se aplicaron.`);
   }
   if (r.descartados.length) partes.push(`${contar(r.descartados.length, "no entró", "no entraron")}.`);
-  if (r.oculto) partes.push("Lo que entró es de una cuenta que ahora no está abierta: queda oculto.");
-  return { texto: partes.join(" "), detalle: r.descartados };
+  if (r.oculto) {
+    partes.push(r.sinCuenta
+      ? "Lo que entró está guardado sin cuenta: se verá al salir de la cuenta."
+      : "Lo que entró es de una cuenta que ahora no está abierta: queda oculto.");
+  }
+  return {
+    texto: partes.join(" "), detalle: r.descartados, alerta: r.descartados.length > 0 || r.cambiosDanados > 0,
+  };
+}
+
+/** Para el botón de importar: nunca falla ni deja las recetas esperando a una base que no responde. */
+export async function restaurarConAviso(base: BaseLocal, datos: unknown, ms = ESPERA_RESTAURAR_MS) {
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const resultado = await Promise.race([
+      restaurarLocal(base, datos),
+      new Promise<null>((resolve) => { reloj = setTimeout(() => resolve(null), ms); }),
+    ]);
+    if (resultado) return textoRestauracion(resultado);
+    // La restauración sigue corriendo: decir que falló invitaría a repetirla a ciegas.
+    return {
+      texto: "Restaurar los baches está tardando demasiado y puede que termine solo. Mira si entraron antes de repetir.",
+      detalle: [] as string[], alerta: true,
+    };
+  } catch {
+    return { texto: "Los baches de la copia no se pudieron restaurar.", detalle: [] as string[], alerta: true };
+  } finally {
+    clearTimeout(reloj);
+  }
 }
 
 /* ───────── Borrar todo ───────── */
@@ -390,20 +427,27 @@ function claves(almacen: Claves, prefijo: string) {
   return lista;
 }
 
+/** Quita la sesión y devuelve cómo ponerla de nuevo, sin pisar una que haya aparecido mientras. */
+function quitarSesion(almacen: Claves) {
+  const sesion = claves(almacen, PREFIJO_SESION).map((k) => [k, almacen.getItem(k) ?? ""] as const);
+  sesion.forEach(([k]) => almacen.removeItem(k));
+  return () => {
+    if (!claves(almacen, PREFIJO_SESION).length) sesion.forEach(([k, v]) => almacen.setItem(k, v));
+  };
+}
+
 /**
  * Vacía las cinco tablas en una transacción y después quita las claves de la app. La sesión se quita
  * antes, para que un corte la deje como «perdida», y se devuelve si el vaciado falla.
  */
 export async function borrarTodoLocal(base: BaseLocal, almacen: Claves): Promise<void> {
-  const sesion = claves(almacen, PREFIJO_SESION).map((k) => [k, almacen.getItem(k) ?? ""] as const);
-  sesion.forEach(([k]) => almacen.removeItem(k));
+  const devolverSesion = quitarSesion(almacen);
   try {
     await transaccion(base, LEIDAS, "readwrite", (filas: Filas) => {
       for (const tabla of LEIDAS) filas[tabla].length = 0;
     });
   } catch (error) {
-    // Una sesión nueva o renovada mientras tanto no se pisa con la vieja.
-    if (!claves(almacen, PREFIJO_SESION).length) sesion.forEach(([k, v]) => almacen.setItem(k, v));
+    devolverSesion();
     throw error;
   }
   claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
@@ -411,17 +455,29 @@ export async function borrarTodoLocal(base: BaseLocal, almacen: Claves): Promise
 
 /**
  * Solo cuando la base no se puede leer. El borrado no se puede cancelar: si otra pestaña la tiene
- * abierta queda pendiente y devuelve `pendiente`.
+ * abierta, o no contesta a tiempo, queda pendiente y devuelve `pendiente`.
  */
-export async function borrarBaseIlegible(almacen: Claves, nombre = NOMBRE_BASE): Promise<"borrada" | "pendiente"> {
-  claves(almacen, PREFIJO_SESION).forEach((k) => almacen.removeItem(k));
+export async function borrarBaseIlegible(
+  base: { cerrar(): Promise<void> }, almacen: Claves, nombre = NOMBRE_BASE, ms = ESPERA_BASE_MS
+): Promise<"borrada" | "pendiente"> {
+  const devolverSesion = quitarSesion(almacen);
+  // Cerrar espera a la apertura, y esa puede no contestar nunca.
+  await conLimite(base.cerrar(), ms).catch(() => {});
   const fabrica = globalThis.indexedDB;
-  const estado = !fabrica ? "borrada" : await new Promise<"borrada" | "pendiente">((resolve, reject) => {
-    const pedido = fabrica.deleteDatabase(nombre);
-    pedido.onsuccess = () => resolve("borrada");
-    pedido.onblocked = () => resolve("pendiente");
-    pedido.onerror = () => reject(pedido.error);
-  });
+  let estado: "borrada" | "pendiente";
+  try {
+    estado = !fabrica ? "borrada" : await new Promise((resolve, reject) => {
+      const pedido = fabrica.deleteDatabase(nombre);
+      const reloj = setTimeout(() => resolve("pendiente"), ms);
+      const terminar = (fin: () => void) => { clearTimeout(reloj); fin(); };
+      pedido.onsuccess = () => terminar(() => resolve("borrada"));
+      pedido.onblocked = () => terminar(() => resolve("pendiente"));
+      pedido.onerror = () => terminar(() => reject(pedido.error));
+    });
+  } catch (error) {
+    devolverSesion();
+    throw error;
+  }
   claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
   return estado;
 }
@@ -437,7 +493,8 @@ export function idsParaImportar<R extends { id: string }>(
 ): R[] {
   const ocupados = new Set(existentes.map((r) => r.id));
   return recetas.map((r, i) => {
-    const libre = conservar && !!r.id && !ocupados.has(r.id);
+    // 100 es el tope de `local_id` en la base.
+    const libre = conservar && !!r.id && Array.from(r.id).length <= 100 && !esIdPeligroso(r.id) && !ocupados.has(r.id);
     const id = libre ? r.id : `lote-${marca}-${i}`;
     ocupados.add(id);
     return { ...r, id };

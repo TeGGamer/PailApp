@@ -16,7 +16,7 @@ import { crearBaseLocal, transaccion } from "../lib/db/base-local";
 import { CLAVE_AJUSTES, CLAVE_SIN_CUENTA } from "../lib/db/tipos-bd";
 import {
   borrarBaseIlegible, borrarTodoLocal, copiaConAviso, copiaLocal, idsParaImportar, restaurarLocal,
-  resumenParaBorrar, textoRestauracion,
+  resumenParaBorrar, restaurarConAviso, textoRestauracion,
 } from "../lib/respaldo-local";
 import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
 import { FabricaFalsa } from "./idb-falso";
@@ -520,8 +520,103 @@ test("con la base ilegible y ocupada el borrado queda pendiente; libre, se borra
   const ocupada = fabrica.conexion("x");
   ocupada.onversionchange = () => {};
   const almacen = almacenDe(CLAVES);
-  assert.equal(await borrarBaseIlegible(almacen, "x"), "pendiente");
+  const cerrada = { cerrar: async () => {} };
+  assert.equal(await borrarBaseIlegible(cerrada, almacen, "x"), "pendiente");
   assert.deepEqual([...almacen.datos.keys()], ["ajena"]);
   ocupada.close();
-  assert.equal(await borrarBaseIlegible(almacenDe(CLAVES), "libre"), "borrada");
+  assert.equal(await borrarBaseIlegible(cerrada, almacenDe(CLAVES), "libre"), "borrada");
+});
+
+/* ───────── Ajuste del Gate ───────── */
+
+test("una operación del archivo no puede apuntar a otro bache", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  const casos: [string, (o: any) => void][] = [
+    ["a1", (o) => { o.payload.bache.localId = "de-otro"; }],
+    ["a1", (o) => { o.payload.operacionId = "de-otra"; }],
+    ["a1", (o) => { o.accion = "alta"; o.payload = structuredClone(copia.baches.find((x: any) => x.localId === o.localId)); }],
+    ["c1", (o) => { o.payload.id = "de-otro"; }],
+    ["b2", (o) => { o.payload.id = "de-otro"; }],
+    ["i1", (o) => { o.accion = "rpc"; }],
+  ];
+  for (const [i, [operacion, cambio]] of casos.entries()) {
+    const c = structuredClone(copia);
+    cambio(c.cola.find((o: any) => o.operacionId === operacion));
+    const b = await equipo();
+    const r = await restaurarLocal(b.base, c);
+    assert.ok(r.descartados.some((d) => /dañados/.test(d)), `caso ${i}`);
+    assert.ok(!b.base.filas<any>("cola").some((o) => o.operacionId === operacion), `caso ${i}`);
+  }
+});
+
+test("un cambio encolado antes de que el alta tuviera id sigue entrando", async () => {
+  const a = await equipoConCuenta();
+  const b = await registrarBache(a, entrada, "a1");
+  await cambiarBache(a, b.localId, { notasCata: "antes de subir" }, "c1");
+  await registrarResultado(a, "a1", { estado: "sincronizado" });
+  a.base.retocar<any>("baches", (f) => { f[0].id = "srv-1"; });
+  await cambiarBache(a, b.localId, { notasCata: "después" }, "c2");
+  await borrarBache(a, b.localId, "b1");
+  const nuevo = await equipoConCuenta();
+  const r = await restaurarLocal(nuevo.base, await archivo(a.base));
+  assert.deepEqual([r.descartados, r.entraron.baches], [[], 1]);
+  assert.equal(nuevo.base.filas("cola").length, 3);
+});
+
+test("el id de una receta del archivo solo se conserva si cabe y no es peligroso", () => {
+  for (const id of ["x".repeat(101), "__proto__", "constructor"]) {
+    assert.equal(idsParaImportar([{ id }], [], true, 7)[0].id, "lote-7-0", id.slice(0, 20));
+  }
+  assert.equal(idsParaImportar([{ id: "x".repeat(100) }], [], true, 7)[0].id, "x".repeat(100));
+});
+
+/** Una fábrica a medida: los pedidos solo contestan lo que se les diga. */
+const fabricaQue = (deleteDatabase: () => unknown) =>
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: { open: () => ({}), deleteDatabase } });
+
+test("con una base que no contesta, borrar todo no se cuelga: queda pendiente", { timeout: 3000 }, async () => {
+  fabricaQue(() => ({}));
+  const base = crearBaseLocal("x");
+  void base.ejecutar(["cola"], "readonly", () => []).catch(() => {});
+  const almacen = almacenDe(CLAVES);
+  assert.equal(await borrarBaseIlegible(base, almacen, "x", 20), "pendiente");
+  assert.deepEqual([...almacen.datos.keys()], ["ajena"]);
+});
+
+test("si borrar la base falla, la sesión vuelve y no se quita nada", async () => {
+  fabricaQue(() => {
+    const pedido: { error?: Error; onerror?: () => void } = {};
+    queueMicrotask(() => { pedido.error = new Error("no"); pedido.onerror!(); });
+    return pedido;
+  });
+  const almacen = almacenDe(CLAVES);
+  await assert.rejects(borrarBaseIlegible({ cerrar: async () => {} }, almacen, "x", 20));
+  assert.deepEqual(Object.fromEntries(almacen.datos), CLAVES);
+});
+
+test("una restauración lenta no se anuncia como fallida; un fallo sí", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  const lenta = await restaurarConAviso({ ejecutar: () => new Promise<void>(() => {}) }, copia, 20);
+  assert.match(lenta.texto, /tardando demasiado.*antes de repetir/);
+  assert.equal(lenta.alerta, true);
+  const rota = await restaurarConAviso({ ejecutar: () => Promise.reject(new Error("x")) }, copia, 20);
+  assert.equal(rota.texto, "Los baches de la copia no se pudieron restaurar.");
+  assert.equal(rota.alerta, true);
+  const bien = await restaurarConAviso((await equipo()).base, copia);
+  assert.match(bien.texto, /Entraron 2 baches/);
+  assert.equal(bien.alerta, false);
+});
+
+test("lo «sin cuenta» que entra con una cuenta abierta se verá al salir de ella", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const r = await restaurarLocal((await equipoConCuenta()).base, await archivo(a.base));
+  assert.deepEqual([r.oculto, r.sinCuenta], [true, true]);
+  const { texto } = textoRestauracion(r);
+  assert.match(texto, /se verá al salir de la cuenta/);
+  assert.doesNotMatch(texto, /no está abierta/);
 });

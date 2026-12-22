@@ -65,7 +65,7 @@ import { esTauri } from "@/lib/plataforma";
 import { crearBaseLocal } from "@/lib/db/base-local";
 import {
   AVISO_PENDIENTE, borrarBaseIlegible, borrarTodoLocal, conLimite, copiaConAviso, idsParaImportar,
-  restaurarLocal, resumenParaBorrar, textoRestauracion,
+  restaurarConAviso, resumenParaBorrar,
 } from "@/lib/respaldo-local";
 import { AlquimistaIA } from "./alquimista-ia";
 import { CalculadoraMaceracion } from "./calculadora-maceracion";
@@ -411,12 +411,9 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, EstadoLimit
     }
     try {
       if (!this.state.baseIlegible) await borrarTodoLocal(baseLocal, window.localStorage);
-      else {
-        await baseLocal.cerrar().catch(() => {});
-        if (await borrarBaseIlegible(window.localStorage) === "pendiente") {
-          this.setState({ aviso: AVISO_PENDIENTE });
-          return;
-        }
+      else if (await borrarBaseIlegible(baseLocal, window.localStorage) === "pendiente") {
+        this.setState({ aviso: AVISO_PENDIENTE });
+        return;
       }
     } catch {
       this.setState({ confirmarBorrado: false, aviso: "No se pudo borrar: no se borró nada." });
@@ -1004,7 +1001,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
     }
     let resultado: ResultadoImportacion;
     // La parte de los baches de una copia: va antes que las recetas y se avisa aparte.
-    let baches: { texto: string; detalle: string[] } | null = null;
+    let baches: { texto: string; detalle: string[]; alerta: boolean } | null = null;
     const deBeerXml = esBeerXml(texto);
     if (deBeerXml) {
       const xml = recetasDeBeerXml(texto, recetaActiva, sello());
@@ -1033,15 +1030,10 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       resultado = interpretarArchivoImportado(datos);
       const d = datos as { formato?: unknown; almacenLocal?: unknown; recetas?: unknown } | null;
       if (d?.almacenLocal !== undefined && /^TapHaus-Bitacora-de-Olla-v\d+$/.test(String(d.formato))) {
-        try {
-          // Con límite: una base que no responde no puede dejar las recetas sin importar.
-          baches = textoRestauracion(await conLimite(restaurarLocal(baseLocal, d.almacenLocal), 15_000));
-        } catch {
-          baches = { texto: "Los baches de la copia no se pudieron restaurar.", detalle: [] };
-        }
+        baches = await restaurarConAviso(baseLocal, d.almacenLocal);
         // Una copia sin recetas pero con baches no es un error.
         if (Array.isArray(d.recetas) && d.recetas.length === 0) {
-          setAviso({ tono: baches.detalle.length ? "alerta" : "ok", texto: baches.texto, detalle: baches.detalle });
+          setAviso({ tono: baches.alerta ? "alerta" : "ok", texto: baches.texto, detalle: baches.detalle });
           return;
         }
       }
@@ -1086,7 +1078,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
         ? `Se importó «${importadas[0].nombre}».${marca}${reparo}`
         : `Se importaron ${importadas.length} recetas.${marca}${reparo}`;
     setAviso({
-      tono: resultado.avisos.length > 0 || baches?.detalle.length ? "alerta" : "ok",
+      tono: resultado.avisos.length > 0 || baches?.alerta ? "alerta" : "ok",
       texto: baches ? `${baches.texto} ${deRecetas}` : deRecetas,
       detalle: [...(baches?.detalle ?? []), ...resultado.avisos],
     });
