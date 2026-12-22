@@ -60,11 +60,11 @@ export const RPC_FASE_0 = [
   "corregir_alergenos_bache",
 ] as const;
 
-/** Claves de localStorage de los almacenes locales (Ola 1). */
-export const CLAVES_LOCALES = {
-  insumos: "taphaus_bitacora_insumos_v1",
-  baches: "taphaus_bitacora_baches_v1",
-  cola: "taphaus_bitacora_outbox_v1",
+/** Tablas de la base local en IndexedDB (lib/db/base-local.ts). */
+export const TABLAS_LOCALES = {
+  insumos: "insumos",
+  baches: "baches",
+  cola: "cola",
 } as const;
 
 /* ───────── Valores cerrados ───────── */
@@ -605,6 +605,10 @@ export interface OperacionCola {
   readonly creadaEn: string;
   intentos: number;
   sincronizacion: EstadoSincronizacion;
+  /** Hora en que salió por primera vez. Se guarda antes de enviar y no vuelve a null. Solo local. */
+  enviadaEn: string | null;
+  /** `operacionId` de las ediciones que se juntaron en esta. Solo local. */
+  absorbidas: string[];
 }
 
 /* ───────── Parámetros y resultados de las RPC (todas con `breweryId`) ───────── */
