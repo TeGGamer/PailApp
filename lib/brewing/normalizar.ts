@@ -271,14 +271,16 @@ function buscarEnCatalogo<T extends { id: string; nombre: string }>(
   }
   if (typeof nombre === "string" && nombre.trim().length >= 3) {
     const n = nombre.trim().toLowerCase();
-    return catalogo.find((c) => coincidePorPalabras(c.nombre.toLowerCase(), n));
+    return catalogo.find((c) => {
+      const completo = c.nombre.toLowerCase();
+      return empiezaPorPalabras(completo, n) || empiezaPorPalabras(n, completo);
+    });
   }
   return undefined;
 }
 
-/** El nombre corto tiene que ser el comienzo del largo en palabras completas: «Malt» no es «Maltodextrina». */
-function coincidePorPalabras(a: string, b: string): boolean {
-  const [corto, largo] = a.length <= b.length ? [a, b] : [b, a];
+/** `corto` es el comienzo de `largo` en palabras completas: «Malt» no lo es de «Maltodextrina». */
+export function empiezaPorPalabras(largo: string, corto: string): boolean {
   return largo.startsWith(corto) && !/^[\p{L}\p{M}\p{N}]/u.test(largo.slice(corto.length));
 }
 

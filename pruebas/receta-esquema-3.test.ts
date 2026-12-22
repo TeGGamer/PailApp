@@ -235,3 +235,35 @@ test("punta a punta: una malta llamada «Malt» llega al bache sin ficha y sin r
   const l = bache.insumos.find((i) => i.tipo === "fermentable")!;
   assert.deepEqual([l.nombre, l.insumoCatalogoId, l.alergenos.estado], ["Malt", null, "sin_revisar"]);
 });
+
+test("«sin alérgenos» no se hereda si cambió el nombre; los alérgenos declarados sí", () => {
+  const mapa = new Map<string, string>();
+  const ctx: ContextoLocal = {
+    cerveceria: { id: "", localId: "planta-a", moneda: "COP" },
+    almacen: {
+      getItem: (k) => mapa.get(k) ?? null,
+      setItem: (k, v) => mapa.set(k, v),
+      removeItem: (k) => mapa.delete(k),
+    },
+  };
+  const casos: [string, string, string, string[]][] = [
+    ["dextrosa", "Trigo crudo", "sin_revisar", []],
+    ["maltodextrina", "Maltodextrina de trigo", "sin_revisar", []],
+    ["maltodextrina", "Malt", "sin_revisar", []],
+    ["dextrosa", "Dextrosa", "sin_alergenos", []],
+    ["dextrosa", " dextrosa (CERELOSE) ", "sin_alergenos", []],
+    ["maltodextrina", "Maltodextrina", "sin_alergenos", []],
+    ["pale-ale-2row", "Base de la casa", "con_alergenos", ["gluten"]],
+    ["lactosa", "Dulce", "con_alergenos", ["leche"]],
+  ];
+  const { receta } = normalizarReceta({
+    ...v2,
+    fermentables: casos.map(([insumoId, nombre], i) => ({ id: `f${i}`, insumoId, nombre, kg: 1, ppg: 36, lovibond: 3 })),
+  });
+  const bache = registrarBache(ctx, { receta: receta!, fechaCoccion: "2026-12-31", metricas: metricas(receta!) }, "alta");
+  const lineas = bache.insumos.filter((i) => i.tipo === "fermentable");
+  assert.deepEqual(
+    lineas.map((l) => [l.insumoCatalogoId, l.nombre, l.alergenos.estado, [...l.alergenos.codigos]]),
+    casos.map(([insumoId, nombre, estado, codigos]) => [insumoId, nombre.trim(), estado, codigos]),
+  );
+});
