@@ -490,4 +490,48 @@ SELECT pruebas.falla('bajar a lectura y agregar un libre a un bache con costo co
    WHERE b.local_id = 'e-8'
 $q$, 'no se pudo marcar el costo');
 
+-- 24. Cambiar una línea a libre también deja el costo incompleto.
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+  pruebas.bache_json('e-10', '2026-10-15', 100000),
+  '[{"tipo":"adicion","nombre":"Panela","cantidad":1,"unidad":"g","etapa":"hervor"}]'::jsonb);
+SELECT pruebas.igual('antes del cambio el costo está completo',
+  (SELECT costo_completo FROM public.baches WHERE local_id = 'e-10'), true);
+UPDATE public.bache_insumos
+   SET tipo = 'libre', custom_ingredient_id = (SELECT id FROM public.insumos_propios WHERE local_id = 'ins-cacao')
+ WHERE nombre = 'Panela';
+SELECT pruebas.igual('una línea cambiada a libre deja el costo incompleto',
+  (SELECT costo_completo FROM public.baches WHERE local_id = 'e-10'), false);
+
+-- 25. Bajar a lectura a mitad de una escritura que pide el candado del bache: la RLS de la
+--     sentencia todavía la deja pasar, así que la frena el candado.
+SET CONSTRAINTS ALL IMMEDIATE;
+SET CONSTRAINTS ALL DEFERRED;
+SELECT pruebas.falla('bajar a lectura y cambiar una línea', $q$
+  WITH baja AS (
+    UPDATE public.cerveceria_miembros SET rol = 'lectura'
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  UPDATE public.bache_insumos SET cantidad = 2
+   WHERE nombre = 'Panela' AND brewery_id IN (SELECT brewery_id FROM baja)
+$q$, 'no se pudo tomar el bache');
+SELECT pruebas.falla('bajar a lectura y quitar una línea', $q$
+  WITH baja AS (
+    UPDATE public.cerveceria_miembros SET rol = 'lectura'
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  DELETE FROM public.bache_insumos
+   WHERE nombre = 'Panela' AND brewery_id IN (SELECT brewery_id FROM baja)
+$q$, 'no se pudo tomar el bache');
+SELECT pruebas.falla('bajar a lectura y enviar a Hola', $q$
+  WITH baja AS (
+    UPDATE public.cerveceria_miembros SET rol = 'lectura'
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                  hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta)
+  SELECT b.brewery_id, b.id, gen_random_uuid(), 'produccion', 'barril-99000ml', 'item-9', 'negocio-1',
+         'seccion-1', 1
+    FROM public.baches b JOIN baja s ON s.brewery_id = b.brewery_id WHERE b.local_id = 'e-9'
+$q$, 'ya no puede enviar');
+
 ROLLBACK;

@@ -17,9 +17,11 @@ DROP FUNCTION IF EXISTS public.es_miembro(uuid, text[]);
 
 DROP FUNCTION IF EXISTS interno.verificar_dueno_minimo();
 DROP FUNCTION IF EXISTS interno.miembros_fundar();
+DROP FUNCTION IF EXISTS interno.miembros_candado();
 DROP FUNCTION IF EXISTS interno.miembros_guarda();
 DROP FUNCTION IF EXISTS interno.cervecerias_guarda();
 DROP FUNCTION IF EXISTS interno.baches_costo_completo();
+DROP FUNCTION IF EXISTS interno.bache_insumos_sin_candado();
 DROP FUNCTION IF EXISTS interno.bache_insumos_libre_costo();
 DROP FUNCTION IF EXISTS interno.bache_insumos_guarda();
 DROP FUNCTION IF EXISTS interno.baches_al_borrar();

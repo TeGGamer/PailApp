@@ -2,10 +2,12 @@
 -- pruebas, con las migraciones aplicadas. No corre dentro de correr.sql.
 -- Cada bloque se pega en la sesión indicada, en el orden de los pasos.
 --
--- Preparación (en A, como postgres, una sola vez y FUERA de una transacción, porque las dos
--- sesiones tienen que ver los datos): correr el contenido de 00_ayudas.sql sin el ROLLBACK
--- de los archivos de prueba, y agregar a ab como SEGUNDO owner de la cervecería A. Deja datos:
--- borrarlos al final con el bloque LIMPIEZA.
+-- Preparación (como postgres, una sola vez). Las dos sesiones tienen que ver los datos, así que
+-- 00_ayudas.sql se corre dentro de una transacción que se CONFIRMA:
+--   psql "$PAILA_PRUEBAS_DB_URL" -X -1 -f supabase/pruebas/00_ayudas.sql
+-- Sin el -1 falla con «crear una cervecería exige una sesión»: pruebas.como() solo dura la
+-- transacción. Después, agregar a ab como SEGUNDO owner de la cervecería A. Deja datos: borrarlos
+-- al final con el bloque LIMPIEZA.
 --
 -- =====================================================================================
 -- Caso 1 · Dos owners se quitan el rol a la vez → uno de los dos falla y queda un owner.
@@ -83,6 +85,122 @@
 --             ROLLBACK;
 -- Verificación: la cantidad de la línea de h-2 sigue como estaba.
 --
--- LIMPIEZA: como postgres, borrar los usuarios de prueba de auth.users y las cervecerías
--- creadas. Los baches cerrados no se borran (2a). El h-1 del caso 3 (envases y un envío, que solo se
--- agregan) y el h-2 del caso 4 (cerrado) salen con la purga o borrando el proyecto.
+-- =====================================================================================
+-- Caso 5 · Irse mientras se agrega un libre → no se agrega.
+-- =====================================================================================
+-- Hoy lo frena bache_insumos_guarda, que es la que espera el candado y vuelve a preguntar por la
+-- membresía. La comprobación de bache_insumos_libre_costo queda como segunda barrera, sin prueba
+-- propia.
+-- Preparación (como postgres, confirmada): un bache h-5 de A, `fermentando` y con costo_completo,
+-- un insumo propio de tipo libre 'ins-h5' en A, y ab otra vez miembro de A sin ser el único owner.
+-- Paso 1 (A): BEGIN;                                  -- como postgres: retiene el bache
+--             SELECT 1 FROM public.baches WHERE local_id = 'h-5' FOR UPDATE;
+-- Paso 2 (B): BEGIN; (claims de ab, rol authenticated)
+--             INSERT INTO public.bache_insumos
+--               (brewery_id, batch_id, tipo, custom_ingredient_id, nombre, cantidad, unidad, etapa)
+--             SELECT b.brewery_id, b.id, 'libre', i.id, 'Cacao', 1, 'kg', 'maduracion'
+--               FROM public.baches b
+--               JOIN public.insumos_propios i ON i.brewery_id = b.brewery_id AND i.local_id = 'ins-h5'
+--              WHERE b.local_id = 'h-5';
+--             -- B espera el candado
+-- Paso 3 (A): DELETE FROM public.cerveceria_miembros
+--               WHERE user_id = '00000000-0000-4000-a000-0000000000ab' AND brewery_id = '<id de A>';
+--             COMMIT;
+-- Paso 4 (B): esperado: ERROR «quien escribe no es miembro de la cervecería» (42501).
+--             ROLLBACK;
+-- Verificación: h-5 no tiene líneas y sigue con costo_completo.
+--
+-- Casos 6 a 12 · dos miembros a la vez. Preparación (como postgres, confirmada): ab otra vez
+-- miembro de A; las cervecerías C, D y E con a1 como único miembro (crear_cerveceria con sus
+-- claims); en A, los baches h-8 (`empacado`, con una línea), h-9 (`fermentando`, costo_completo
+-- falso y sin libres), h-10 (`empacado`, sin envíos) y h-12 (`fermentando`, costo_completo), y un
+-- insumo propio libre 'ins-h5'. Cada sesión empieza con BEGIN, sus claims y SET LOCAL ROLE
+-- authenticated, salvo que diga «como postgres». Donde el segundo espera, el paso siguiente del
+-- primero es COMMIT. Al terminar, ROLLBACK o COMMIT de la segunda.
+--
+-- =====================================================================================
+-- Caso 6 · Archivar mientras se agrega un miembro → nunca archivada con miembros.
+-- =====================================================================================
+-- Paso 1 (A, a1): UPDATE public.cervecerias SET archivada_en = now() WHERE local_id = 'cerv-c';
+-- Paso 2 (B, a1): INSERT INTO public.cerveceria_miembros (brewery_id, user_id, rol, nombre_mostrado)
+--                 SELECT id, '00000000-0000-4000-a000-0000000000ab', 'cervecero', 'Andrés'
+--                   FROM public.cervecerias WHERE local_id = 'cerv-c';            -- espera
+-- Paso 3 (A): COMMIT;  → B: ERROR «no entra el miembro» (42501).
+-- Al revés (primero el INSERT, después el UPDATE; antes, desarchivar cerv-c): el UPDATE espera y,
+-- tras el COMMIT, ERROR «con otros miembros no se archiva».
+--
+-- =====================================================================================
+-- Caso 7 · El último owner se va mientras él mismo agrega a alguien.
+-- =====================================================================================
+-- Paso 1 (A, a1): DELETE FROM public.cerveceria_miembros
+--                  WHERE user_id = auth.uid() AND brewery_id = '<id de D>';
+--                 SET CONSTRAINTS ALL IMMEDIATE;     -- archiva D y retiene la fila
+-- Paso 2 (B, a1): INSERT de ab como cervecero de D (como en el caso 6);            -- espera
+-- Paso 3 (A): COMMIT;  → B: ERROR «no entra el miembro». D queda archivada y sin miembros.
+-- Al revés (primero el INSERT; con D creada de nuevo): el COMMIT de A espera y, tras el COMMIT de
+-- B, falla con «la cervecería se queda sin owner».
+--
+-- =====================================================================================
+-- Caso 8 · Cerrar un bache mientras otro agrega, cambia o quita una línea.
+-- =====================================================================================
+-- Paso 1 (A, a1): UPDATE public.baches SET estado = 'cerrado' WHERE local_id = 'h-8';
+-- Paso 2 (B, ab): UPDATE public.bache_insumos SET cantidad = cantidad + 1
+--                  WHERE batch_id = (SELECT id FROM public.baches WHERE local_id = 'h-8'); -- espera
+-- Paso 3 (A): COMMIT;  → B: ERROR «bache cerrado: sus líneas no cambian».
+-- Repetir con un INSERT («bache cerrado: no se agregan líneas») y con un DELETE («no se borran»),
+-- cada vez con un bache empacado nuevo. Al revés (primero la línea): el cierre espera y entra
+-- después, con la línea ya cambiada.
+--
+-- =====================================================================================
+-- Caso 9 · Marcar el costo completo mientras otro agrega un libre → nunca completo con un libre.
+-- =====================================================================================
+-- Paso 1 (A, a1): UPDATE public.baches SET costo_completo = true WHERE local_id = 'h-9';
+-- Paso 2 (B, ab): INSERT de un libre en h-9 (como en el caso 5);                   -- espera
+-- Paso 3 (A): COMMIT;  → B pasa; COMMIT. h-9 queda con costo_completo falso.
+-- Al revés (primero el libre; con otro bache igual): el UPDATE espera y, tras el COMMIT de B,
+-- ERROR «un bache con ingredientes libres no tiene el costo completo».
+--
+-- =====================================================================================
+-- Caso 10 · Borrar un bache mientras otro importa su envío → nunca borrado y en Hola.
+-- =====================================================================================
+-- Paso 1 (A, a1): UPDATE public.baches SET deleted_at = now() WHERE local_id = 'h-10';
+-- Paso 2 (B, ab): INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio,
+--                   presentacion_clave, hola_item_id, hola_negocio_id, hola_seccion_id,
+--                   quantity_delta, estado, intentos)
+--                 SELECT brewery_id, id, gen_random_uuid(), 'produccion', 'barril-20000ml', 'item-1',
+--                        'negocio-1', 'seccion-1', 1, 'exito', 1
+--                   FROM public.baches WHERE local_id = 'h-10';                   -- espera
+-- Paso 3 (A): COMMIT;  → B: ERROR «el bache está borrado, no se envía».
+-- Al revés (primero el envío; con otro bache igual): el borrado espera y, tras el COMMIT de B,
+-- ERROR «el bache ya está en Hola». Con estado 'dudosa', «envíos a Hola en curso o dudosos».
+--
+-- =====================================================================================
+-- Caso 11 · El único owner se va mientras él mismo desarchiva → no queda activa y sin nadie.
+-- =====================================================================================
+-- Preparación: a1 archiva E y confirma.
+-- Paso 1 (A, como postgres): SELECT 1 FROM public.cervecerias WHERE local_id = 'cerv-e' FOR UPDATE;
+-- Paso 2 (B, a1): UPDATE public.cervecerias SET archivada_en = NULL WHERE local_id = 'cerv-e';
+--                 -- espera
+-- Paso 3 (A): DELETE FROM public.cerveceria_miembros WHERE brewery_id = '<id de E>';
+--             COMMIT;  → B: ERROR «quien escribe no es miembro de la cervecería».
+-- Verificación: E sigue archivada.
+--
+-- =====================================================================================
+-- Caso 12 · Dos personas agregan un libre a la vez al mismo bache → entran los dos.
+-- =====================================================================================
+-- Paso 1 (A, a1): INSERT de un libre en h-12 (como en el caso 5);
+-- Paso 2 (B, ab): el mismo INSERT;                                                 -- espera
+-- Paso 3 (A): COMMIT;  → B pasa, sin error 40P01; COMMIT.
+-- Verificación: h-12 tiene las dos líneas y costo_completo falso.
+--
+-- =====================================================================================
+-- Sin prueba automática
+-- =====================================================================================
+-- * interno.verificar_balance, control de `v_umbral` NULL: la membresía tiene que desaparecer
+--   entre leer el bache y leer el umbral. El asesor lo comprobó con una pausa artificial: sin ese
+--   control se guarda una merma de 17,5 % sin firma.
+--
+-- LIMPIEZA: como postgres, borrar los usuarios de prueba de auth.users, las cervecerías creadas y
+-- el esquema `pruebas` (DROP SCHEMA pruebas CASCADE). Los baches cerrados no se borran (2a). El h-1
+-- del caso 3 (envases y un envío, que solo se agregan), el h-2 del caso 4 y los de los casos 8 y 10
+-- salen con la purga o borrando el proyecto.

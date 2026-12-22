@@ -628,7 +628,14 @@ DECLARE
   v_estado text;
   v_batch  uuid := CASE WHEN TG_OP = 'DELETE' THEN OLD.batch_id ELSE NEW.batch_id END;
 BEGIN
-  SELECT b.estado INTO v_estado FROM public.baches b WHERE b.id = v_batch;
+  -- El bache se toma con candado: quien lo cierra o marca el costo completo espera, y al revés.
+  -- NO KEY UPDATE y no SHARE: después se actualiza, y dos altas de libres se trabarían entre sí.
+  SELECT b.estado INTO v_estado FROM public.baches b WHERE b.id = v_batch FOR NO KEY UPDATE;
+  IF NOT FOUND THEN
+    -- Sin permiso de escritura no se puede tomar: se lee sin candado y lo frena la RLS, o
+    -- bache_insumos_sin_candado si el permiso se perdió a mitad.
+    SELECT b.estado INTO v_estado FROM public.baches b WHERE b.id = v_batch;
+  END IF;
   PERFORM interno.exigir_miembro(CASE WHEN TG_OP = 'DELETE' THEN OLD.brewery_id ELSE NEW.brewery_id END);
 
   IF TG_OP = 'INSERT' THEN
@@ -683,8 +690,31 @@ BEGIN
   RETURN NULL;
 END;
 $$;
-CREATE TRIGGER bache_insumos_libre_costo AFTER INSERT ON public.bache_insumos
+CREATE TRIGGER bache_insumos_libre_costo AFTER INSERT OR UPDATE OF tipo ON public.bache_insumos
   FOR EACH ROW WHEN (NEW.tipo = 'libre') EXECUTE FUNCTION interno.bache_insumos_libre_costo();
+
+-- A quien bajan a lectura, o le archivan la cervecería, a mitad de la escritura no se le devuelve
+-- la fila al pedir el candado, y sin candado no se sabe si cerraron el bache: no se guarda. Va en
+-- AFTER, detrás de la RLS, y por nombre corre después de bache_insumos_libre_costo.
+CREATE FUNCTION interno.bache_insumos_sin_candado()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF row_security_active('public.baches') THEN
+    PERFORM 1 FROM public.baches
+      WHERE id = CASE WHEN TG_OP = 'DELETE' THEN OLD.batch_id ELSE NEW.batch_id END
+      FOR NO KEY UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'no se pudo tomar el bache: no se guarda' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER bache_insumos_sin_candado AFTER INSERT OR UPDATE OR DELETE ON public.bache_insumos
+  FOR EACH ROW EXECUTE FUNCTION interno.bache_insumos_sin_candado();
 
 CREATE FUNCTION interno.baches_costo_completo()
 RETURNS trigger
@@ -753,6 +783,9 @@ BEGIN
         PERFORM interno.exigir_miembro(NEW.id);         -- sin ser miembro no se ven los demás
         NEW.archivada_en := now();
       END IF;
+    ELSE
+      -- Irse y desarchivar a la vez dejaba una cervecería activa y sin nadie, que no se purga.
+      PERFORM interno.exigir_miembro(NEW.id);
     END IF;
   END IF;
   NEW.updated_at := now();
@@ -801,6 +834,32 @@ END;
 $$;
 CREATE TRIGGER miembros_fundar AFTER INSERT ON public.cerveceria_miembros
   FOR EACH ROW WHEN (NEW.rol = 'owner') EXECUTE FUNCTION interno.miembros_fundar();
+
+-- Agregar a alguien toma la cervecería con candado, el mismo orden que archivar y que la regla del
+-- último owner: ninguno de los dos pasa sin ver al otro. La condición va en la consulta del candado
+-- para que, al terminar la espera, se evalúe sobre la fila nueva. Va en AFTER: quien crea la
+-- cervecería ya es owner y puede tomarlo.
+CREATE FUNCTION interno.miembros_candado()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT row_security_active('public.cervecerias') THEN
+    RETURN NULL;
+  END IF;
+  PERFORM 1 FROM public.cervecerias
+    WHERE id = NEW.brewery_id AND archivada_en IS NULL
+    FOR NO KEY UPDATE;
+  IF NOT FOUND OR NOT public.es_miembro(NEW.brewery_id, ARRAY['owner']) THEN
+    RAISE EXCEPTION 'la cervecería está archivada o quien escribe ya no es owner: no entra el miembro'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER miembros_candado AFTER INSERT ON public.cerveceria_miembros
+  FOR EACH ROW EXECUTE FUNCTION interno.miembros_candado();
 
 -- Política H: siempre queda al menos un owner (guardas §3).
 -- * Diferido: un traspaso (ascender a B y bajar a A) pasa en cualquier orden.

@@ -28,6 +28,11 @@ INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, 
 SELECT brewery_id, id, gen_random_uuid(), 'produccion', 'barril-10000ml', 'item-1', 'negocio-1', 'seccion-1', 2
   FROM public.baches WHERE local_id = 'pb-1';
 
+-- Los diferidos de b1 se comprueban con b1 todavía miembro: desde PostgreSQL 18 corren con el rol
+-- que escribió, y después de borrar su cuenta ya no vería sus propios baches.
+SET CONSTRAINTS ALL IMMEDIATE;
+SET CONSTRAINTS ALL DEFERRED;
+
 -- El único dueño se queda solo y borra su cuenta: B queda archivada (política H).
 DELETE FROM public.cerveceria_miembros
  WHERE user_id = '00000000-0000-4000-a000-0000000000ab' AND brewery_id = (SELECT cerv_b FROM pruebas.ids);

@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS public.bache_envases CASCADE;
 DROP FUNCTION IF EXISTS interno.baches_borrar_con_hola();
 DROP FUNCTION IF EXISTS interno.envios_al_actualizar();
 DROP FUNCTION IF EXISTS interno.envios_al_insertar();
+DROP FUNCTION IF EXISTS interno.envios_candado();
 DROP FUNCTION IF EXISTS interno.balance_trigger();
 DROP FUNCTION IF EXISTS interno.verificar_balance(uuid, uuid, boolean);
 DROP FUNCTION IF EXISTS interno.solo_agregar();
