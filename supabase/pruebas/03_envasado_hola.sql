@@ -400,17 +400,44 @@ SELECT pruebas.igual('merma negativa del fermentador devuelve el bloqueo',
 SELECT pruebas.igual('los tres no escribieron nada',
   (SELECT estado FROM public.baches WHERE local_id = 'e-8'), 'fermentando');
 
--- 22. Quien se va en la misma sentencia tampoco borra un bache con envíos a Hola. La guarda de
---     borrado ya no ve los envíos; lo frena la comprobación diferida del balance.
+-- 22. Las guardas de los baches no se saltan si quien escribe se va en la misma sentencia: el
+--     DELETE del WITH ya lo ve la consulta del trigger, pero no la RLS de la sentencia. El mensaje
+--     es el de la guarda, no el de la comprobación diferida del balance.
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
-SELECT pruebas.falla('borrar un bache en Hola e irse en la misma sentencia', $q$
+SELECT pruebas.falla('irse y borrar un bache con envíos a Hola', $q$
   WITH salida AS (
     DELETE FROM public.cerveceria_miembros
      WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
     RETURNING brewery_id)
   UPDATE public.baches SET deleted_at = now()
    WHERE local_id = 'e-2' AND brewery_id IN (SELECT brewery_id FROM salida)
-$q$, 'ya no es miembro');
+$q$, 'quien escribe no es miembro');
+SELECT pruebas.falla('irse y envasar en un bache sin empacar', $q$
+  WITH salida AS (
+    DELETE FROM public.cerveceria_miembros
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  INSERT INTO public.bache_envases (brewery_id, batch_id, operacion_id, movimiento, tipo, volumen_ml, cantidad)
+  SELECT b.brewery_id, b.id, gen_random_uuid(), 'alta', 'barril', 20000, 1
+    FROM public.baches b JOIN salida s ON s.brewery_id = b.brewery_id WHERE b.local_id = 'e-8'
+$q$, 'quien escribe no es miembro');
+SELECT pruebas.falla('irse y agregar una línea a un bache cerrado', $q$
+  WITH salida AS (
+    DELETE FROM public.cerveceria_miembros
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  INSERT INTO public.bache_insumos (brewery_id, batch_id, tipo, nombre, cantidad, unidad, etapa)
+  SELECT b.brewery_id, b.id, 'adicion', 'Clarificante', 1, 'g', 'hervor'
+    FROM public.baches b JOIN salida s ON s.brewery_id = b.brewery_id WHERE b.local_id = 'e-7'
+$q$, 'quien escribe no es miembro');
+SELECT pruebas.falla('irse y marcar el costo como completo', $q$
+  WITH salida AS (
+    DELETE FROM public.cerveceria_miembros
+     WHERE user_id = auth.uid() AND brewery_id = (SELECT cerv_a FROM pruebas.ids)
+    RETURNING brewery_id)
+  UPDATE public.baches SET costo_completo = true
+   WHERE local_id = 'e-8' AND brewery_id IN (SELECT brewery_id FROM salida)
+$q$, 'quien escribe no es miembro');
 
 ROLLBACK;

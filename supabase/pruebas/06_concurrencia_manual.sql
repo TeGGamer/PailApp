@@ -43,5 +43,25 @@
 -- Verificación: SELECT local_id, codigo FROM public.baches WHERE local_id IN ('c-1','c-2');
 --   esperado: dos códigos distintos y consecutivos del mismo año.
 --
+-- =====================================================================================
+-- Caso 3 · Irse mientras se borra un bache que está en Hola → no se borra.
+-- =====================================================================================
+-- Preparación (como postgres, confirmada): un bache h-1 de A, `empacado`, con un envío de
+-- producción en `exito` (cerrar_envasado y después INSERT en envios_hola con estado 'exito',
+-- intentos 1). ab tiene que ser miembro de A sin ser el único owner (ojo con lo que dejó el caso 1).
+-- Paso 1 (A): BEGIN;                                  -- como postgres: retiene la fila
+--             SELECT 1 FROM public.baches WHERE local_id = 'h-1' FOR UPDATE;
+-- Paso 2 (B): BEGIN; (claims de ab, rol authenticated)
+--             UPDATE public.baches SET deleted_at = now() WHERE local_id = 'h-1';
+--             -- B espera el candado: su foto de la sentencia todavía tiene a ab como miembro
+-- Paso 3 (A): DELETE FROM public.cerveceria_miembros
+--               WHERE user_id = '00000000-0000-4000-a000-0000000000ab' AND brewery_id = '<id de A>';
+--             COMMIT;
+-- Paso 4 (B): esperado: ERROR «quien escribe no es miembro de la cervecería» (42501). Sin la
+--             guarda, el UPDATE pasaría y lo frenaría recién el COMMIT, con «ya no es miembro».
+--             ROLLBACK;
+-- Verificación: SELECT deleted_at FROM public.baches WHERE local_id = 'h-1';  -- esperado: NULL
+--
 -- LIMPIEZA: como postgres, borrar los usuarios de prueba de auth.users y las cervecerías
--- creadas. Los baches cerrados no se borran (2a); en estas pruebas no se cierra ninguno.
+-- creadas. Los baches cerrados no se borran (2a); en estas pruebas no se cierra ninguno. El h-1 del
+-- caso 3 tiene envases y un envío, que solo se agregan: sale con la purga o borrando el proyecto.

@@ -117,6 +117,7 @@ BEGIN
       RAISE EXCEPTION 'una reversa copia exactamente la fila que revierte' USING ERRCODE = '23514';
     END IF;
   END IF;
+  PERFORM interno.exigir_miembro(NEW.brewery_id);
   RETURN NEW;
 END;
 $$;
@@ -423,8 +424,6 @@ CREATE TRIGGER envios_hola_sin_truncate BEFORE TRUNCATE ON public.envios_hola
 -- Condición de Deivis en la 2(a): no se marca deleted_at en un bache que tiene neto ≠ 0 en
 -- Hola (suma de envíos en éxito por presentación), ni con envíos en curso o dudosos.
 -- Para borrarlo, primero va la reversa completa.
--- Se apoya en baches_balance: si quien escribe deja de ser miembro en la misma sentencia, aquí
--- ya no se ven los envíos y es la comprobación diferida la que lo frena.
 -- -------------------------------------------------------------------------------------
 CREATE FUNCTION interno.baches_borrar_con_hola()
 RETURNS trigger
@@ -443,6 +442,7 @@ BEGIN
     RAISE EXCEPTION 'el bache ya está en Hola: primero se manda la reversa completa (decisión 2a)'
       USING ERRCODE = '23514';
   END IF;
+  PERFORM interno.exigir_miembro(NEW.brewery_id);       -- sin ser miembro no se ven los envíos
   RETURN NEW;
 END;
 $$;

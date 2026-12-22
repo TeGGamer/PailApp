@@ -30,6 +30,7 @@ DROP FUNCTION IF EXISTS interno.baches_al_insertar();
 DROP FUNCTION IF EXISTS interno.sync_al_actualizar();
 DROP FUNCTION IF EXISTS interno.sync_al_insertar();
 DROP FUNCTION IF EXISTS interno.nombre_autor(uuid);
+DROP FUNCTION IF EXISTS interno.exigir_miembro(uuid);
 DROP FUNCTION IF EXISTS interno.puede_escribir(uuid, text[]);
 DROP FUNCTION IF EXISTS interno.alergenos_ok(text, text[], text);
 DROP FUNCTION IF EXISTS interno.texto_ok(text, integer);
