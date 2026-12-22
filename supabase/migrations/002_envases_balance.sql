@@ -318,6 +318,12 @@ BEGIN
     RAISE EXCEPTION 'envios_hola: un envío no se importa en curso; el registro local lo pasa a dudosa'
       USING ERRCODE = '23514';
   END IF;
+  -- El registro local del Lote C solo guarda cantidades de 1 o más: ninguna reversa importada es
+  -- legítima, y una en éxito dejaría borrar un bache que sí está en Hola.
+  IF NEW.importado AND NEW.tipo_envio = 'reversa' THEN
+    RAISE EXCEPTION 'envios_hola: una reversa no se importa; se crea en Paila'
+      USING ERRCODE = '23514';
+  END IF;
   IF NOT NEW.importado THEN
     NEW.ultimo_error := NULL;
     NEW.hola_movimiento_id := NULL;

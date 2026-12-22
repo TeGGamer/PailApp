@@ -119,6 +119,8 @@ RESET ROLE;
 UPDATE public.envios_hola SET estado = 'enviando' WHERE tipo_envio = 'reversa';
 UPDATE public.envios_hola SET estado = 'exito' WHERE tipo_envio = 'reversa';
 SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT pruebas.igual('la reversa creada en Paila llega a exito sin ser importada',
+  (SELECT estado || '/' || importado::text FROM public.envios_hola WHERE tipo_envio = 'reversa'), 'exito/false');
 SELECT pruebas.pasa('con neto 0 en Hola se puede borrar', $q$
   UPDATE public.baches SET deleted_at = now() WHERE local_id = 'e-1'
 $q$);
@@ -166,6 +168,20 @@ $q$);
 SELECT pruebas.igual('el importado conserva exito',
   (SELECT estado || '/' || importado::text FROM public.envios_hola
     WHERE operacion_id = '66666666-6666-4666-8666-666666666666'), 'exito/true');
+SELECT pruebas.falla('no se importa una reversa en exito', $q$
+  INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                  hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta,
+                                  estado, intentos, hola_movimiento_id)
+  SELECT brewery_id, id, gen_random_uuid(), 'reversa', 'botella-330ml', 'item-3', 'negocio-1',
+         'seccion-1', -24, 'exito', 1, 'mov-falso' FROM public.baches WHERE local_id = 'e-2'
+$q$, 'reversa no se importa');
+SELECT pruebas.falla('ni en pendiente con intentos', $q$
+  INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
+                                  hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta,
+                                  estado, intentos)
+  SELECT brewery_id, id, gen_random_uuid(), 'reversa', 'botella-330ml', 'item-3', 'negocio-1',
+         'seccion-1', -24, 'pendiente', 1 FROM public.baches WHERE local_id = 'e-2'
+$q$, 'reversa no se importa');
 SELECT pruebas.falla('no se importa en curso', $q$
   INSERT INTO public.envios_hola (brewery_id, batch_id, operacion_id, tipo_envio, presentacion_clave,
                                   hola_item_id, hola_negocio_id, hola_seccion_id, quantity_delta, estado, intentos)
