@@ -17,7 +17,11 @@ import { CLAVE_AJUSTES, CLAVE_SIN_CUENTA } from "../lib/db/tipos-bd";
 import {
   borrarBaseIlegible, borrarTodoLocal, copiaConAviso, copiaLocal, idsParaImportar, restaurarLocal,
   resumenParaBorrar, restaurarConAviso, textoRestauracion,
+  avisoCopiaSinRecetas, listaTrasFallar, recetasQueQuedan, textoParaBorrar,
 } from "../lib/respaldo-local";
+import { marcarNombresImportados } from "../lib/brewing/normalizar";
+import { recetasIniciales } from "../lib/brewing/receta-nueva";
+import type { RecetaCervecera } from "../lib/brewing/types";
 import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
 import { FabricaFalsa } from "./idb-falso";
 
@@ -467,10 +471,11 @@ const CLAVES = { taphaus_sesion: "vieja", taphaus_bitacora_recetas_v1: "[]", aje
 test("el resumen cuenta los baches sin subir y los de otra cuenta", async () => {
   const a = await equipo();
   await lleno(a);
-  assert.deepEqual(await resumenParaBorrar(a.base), { sinSubir: 2, deOtraCuenta: 0 });
+  assert.deepEqual(await resumenParaBorrar(a.base), { sinSubir: 2, deOtraCuenta: 0, sinCuenta: 0 });
   await a.base.ejecutar(["cervecerias"], "readwrite", () => [{ tabla: "cervecerias", poner: cuenta }]);
   await activar(a.base, "c-1");
-  assert.deepEqual(await resumenParaBorrar(a.base), { sinSubir: 2, deOtraCuenta: 2 });
+  // Los de antes de entrar son «sin cuenta», no de otra cuenta.
+  assert.deepEqual(await resumenParaBorrar(a.base), { sinSubir: 2, deOtraCuenta: 0, sinCuenta: 2 });
 });
 
 test("borrar todo vacía las cinco tablas y quita las claves de la app y la sesión", async () => {
@@ -619,4 +624,141 @@ test("lo «sin cuenta» que entra con una cuenta abierta se verá al salir de el
   const { texto } = textoRestauracion(r);
   assert.match(texto, /se verá al salir de la cuenta/);
   assert.doesNotMatch(texto, /no está abierta/);
+});
+
+/* ───────── Segundo ajuste (revisiones/ola2-respaldo-lupa-claude.md) ───────── */
+
+/** Lo mismo que hace «Importar» con las recetas de una copia. */
+function importar(enElEquipo: RecetaCervecera[], recetas: RecetaCervecera[], almacenLocal: unknown) {
+  const quedan = recetasQueQuedan(enElEquipo, almacenLocal);
+  const conId = idsParaImportar(recetas, quedan, almacenLocal !== undefined, 5)
+    .map((r) => ({ ...r, actualizadaEn: "2026-12-22T10:00:00Z" }));
+  const { recetas: importadas } = marcarNombresImportados(conId, quedan);
+  return { quedan, importadas, lista: [...importadas, ...quedan] };
+}
+
+test("en un equipo nuevo la primera receta conserva su id y repetir su bache avisa", async () => {
+  const mia = { ...recetasIniciales()[0], nombre: "Mi IPA", volumenFinalLitros: 110, actualizadaEn: "2026-12-20T10:00:00Z" };
+  const a = await equipo();
+  await registrarBache(a, { ...entrada, receta: mia }, "a1");
+  const copia = await archivo(a.base);
+  const b = await equipo();
+  await restaurarLocal(b.base, copia);
+  const { lista, importadas } = importar(recetasIniciales(), [mia], copia);
+  assert.deepEqual(lista.map((r) => [r.id, r.nombre]), [[mia.id, "Mi IPA"]]);
+  await assert.rejects(registrarBache(b, { ...entrada, receta: importadas[0] }, "a2"), PosibleDuplicado);
+});
+
+test("la receta inicial editada, o una copia sin baches, quedan como hoy", () => {
+  const [inicial] = recetasIniciales();
+  const editada = { ...inicial, nombre: "Stout de B", actualizadaEn: "2026-12-21T10:00:00Z" };
+  const conBaches = { baches: [{}] };
+  assert.deepEqual(recetasQueQuedan([inicial, RECETAS_EJEMPLO[0]], conBaches), [RECETAS_EJEMPLO[0]]);
+  assert.deepEqual(recetasQueQuedan([editada], conBaches), [editada]);
+  for (const sin of [undefined, null, {}, { baches: [] }, { baches: "no" }]) {
+    assert.deepEqual(recetasQueQuedan([inicial], sin), [inicial]);
+  }
+  assert.equal(importar([editada], [inicial], conBaches).importadas[0].id, "lote-5-0");
+});
+
+test("si no se puede guardar, vuelve la lista de antes, con la inicial en su sitio", () => {
+  const [inicial] = recetasIniciales();
+  const mia = { ...inicial, nombre: "Mi IPA", actualizadaEn: "2026-12-20T10:00:00Z" };
+  for (const antes of [[inicial], [RECETAS_EJEMPLO[0], inicial, RECETAS_EJEMPLO[1]]]) {
+    const { lista, importadas } = importar(antes, [mia], { baches: [{}] });
+    assert.deepEqual(listaTrasFallar(antes, lista, importadas), antes);
+  }
+  // Lo que llegó de otra pestaña mientras tanto se queda.
+  const { lista, importadas } = importar([inicial], [mia], { baches: [{}] });
+  assert.deepEqual(listaTrasFallar([inicial], [RECETAS_EJEMPLO[0], ...lista], importadas), [inicial, RECETAS_EJEMPLO[0]]);
+});
+
+test("un bache no acepta textos más largos que los de la base, contados por caracteres", async () => {
+  const ctx = await equipo();
+  let n = 0;
+  const registrar = (cambios: object) => registrarBache(ctx,
+    { ...entrada, receta: { ...entrada.receta, ...cambios }, confirmadoDistinto: true }, `t${n++}`);
+  for (const [campo, max, que] of [
+    ["nombre", 200, /nombre de la receta.*200/], ["estiloNombre", 120, /nombre del estilo.*120/],
+    ["estiloId", 80, /identificador del estilo.*80/],
+  ] as const) {
+    const guardado = await registrar({ [campo]: "🍺".repeat(max) });
+    assert.equal(Array.from(String(guardado[campo === "nombre" ? "nombreReceta" : campo])).length, max);
+    const antes = tablas(ctx.base);
+    await assert.rejects(registrar({ [campo]: "x".repeat(max + 1) }), que);
+    assert.deepEqual(tablas(ctx.base), antes);
+  }
+});
+
+test("sin id y con el alta ya cerrada no entra: no subiría nunca, y el aviso lo dice", async () => {
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  const copia = await archivo(a.base);
+  Object.assign(copia.cola[0], { sincronizacion: { estado: "sincronizado" }, payload: null });
+  const b = await equipo();
+  const r = await restaurarLocal(b.base, copia);
+  assert.equal(r.entraron.baches, 0);
+  assert.match(r.descartados[0], /ya subió.*identificador/);
+  assert.equal(b.base.filas("cola").length, 0);
+});
+
+test("una operación que no quedó con ningún registro se cuenta, aunque tenga otra entidad", async () => {
+  const a = await equipo();
+  const bache = await registrarBache(a, entrada, "a1");
+  await cambiarBache(a, bache.localId, { notasCata: "Rica" }, "c1");
+  const copia = await archivo(a.base);
+  copia.cola[1].entidad = "insumo_propio";
+  const r = await restaurarLocal((await equipo()).base, copia);
+  assert.equal(r.cambiosDanados, 1);
+  assert.equal(textoRestauracion(r).alerta, true);
+});
+
+test("lo «sin cuenta» no se llama «de otra cuenta» al copiar ni al borrar", async () => {
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  await a.base.ejecutar(["cervecerias"], "readwrite", () => [{ tabla: "cervecerias", poner: cuenta }]);
+  await activar(a.base, "c-1");
+  assert.equal((await copiaConAviso(a.base)).aviso, "La copia no lleva 1 bache oculto guardado sin cuenta.");
+  assert.match(textoParaBorrar(await resumenParaBorrar(a.base))!, /1 guardado sin cuenta no sale en la copia/);
+  assert.doesNotMatch(textoParaBorrar(await resumenParaBorrar(a.base))!, /otra cuenta/);
+  // Uno de cada: la cuenta X y la «sin cuenta», con la cuenta Y abierta.
+  await registrarBache({ base: a.base, cerveceria: cuenta }, { ...entrada, fechaCoccion: "2026-02-02" }, "a2");
+  const otra = { ...cuenta, clave: "c-2", id: "c-2", localId: "c-2" };
+  await a.base.ejecutar(["cervecerias"], "readwrite", () => [{ tabla: "cervecerias", poner: otra }]);
+  await activar(a.base, "c-2");
+  assert.equal((await copiaConAviso(a.base)).aviso,
+    "La copia no lleva 1 bache oculto de otra cuenta ni 1 bache oculto guardado sin cuenta.");
+  assert.match(textoParaBorrar(await resumenParaBorrar(a.base))!,
+    /1 de otra cuenta y 1 guardado sin cuenta no salen en la copia/);
+  assert.equal(textoParaBorrar({ sinSubir: 0, deOtraCuenta: 0, sinCuenta: 0 }), null);
+});
+
+test("una copia con baches y sin recetas lo dice", () => {
+  const aviso = avisoCopiaSinRecetas({ texto: "Entraron 1 bache.", detalle: ["x"] });
+  assert.deepEqual(aviso, {
+    tono: "alerta", texto: "Entraron 1 bache. La copia no traía recetas que se puedan leer.", detalle: ["x"],
+  });
+});
+
+test("un bache sin subir no entra apuntando a un insumo de otra cervecería", async () => {
+  const a = await equipo();
+  const conInsumo = await lleno(a);
+  const copia = await archivo(a.base);
+  const b = await equipo();
+  b.base.retocar<any>("insumos", (f) => { f.push({ ...copia.insumos[0], breweryId: "c-9", id: "srv" }); });
+  await restaurarLocal(b.base, copia);
+  // El otro bache, que no usa el insumo, sí entra.
+  assert.deepEqual(b.base.filas<any>("baches").map((x) => x.localId === conInsumo.localId), [false]);
+});
+
+test("si el bache ya bajó de la nube a la cuenta, la copia vieja «sin cuenta» no lo duplica", async () => {
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  const copia = await archivo(a.base);
+  const b = await equipoConCuenta();
+  b.base.retocar<any>("baches", (f) => {
+    f.push({ ...copia.baches[0], breweryId: "c-1", id: "srv-1", origen: { epoca: null, revision: "r1" } });
+  });
+  await restaurarLocal(b.base, copia);
+  assert.equal(b.base.filas("baches").length, 1);
 });

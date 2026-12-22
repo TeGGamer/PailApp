@@ -15,6 +15,8 @@ import {
   type CerveceriaLocal, type InsumoPropioGuardado, type OperacionCola,
 } from "./db/tipos-bd";
 import { esIdPeligroso } from "./brewing/normalizar";
+import { esRecetaInicialSinTocar } from "./brewing/receta-nueva";
+import type { RecetaCervecera } from "./brewing/types";
 import { esCodigoMoneda } from "./regiones/monedas";
 
 /** Las claves de la sesión de la cuenta en localStorage. */
@@ -52,14 +54,26 @@ export function conLimite<T>(promesa: Promise<T>, ms = ESPERA_BASE_MS): Promise<
 
 /* ───────── Copia ───────── */
 
-/** `copia` es null si no hay cervecería visible; `ocultos` cuenta los baches que no van. */
-export function copiaLocal(base: BaseLocal): Promise<{ copia: CopiaLocal | null; ocultos: number }> {
+/** Los de la «sin cuenta», que no se llaman «de otra cuenta». */
+function cuantosSinCuenta(filas: Filas, baches: readonly BacheLocal[]) {
+  const sin = (filas.cervecerias as CerveceriaLocal[]).find((c) => c.id === "");
+  return sin ? baches.filter((b) => de(sin, b.breweryId)).length : 0;
+}
+
+/**
+ * `copia` es null si no hay cervecería visible; `ocultos` cuenta los baches que no van y
+ * `sinCuenta`, cuántos de ellos están guardados sin cuenta.
+ */
+export function copiaLocal(
+  base: BaseLocal
+): Promise<{ copia: CopiaLocal | null; ocultos: number; sinCuenta: number }> {
   return transaccion(base, LEIDAS, "readonly", (filas) => {
     const visible = cerveceriaVisible(filas);
     const baches = filas.baches as BacheLocal[];
     const propios = (b: { breweryId: string }) => !!visible && de(visible, b.breweryId);
-    const ocultos = baches.filter((b) => !b.deletedAt && !propios(b)).length;
-    if (!visible) return { copia: null, ocultos };
+    const fuera = baches.filter((b) => !b.deletedAt && !propios(b));
+    const ocultos = fuera.length, sinCuenta = cuantosSinCuenta(filas, fuera);
+    if (!visible) return { copia: null, ocultos, sinCuenta };
     const insumos = (filas.insumos as InsumoPropioGuardado[]).filter(propios);
     const lista = baches.filter(propios);
     const hay = new Set([
@@ -75,7 +89,7 @@ export function copiaLocal(base: BaseLocal): Promise<{ copia: CopiaLocal | null;
       });
     const { clave, id, localId, nombre, pais, zonaHoraria, moneda, archivadaEn } = visible;
     return {
-      ocultos,
+      ocultos, sinCuenta,
       copia: {
         version: 1 as const,
         cerveceria: { clave, id, localId, nombre, pais, zonaHoraria, moneda, archivadaEn },
@@ -88,10 +102,13 @@ export function copiaLocal(base: BaseLocal): Promise<{ copia: CopiaLocal | null;
 /** Para el botón de copia: nunca falla. Si la base no responde, dice qué falta. */
 export async function copiaConAviso(base: BaseLocal, ms = ESPERA_BASE_MS) {
   try {
-    const { copia, ocultos } = await conLimite(copiaLocal(base), ms);
-    const aviso = ocultos
-      ? `La copia no lleva ${ocultos === 1 ? "1 bache oculto" : `${ocultos} baches ocultos`} de otra cuenta.`
-      : null;
+    const { copia, ocultos, sinCuenta } = await conLimite(copiaLocal(base), ms);
+    const cuantos = (n: number) => (n === 1 ? "1 bache oculto" : `${n} baches ocultos`);
+    const partes = [
+      ocultos > sinCuenta && `${cuantos(ocultos - sinCuenta)} de otra cuenta`,
+      sinCuenta > 0 && `${cuantos(sinCuenta)} ${sinCuenta === 1 ? "guardado" : "guardados"} sin cuenta`,
+    ].filter(Boolean);
+    const aviso = partes.length ? `La copia no lleva ${partes.join(" ni ")}.` : null;
     return { copia, aviso };
   } catch {
     return {
@@ -266,9 +283,13 @@ export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<Resulta
       entraron: { baches: 0, insumos: 0 }, yaEstaban: { baches: 0, insumos: 0 },
       descartados: [], cambiosNoAplicados: 0, cambiosDanados: 0, oculto: false, sinCuenta: false,
     };
-    const enArchivo = new Set([...archivo.insumos, ...archivo.baches].filter(obj).map((r) => r.localId));
-    const ops = archivo.cola.filter(obj).filter((o) => enArchivo.has(o.localId));
-    resultado.cambiosDanados = archivo.cola.length - ops.length;
+    // Una con `entidad` dañada también es del registro: así lo descarta en vez de perderse.
+    const esDe = (o: Obj, registro: Obj, entidad: string) => o.localId === registro.localId &&
+      (o.entidad === entidad || (o.entidad !== "insumo_propio" && o.entidad !== "bache"));
+    const ops = archivo.cola.filter(obj);
+    const conDueno = ops.filter((o) => archivo.insumos.some((i) => obj(i) && esDe(o, i, "insumo_propio")) ||
+      archivo.baches.some((b) => obj(b) && esDe(o, b, "bache")));
+    resultado.cambiosDanados = archivo.cola.length - conDueno.length;
     const aceptadas = new Set<Obj>();
     const opsDeArchivo = new Set<string>();
     let deLaNube = false;
@@ -288,9 +309,7 @@ export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<Resulta
         const localId = crudo.localId as string;
         if (vistos.has(localId)) return descartar("está repetido en el archivo");
         vistos.add(localId);
-        // Una con `entidad` dañada también es suya: así descarta el registro en vez de perderse.
-        const suyas = ops.filter((o) => o.localId === localId &&
-          (o.entidad === entidad || (o.entidad !== "insumo_propio" && o.entidad !== "bache")));
+        const suyas = ops.filter((o) => esDe(o, crudo, entidad));
 
         if (lista.some((r) => r.localId === localId || (crudo.id !== "" && r.id === crudo.id))) {
           resultado.yaEstaban[tabla]++;
@@ -301,9 +320,13 @@ export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<Resulta
         if (suyas.some((o) => o.entidad !== entidad || !operacionValida(o, crudo))) {
           return descartar("sus cambios están dañados");
         }
-        // Sin su alta no subiría nunca. `operacionValida` ya exigió la acción de cada entidad.
-        if (crudo.id === "" && !suyas.some((o) => o.accion === "alta" || o.accion === "rpc")) {
-          return descartar("sus cambios están incompletos");
+        // Sin su alta por enviar no subiría nunca. `operacionValida` ya exigió la acción de cada entidad.
+        if (crudo.id === "") {
+          const altas = suyas.filter((o) => o.accion === "alta" || o.accion === "rpc");
+          if (!altas.length) return descartar("sus cambios están incompletos");
+          if (altas.every((o) => (o.sincronizacion as Obj).estado === "sincronizado")) {
+            return descartar("dice que ya subió, pero no trae su identificador de la nube");
+          }
         }
         const ids = suyas.flatMap((o) => [o.operacionId as string, ...(o.absorbidas as string[])]);
         const chocada = ids.find((id) => conocidas.has(id));
@@ -401,19 +424,39 @@ export async function restaurarConAviso(base: BaseLocal, datos: unknown, ms = ES
 
 /* ───────── Borrar todo ───────── */
 
+export interface ResumenParaBorrar {
+  sinSubir: number;
+  /** De los sin subir, los que no salen en la copia: de otra cuenta y guardados sin cuenta. */
+  deOtraCuenta: number;
+  sinCuenta: number;
+}
+
 /** Baches sin subir, y cuántos de ellos no salen en la copia. */
-export function resumenParaBorrar(base: BaseLocal): Promise<{ sinSubir: number; deOtraCuenta: number }> {
+export function resumenParaBorrar(base: BaseLocal): Promise<ResumenParaBorrar> {
   return transaccion(base, LEIDAS, "readonly", (filas) => {
     const visible = cerveceriaVisible(filas);
     const abiertos = new Set((filas.cola as FilaCola[])
       .filter((o) => o.entidad === "bache" && o.sincronizacion.estado !== "sincronizado")
       .map((o) => o.localId));
     const sin = (filas.baches as BacheLocal[]).filter((b) => abiertos.has(b.localId));
-    return {
-      sinSubir: sin.length,
-      deOtraCuenta: sin.filter((b) => !visible || !de(visible, b.breweryId)).length,
-    };
+    const fuera = sin.filter((b) => !visible || !de(visible, b.breweryId));
+    const sinCuenta = cuantosSinCuenta(filas, fuera);
+    return { sinSubir: sin.length, deOtraCuenta: fuera.length - sinCuenta, sinCuenta };
   });
+}
+
+/** El aviso antes de borrar; null si no hay nada sin subir. */
+export function textoParaBorrar({ sinSubir, deOtraCuenta, sinCuenta }: ResumenParaBorrar): string | null {
+  if (!sinSubir) return null;
+  const partes = [
+    deOtraCuenta > 0 && `${deOtraCuenta} de otra cuenta`,
+    sinCuenta > 0 && `${sinCuenta} ${sinCuenta === 1 ? "guardado" : "guardados"} sin cuenta`,
+  ].filter(Boolean);
+  const fuera = partes.length
+    ? ` ${partes.join(" y ")} no ${deOtraCuenta + sinCuenta === 1 ? "sale" : "salen"} en la copia.`
+    : "";
+  return `Hay ${sinSubir === 1 ? "1 bache que no ha" : `${sinSubir} baches que no han`} subido.${fuera}` +
+    " Antes de borrar puedes bajar la copia con «Exportar todo».";
 }
 
 type Claves = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
@@ -483,6 +526,33 @@ export async function borrarBaseIlegible(
 }
 
 /* ───────── Recetas de una copia con baches ───────── */
+
+/**
+ * La receta inicial tiene un id fijo, y en un equipo nuevo lo ocupa justo cuando la copia trae con
+ * él la primera receta del cervecero. Con baches en la copia, la inicial sin tocar se quita.
+ */
+export function recetasQueQuedan(existentes: readonly RecetaCervecera[], almacenLocal: unknown): RecetaCervecera[] {
+  const conBaches = obj(almacenLocal) && Array.isArray(almacenLocal.baches) && almacenLocal.baches.length > 0;
+  return existentes.filter((r) => !conBaches || !esRecetaInicialSinTocar(r));
+}
+
+/** Cuando lo importado no se pudo guardar: sin ello, y con la inicial donde estaba. */
+export function listaTrasFallar(
+  antes: readonly RecetaCervecera[], ahora: readonly RecetaCervecera[], importadas: readonly RecetaCervecera[]
+): RecetaCervecera[] {
+  const ids = new Set(importadas.map((r) => r.id));
+  const lista = ahora.filter((r) => !ids.has(r.id));
+  antes.forEach((r, i) => {
+    if (esRecetaInicialSinTocar(r) && !lista.some((x) => x.id === r.id)) lista.splice(i, 0, r);
+  });
+  return lista;
+}
+
+export const avisoCopiaSinRecetas = (baches: { texto: string; detalle: string[] }) => ({
+  tono: "alerta" as const,
+  texto: `${baches.texto} La copia no traía recetas que se puedan leer.`,
+  detalle: baches.detalle,
+});
 
 /**
  * Con baches en el archivo, la receta conserva su id si está libre en el equipo y no se repite: así

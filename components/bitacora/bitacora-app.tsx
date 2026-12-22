@@ -64,8 +64,8 @@ import { FORMAS_VASO, formaVasoPorEstilo, type FormaVaso } from "@/lib/carta/vas
 import { esTauri } from "@/lib/plataforma";
 import { crearBaseLocal } from "@/lib/db/base-local";
 import {
-  AVISO_PENDIENTE, borrarBaseIlegible, borrarTodoLocal, conLimite, copiaConAviso, idsParaImportar,
-  restaurarConAviso, resumenParaBorrar,
+  AVISO_PENDIENTE, avisoCopiaSinRecetas, borrarBaseIlegible, borrarTodoLocal, conLimite, copiaConAviso, idsParaImportar,
+  listaTrasFallar, recetasQueQuedan, restaurarConAviso, resumenParaBorrar, textoParaBorrar,
 } from "@/lib/respaldo-local";
 import { AlquimistaIA } from "./alquimista-ia";
 import { CalculadoraMaceracion } from "./calculadora-maceracion";
@@ -395,11 +395,7 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, EstadoLimit
   borrarTodo = async () => {
     if (!this.state.confirmarBorrado) {
       try {
-        const { sinSubir, deOtraCuenta } = await conLimite(resumenParaBorrar(baseLocal));
-        const aviso = sinSubir === 0 ? null :
-          `Hay ${sinSubir === 1 ? "1 bache que no ha" : `${sinSubir} baches que no han`} subido.` +
-          (deOtraCuenta ? ` ${deOtraCuenta} de otra cuenta no salen en la copia.` : "") +
-          " Antes de borrar puedes bajar la copia con «Exportar todo».";
+        const aviso = textoParaBorrar(await conLimite(resumenParaBorrar(baseLocal)));
         this.setState({ confirmarBorrado: true, aviso, baseIlegible: false });
       } catch {
         this.setState({
@@ -1002,6 +998,8 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
     let resultado: ResultadoImportacion;
     // La parte de los baches de una copia: va antes que las recetas y se avisa aparte.
     let baches: { texto: string; detalle: string[]; alerta: boolean } | null = null;
+    // La parte de los baches tal como viene: decide si la receta inicial se quita.
+    let almacenLocal: unknown;
     const deBeerXml = esBeerXml(texto);
     if (deBeerXml) {
       const xml = recetasDeBeerXml(texto, recetaActiva, sello());
@@ -1030,10 +1028,11 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       resultado = interpretarArchivoImportado(datos);
       const d = datos as { formato?: unknown; almacenLocal?: unknown; recetas?: unknown } | null;
       if (d?.almacenLocal !== undefined && /^TapHaus-Bitacora-de-Olla-v\d+$/.test(String(d.formato))) {
-        baches = await restaurarConAviso(baseLocal, d.almacenLocal);
+        almacenLocal = d.almacenLocal;
+        baches = await restaurarConAviso(baseLocal, almacenLocal);
         // Una copia sin recetas pero con baches no es un error.
         if (Array.isArray(d.recetas) && d.recetas.length === 0) {
-          setAviso({ tono: baches.alerta ? "alerta" : "ok", texto: baches.texto, detalle: baches.detalle });
+          setAviso(avisoCopiaSinRecetas(baches));
           return;
         }
       }
@@ -1047,16 +1046,17 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       return;
     }
     const marca0 = sello();
-    const conId = idsParaImportar(resultado.recetas, recetasRef.current, baches !== null, marca0)
+    const antes = recetasRef.current;
+    const quedan = recetasQueQuedan(antes, almacenLocal);
+    const conId = idsParaImportar(resultado.recetas, quedan, baches !== null, marca0)
       .map((r) => ({ ...r, actualizadaEn: ahoraIso() }));
     // Mismo nombre que una receta que ya tienes: se marca «(importada)» (N11)
-    const { recetas: importadas, renombradas } = marcarNombresImportados(conId, recetasRef.current);
-    const idsImportados = new Set(importadas.map((r) => r.id));
+    const { recetas: importadas, renombradas } = marcarNombresImportados(conId, quedan);
     const activaAntes = activaRef.current;
-    const ok = guardar([...importadas, ...recetasRef.current], importadas[0].id);
+    const ok = guardar([...importadas, ...quedan], importadas[0].id);
     if (!ok) {
       // R-01: no se confirma lo que no quedó guardado; el archivo sigue en tu dispositivo
-      const sin = recetasRef.current.filter((r) => !idsImportados.has(r.id));
+      const sin = listaTrasFallar(antes, recetasRef.current, importadas);
       recetasRef.current = sin;
       setRecetas(sin);
       fijarActiva(sin.some((r) => r.id === activaAntes) ? activaAntes : sin[0].id);

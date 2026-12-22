@@ -38,6 +38,11 @@ export async function extraerInsumos(ctx: ContextoLocal, receta: Receta): Promis
   return lineasDeReceta(await leerInsumosPropios(ctx), ctx.cerveceria.moneda, receta);
 }
 
+/** Los topes de la base, por caracteres como ella: con más, el bache no subiría nunca. No se recorta. */
+function cabe(texto: string | null | undefined, maximo: number, que: string) {
+  if (Array.from(texto ?? "").length > maximo) throw new Error(`${que} es muy largo: máximo ${maximo} caracteres.`);
+}
+
 function lineasDeReceta(propios: InsumoPropioGuardado[], moneda: string, receta: Receta): Linea[] {
   const lineas: Linea[] = [];
   function agregar(datos: Pick<Linea, "tipo" | "nombre" | "cantidad" | "unidad" | "etapa"> & Partial<Linea>) {
@@ -182,6 +187,7 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
       litrosPlanMl: litrosAMl(receta.volumenFinalLitros),
     };
     if (!datos.litrosPlanMl || !datos.nombreReceta) throw new Error("Falta el volumen o el nombre de la receta.");
+    cabe(datos.nombreReceta, 200, "El nombre de la receta");
     const candidatos = parecidos(todos.filter((b) => !b.deletedAt), datos);
     if (candidatos.length && !entrada.confirmadoDistinto) throw new PosibleDuplicado(candidatos);
     const anio = fechaCoccion.slice(0, 4);
@@ -191,6 +197,8 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
     const propio = recortar(receta.estiloPropioNombre ?? "", LIMITES_TEXTO.estiloPropioNombre) || null;
     const estiloId = propio && (!receta.estiloId || receta.estiloId === ESTILO_SIN_ESTILO)
       ? ESTILO_BASE_PROPIO_DEFECTO : receta.estiloId;
+    cabe(estiloId, 80, "El identificador del estilo");
+    cabe(receta.estiloNombre, 120, "El nombre del estilo");
     const bache: ParamsRegistrarBache["bache"] = {
       ...datos, localId: sync.localId, numeroProvisional: `${anio}-#${numero}`,
       estiloId, estiloNombre: receta.estiloNombre, estiloPropioNombre: propio, estado: "cocinando",
