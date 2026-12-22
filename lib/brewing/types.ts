@@ -1,5 +1,5 @@
 import type { FormaVaso } from "@/lib/carta/vasos";
-import type { AlergenosDeInsumo } from "../db/tipos-bd";
+import type { AlergenosDeInsumo, CamposRecetaD21 } from "../db/tipos-bd";
 import type { IdAcido } from "./ph";
 
 export type IdZonaColombia =
@@ -253,7 +253,7 @@ export interface LevaduraPropia {
   tempMaxC: number;
 }
 
-export interface RecetaCervecera {
+export interface RecetaCervecera extends CamposRecetaD21 {
   id: string;
   nombre: string;
   subtitulo: string;
