@@ -102,4 +102,27 @@ SELECT pruebas.falla('estilo propio sobre sin-estilo', $q$
   UPDATE public.baches SET estilo_id = 'sin-estilo', estilo_propio_nombre = 'De la casa' WHERE local_id = 'b-3'
 $q$, 'baches_estilo_propio_base');
 
+-- 11. E-026 S4: el código lleva al menos 3 cifras y no recorta. El consecutivo se adelanta
+--     como postgres (solo sube).
+RESET ROLE;
+UPDATE public.bache_consecutivos SET ultimo_numero = 6
+ WHERE brewery_id = (SELECT cerv_a FROM pruebas.ids) AND anio = 2026;
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('b-7', '2026-02-01', 70000), '[]'::jsonb);
+SELECT pruebas.igual('código del bache 7',
+  (SELECT codigo FROM public.baches WHERE local_id = 'b-7'), '2026-007');
+RESET ROLE;
+UPDATE public.bache_consecutivos SET ultimo_numero = 998
+ WHERE brewery_id = (SELECT cerv_a FROM pruebas.ids) AND anio = 2026;
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('b-999', '2026-03-01', 70000), '[]'::jsonb);
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('b-1000', '2026-04-01', 70000), '[]'::jsonb);
+SELECT pruebas.igual('código del bache 999',
+  (SELECT codigo FROM public.baches WHERE local_id = 'b-999'), '2026-999');
+SELECT pruebas.igual('código del bache 1000',
+  (SELECT codigo FROM public.baches WHERE local_id = 'b-1000'), '2026-1000');
+
 ROLLBACK;

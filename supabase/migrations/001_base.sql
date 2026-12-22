@@ -250,7 +250,8 @@ CREATE TABLE public.baches (
   anio                        integer NULL CHECK (anio IS NULL OR anio BETWEEN 2000 AND 2200),
   codigo                      text GENERATED ALWAYS AS (
                                 CASE WHEN anio IS NULL OR numero_bache IS NULL THEN NULL
-                                     ELSE anio::text || '-' || lpad(numero_bache::text, 3, '0') END
+                                     ELSE anio::text || '-' || lpad(numero_bache::text,
+                                       greatest(3, length(numero_bache::text)), '0') END
                               ) STORED,
   nombre_receta               text NOT NULL CHECK (interno.texto_ok(nombre_receta, 200)),
   estilo_id                   text NOT NULL CHECK (interno.texto_ok(estilo_id, 80)),
