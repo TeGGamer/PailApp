@@ -35,13 +35,16 @@ import {
   type BacheRegistrado,
   type Cerveceria,
   type EnvioHolaRegistrado,
+  type InsumoDeBache,
   type OperacionCola,
   type ParamsRegistrarBache,
+  type UnidadCosto,
 } from "../lib/db/tipos-bd";
 
 // Comprobaciones de tipo (las corre `npm run typecheck`).
 type No<K extends string, T> = K extends keyof T ? false : true;
 type Si<K extends string, T> = K extends keyof T ? true : false;
+type Igual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const verificacionesDeTipo: [
   No<"embedding", BacheRegistrado>,
   No<"ownerUserId", Cerveceria>,
@@ -59,7 +62,9 @@ const verificacionesDeTipo: [
   Si<"detallesOtros", AlergenosEfectivosBache>,
   Si<"localId", Cerveceria>,
   Si<"fundadaEn", Cerveceria>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+  Igual<InsumoDeBache["unidadCosto"], UnidadCosto | null>,
+  Igual<ParamsRegistrarBache["insumos"][number]["unidadCosto"], UnidadCosto | null>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
 /** Ids del catálogo de estilos al congelar. Se pueden agregar ids; nunca quitar ni renombrar. */
 const IDS_ESTILOS_CONGELADOS = [
@@ -188,6 +193,7 @@ test("topes de largo de los textos libres (E-024)", () => {
     estiloPropioNombre: 80,
     nombreInsumo: 120,
     nota: 500,
+    notasBache: 20000,
     alergenosDetalle: 200,
     trazasNota: 300,
     motivoCorreccionMin: 5,
