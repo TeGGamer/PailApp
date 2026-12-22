@@ -968,6 +968,8 @@ CREATE TRIGGER miembros_candado AFTER INSERT ON public.cerveceria_miembros
 --   sentencia de plpgsql toma una foto nueva).
 -- * Sin owners y sin ningún miembro: la cervecería se archiva sola (el único dueño borró su
 --   cuenta o se fue). Sin owners pero con miembros: error, el traspaso es obligatorio.
+-- * Una archivada solo puede quedar sin owner si queda sin nadie: quien está solo y se baja el
+--   rol la dejaría sin quién la desarchive.
 -- EXCEPCIÓN APROBADA (Cerebro, 21-dic; la revisa Centinela). Es SECURITY DEFINER porque,
 -- cuando un owner se va por su cuenta, la RLS
 -- ya no le deja ver la cervecería ni a los demás miembros, y contaría 0. Es una función de
@@ -994,12 +996,17 @@ BEGIN
     INTO v_owners, v_miembros
     FROM public.cerveceria_miembros m WHERE m.brewery_id = OLD.brewery_id;
 
-  IF v_owners > 0 OR v_archivada IS NOT NULL THEN
+  IF v_owners > 0 OR (v_archivada IS NOT NULL AND v_miembros = 0) THEN
     RETURN NULL;
   END IF;
   IF v_miembros = 0 THEN
     UPDATE public.cervecerias SET archivada_en = now() WHERE id = OLD.brewery_id;
     RETURN NULL;
+  END IF;
+  -- En una archivada no se agrega a nadie: ahí «primero se traspasa» no se puede cumplir.
+  IF v_archivada IS NOT NULL THEN
+    RAISE EXCEPTION 'la cervecería se queda sin owner: desarchívala primero, o sal de la cervecería (política H)'
+      USING ERRCODE = '23514';
   END IF;
   RAISE EXCEPTION 'la cervecería se queda sin owner: primero se traspasa el rol (política H)'
     USING ERRCODE = '23514';
