@@ -20,6 +20,7 @@ export interface DependenciasNube {
   /** null: la nube está apagada y no sale nada. */
   config: ConfigNube | null;
   fetch: typeof fetch;
+  /** `null` solo si no hay sesión; si no se pudo saber (sin red al renovar), tiene que lanzar. */
   obtenerLlaveDeSesion: () => Promise<string | null>;
 }
 
@@ -55,11 +56,12 @@ export function crearClienteNube({ config, fetch: pedirConFetch, obtenerLlaveDeS
     contexto: Contexto<T>
   ): Promise<Resultado<T>> {
     if (!config) return clasificar({ tipo: "nube_apagada" }, contexto);
-    let sesion: string | null = null;
+    let sesion: string | null;
     try {
       sesion = await obtenerLlaveDeSesion();
     } catch {
-      // Sin llave no se envía; el error de la librería no sale de aquí.
+      // Falla al renovar sin red, no porque falte la sesión (eso es `null`). Su error no sale de aquí.
+      return clasificar({ tipo: "sin_red" }, contexto);
     }
     if (!sesion) return clasificar({ tipo: "sin_sesion" }, contexto);
 

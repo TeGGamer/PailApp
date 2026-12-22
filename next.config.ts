@@ -1,10 +1,10 @@
 import fs from "fs";
 import path from "path";
 import type { NextConfig } from "next";
-import { exigirLlaveNoSecreta } from "./lib/nube/config";
+import { exigirValoresAceptados } from "./lib/nube/config";
 
-// Con una llave secreta de Supabase no se compila: quedaría publicada dentro de la app.
-exigirLlaveNoSecreta();
+// Con una variable de Supabase que no sea la aceptada no se compila: quedaría dentro de la app.
+exigirValoresAceptados();
 
 // En el PC de desarrollo node_modules es un enlace simbólico a la carpeta superior:
 // Turbopack necesita ver esa carpeta. En un servidor de despliegue no hace falta.

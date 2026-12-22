@@ -40,12 +40,15 @@ function rolDeJwt(llave: string): unknown {
   }
 }
 
+function esLlavePublica(llave: string): boolean {
+  return LLAVE_PUBLICABLE.test(llave)
+    || (llave.match(TRES_PARTES)?.[0] === llave && rolDeJwt(llave) === "anon");
+}
+
 export function leerConfigNube(entorno: EntornoNube = entornoCompilado()): ConfigNube | null {
   const { url, llave } = entorno;
-  if (!url || !llave || !URL_DE_PROYECTO.test(url)) return null;
-  const publica = LLAVE_PUBLICABLE.test(llave)
-    || (llave.match(TRES_PARTES)?.[0] === llave && rolDeJwt(llave) === "anon");
-  return publica ? { url, llave } : null;
+  if (!url || !llave || !URL_DE_PROYECTO.test(url) || !esLlavePublica(llave)) return null;
+  return { url, llave };
 }
 
 export function nubeDisponible(entorno: EntornoNube = entornoCompilado()): boolean {
@@ -58,19 +61,30 @@ function esSecreta(valor: string): boolean {
 }
 
 /**
- * Detiene la compilación: apagar la nube no basta, porque la llave ya iría dentro del JavaScript
- * publicado. Mira las dos variables, por si se cruzaron. El error nunca muestra el valor.
+ * Detiene la compilación ante cualquier valor que no sea el aceptado: apagar la nube no basta,
+ * porque ya iría dentro del JavaScript publicado. Sin valor no detiene nada. El error dice qué
+ * variable es y nunca el valor.
  */
-export function exigirLlaveNoSecreta(entorno: EntornoNube = entornoCompilado()): void {
-  const variables = {
-    NEXT_PUBLIC_SUPABASE_URL: entorno.url,
-    NEXT_PUBLIC_SUPABASE_LLAVE: entorno.llave,
-  };
-  for (const [nombre, valor] of Object.entries(variables)) {
+export function exigirValoresAceptados(entorno: EntornoNube = entornoCompilado()): void {
+  const variables = [
+    ["NEXT_PUBLIC_SUPABASE_URL", entorno.url, (v: string) => URL_DE_PROYECTO.test(v),
+      "https://<ref>.supabase.co, sin barra final"],
+    ["NEXT_PUBLIC_SUPABASE_LLAVE", entorno.llave, esLlavePublica,
+      "la llave publicable (sb_publishable_…)"],
+  ] as const;
+  // La secreta se mira primero en las dos, por si se cruzaron: además hay que cambiarla.
+  for (const [nombre, valor] of variables) {
     if (valor && esSecreta(valor)) {
       throw new Error(
         `${nombre} lleva una llave secreta de Supabase. Quedaría publicada dentro de la app: `
           + "usa la llave publicable (sb_publishable_…) y cambia la secreta en el panel."
+      );
+    }
+  }
+  for (const [nombre, valor, aceptado, esperado] of variables) {
+    if (valor && !aceptado(valor)) {
+      throw new Error(
+        `${nombre} no es ${esperado}. Quedaría publicada dentro de la app: corrígela o quítala.`
       );
     }
   }

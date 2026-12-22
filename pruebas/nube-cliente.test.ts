@@ -48,10 +48,8 @@ test("con la nube apagada no sale nada ni se pide la llave", async () => {
   assert.equal(pedidas, 0);
 });
 
-test("sin llave de sesión no sale nada, tampoco si pedirla falla", async () => {
-  for (const obtenerLlaveDeSesion of [
-    async () => null, async () => "", async () => { throw new Error("sin conexión"); },
-  ]) {
+test("sin llave de sesión no sale nada", async () => {
+  for (const obtenerLlaveDeSesion of [async () => null, async () => ""]) {
     const { cliente, salidas } = montar(undefined, { obtenerLlaveDeSesion });
     for (const r of [
       await cliente.leer("baches", {}, formaFilaBache),
@@ -60,6 +58,22 @@ test("sin llave de sesión no sale nada, tampoco si pedirla falla", async () => 
       await cliente.rpc("registrar_bache", { a: 1 }, formaRegistrarBache, ALTA),
     ]) {
       assert.equal(r.clase === "fallo" && r.codigo, "sin_sesion");
+    }
+    assert.equal(salidas.length, 0);
+  }
+});
+
+test("si pedir la llave falla es falta de red: reintenta, también ya renovada", async () => {
+  const obtenerLlaveDeSesion = async () => { throw new Error("sin conexión con la-llave-vieja"); };
+  for (const sesionRenovada of [false, true]) {
+    const { cliente, salidas } = montar(undefined, { obtenerLlaveDeSesion });
+    for (const r of [
+      await cliente.leer("baches", {}, formaFilaBache, { sesionRenovada }),
+      await cliente.rpc("registrar_bache", {}, formaRegistrarBache, { ...ALTA, sesionRenovada }),
+    ]) {
+      assert.deepEqual(r, {
+        clase: "fallo", estadoCola: "error", sigue: "reintentar", codigo: "sin_red", motivo: null, detalle: null,
+      });
     }
     assert.equal(salidas.length, 0);
   }
