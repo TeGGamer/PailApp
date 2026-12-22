@@ -1,0 +1,507 @@
+/**
+ * Copia, restauración y borrado (specs/ola2-indexeddb.md, parte B, prueba 9).
+ * Correr con: npx tsx --test pruebas/respaldo-local.test.ts
+ */
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+import { asegurarSinCuenta, nuevaSinCuenta } from "../lib/almacen-cerveceria";
+import {
+  borrarBache, cambiarBache, leerBaches, PosibleDuplicado, registrarBache, type EntradaBache,
+} from "../lib/almacen-baches";
+import {
+  guardarInsumoPropio, leerCola, leerInsumosPropios, registrarResultado, type ContextoLocal,
+} from "../lib/almacen-insumos-propios";
+import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
+import { crearBaseLocal, transaccion } from "../lib/db/base-local";
+import { CLAVE_AJUSTES, CLAVE_SIN_CUENTA } from "../lib/db/tipos-bd";
+import {
+  borrarBaseIlegible, borrarTodoLocal, copiaConAviso, copiaLocal, idsParaImportar, restaurarLocal,
+  resumenParaBorrar, textoRestauracion,
+} from "../lib/respaldo-local";
+import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
+import { FabricaFalsa } from "./idb-falso";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Contexto = ContextoLocal & { base: BaseEnMemoria };
+
+const insumo = {
+  nombre: "Cacao", tipo: "libre", fabricante: "Finca", notas: "tostado", parametros: { a: 1 },
+  costoUnitario: "30000", unidadCosto: "kg", moneda: "COP",
+} as const;
+const entrada: EntradaBache = {
+  receta: { ...RECETAS_EJEMPLO[0], volumenFinalLitros: 110 },
+  fechaCoccion: "2026-12-31",
+  metricas: { og: 1.054, fg: 1.01, ibuRealAltura: 25, srm: 12 },
+};
+
+/** Un equipo con la «sin cuenta» creada. */
+async function equipo(): Promise<Contexto> {
+  const base = baseEnMemoria();
+  const sin = await asegurarSinCuenta(base, "COP");
+  return { base, cerveceria: sin };
+}
+
+const cuenta = { ...nuevaSinCuenta("COP"), clave: "c-1", id: "c-1", localId: "c-1", nombre: "Cervecería X",
+  usuarioId: "usuario-1", correo: "a@b.co", marca: 40, completa: true, epoca: "e1" };
+const activar = (base: BaseEnMemoria, activa: string | null) => base.ejecutar(["ajustes"], "readwrite", () =>
+  [{ tabla: "ajustes", poner: { clave: CLAVE_AJUSTES, activa, saliendo: false, noSonDe: {} } }]);
+async function equipoConCuenta(): Promise<Contexto> {
+  const base = baseEnMemoria();
+  await base.ejecutar(["cervecerias"], "readwrite", () => [{ tabla: "cervecerias", poner: cuenta }]);
+  await activar(base, "c-1");
+  return { base, cerveceria: cuenta };
+}
+
+/** Lo que pasa por el archivo. */
+const archivo = async (base: BaseEnMemoria) => JSON.parse(JSON.stringify((await copiaLocal(base)).copia));
+
+/** Un bache con insumo propio, un cambio y una baja: lo que la app produce hoy. */
+async function lleno(ctx: Contexto) {
+  const propio = await guardarInsumoPropio(ctx, insumo, "i1");
+  const b = await registrarBache(ctx, {
+    ...entrada, receta: { ...entrada.receta, ingredientesLibres: [{ nombre: "Cacao", cantidad: 2, unidad: "kg",
+      etapa: "maduracion", diaRelativo: 10, insumoPropioLocalId: propio.localId, nota: "x" }] } as any,
+  }, "a1");
+  await cambiarBache(ctx, b.localId, { notasCata: "rica", ogReal: 1.05 }, "c1");
+  const otro = await registrarBache(ctx, { ...entrada, fechaCoccion: "2026-03-01" }, "a2");
+  await borrarBache(ctx, otro.localId, "b2");
+  return b;
+}
+
+/** Como se ven en un archivo: JSON no escribe los `undefined`. El número de la cola lo pone cada base. */
+const tablas = (base: BaseEnMemoria) => JSON.parse(JSON.stringify({
+  insumos: base.filas("insumos"), baches: base.filas("baches"),
+  cola: base.filas("cola").map((f) => ({ ...f, numero: undefined })), cervecerias: base.filas("cervecerias"),
+}));
+
+beforeEach(() => {
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: new FabricaFalsa() });
+});
+
+/* ───────── Ida y vuelta ───────── */
+
+test("ida y vuelta idéntica en un equipo vacío, con todas las recetas de ejemplo; dos veces no duplica", async () => {
+  const a = await equipo();
+  await lleno(a);
+  for (const [i, receta] of RECETAS_EJEMPLO.entries()) {
+    await registrarBache(a, { ...entrada, receta, fechaCoccion: `2025-01-${String(i + 1).padStart(2, "0")}`,
+      confirmadoDistinto: true, trazas: ["gluten"], trazasNota: "nota" }, `r${i}`);
+  }
+  const copia = await archivo(a.base);
+  const b = await equipo();
+  const r = await restaurarLocal(b.base, copia);
+  assert.deepEqual(r.descartados, []);
+  assert.deepEqual(r.entraron, { baches: 2 + RECETAS_EJEMPLO.length, insumos: 1 });
+  assert.equal(r.oculto, false);
+  assert.deepEqual(tablas(b.base), tablas(a.base));
+
+  const otra = await restaurarLocal(b.base, copia);
+  assert.deepEqual(otra.entraron, { baches: 0, insumos: 0 });
+  assert.deepEqual(otra.yaEstaban, { baches: 2 + RECETAS_EJEMPLO.length, insumos: 1 });
+  assert.equal(otra.cambiosNoAplicados, 0);
+  assert.deepEqual(tablas(b.base), tablas(a.base));
+});
+
+test("en un equipo sin nada crea la «sin cuenta»", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const base = baseEnMemoria();
+  await restaurarLocal(base, await archivo(a.base));
+  assert.equal((base.filas("cervecerias")[0] as any).clave, CLAVE_SIN_CUENTA);
+  assert.equal((await leerBaches({ base, cerveceria: a.cerveceria })).length, 1);
+});
+
+test("no pisa lo que ya está, y avisa si la copia traía cambios sin subir que el equipo no tiene", async () => {
+  const a = await equipo();
+  const b = await lleno(a);
+  const vieja = await archivo(a.base);
+  await cambiarBache(a, b.localId, { notasCata: "nueva" }, "c9");
+  const antes = tablas(a.base);
+  const igual = await restaurarLocal(a.base, vieja);
+  assert.deepEqual(tablas(a.base), antes);
+  // La copia vieja no trae nada que el equipo no conozca.
+  assert.equal(igual.cambiosNoAplicados, 0);
+
+  const nueva = await archivo(a.base);
+  const enOtro = await equipo();
+  await restaurarLocal(enOtro.base, vieja);
+  const r = await restaurarLocal(enOtro.base, nueva);
+  assert.equal(r.cambiosNoAplicados, 1);
+  assert.match(textoRestauracion(r).texto, /cambios sin subir/);
+  assert.equal((await leerBaches(enOtro, true)).find((x) => x.localId === b.localId)!.notasCata, "rica");
+});
+
+/* ───────── Ya está ───────── */
+
+test("copia «sin cuenta» y los baches pasan a una cuenta: al restaurar no duplica", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  for (const tabla of ["insumos", "baches", "cola"] as const) {
+    a.base.retocar<any>(tabla, (filas) => filas.forEach((f) => { f.breweryId = "c-1"; }));
+  }
+  const antes = tablas(a.base);
+  const r = await restaurarLocal(a.base, copia);
+  assert.deepEqual(r.entraron, { baches: 0, insumos: 0 });
+  assert.deepEqual(tablas(a.base), antes);
+});
+
+test("copia hecha antes de sincronizar y restaurada después: no duplica, ni por localId ni por id", async () => {
+  const a = await equipo();
+  const b = await lleno(a);
+  const copia = await archivo(a.base);
+  a.base.retocar<any>("baches", (filas) => filas.forEach((f) => { f.id = `srv-${f.localId}`; }));
+  const antes = tablas(a.base);
+  assert.equal((await restaurarLocal(a.base, copia)).entraron.baches, 0);
+  assert.deepEqual(tablas(a.base), antes);
+  // Tras «es este» el localId del equipo no es el de la copia: se reconoce por el id.
+  const sincronizada = await archivo(a.base);
+  sincronizada.cerveceria = { ...sincronizada.cerveceria };
+  const cta = await equipoConCuenta();
+  cta.base.retocar<any>("baches", () => {});
+  await cta.base.ejecutar(["baches"], "readwrite", () =>
+    [{ tabla: "baches", poner: { ...(a.base.filas("baches")[0] as any), breweryId: "c-1", localId: "otro", id: `srv-${b.localId}` } }]);
+  const c = structuredClone(sincronizada);
+  c.cerveceria = { ...c.cerveceria, clave: "c-1", id: "c-1", localId: "c-1" };
+  for (const fila of [...c.insumos, ...c.baches, ...c.cola]) {
+    fila.breweryId = "c-1";
+    if (fila.payload?.breweryId) fila.payload.breweryId = "c-1";
+  }
+  const r = await restaurarLocal(cta.base, c);
+  assert.equal(r.yaEstaban.baches, 1);
+});
+
+test("huella: un bache que pasó a una cuenta y ya no está no vuelve desde una copia «sin cuenta»", async () => {
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  const copia = await archivo(a.base);
+  a.base.retocar<any>("cola", (filas) => filas.forEach((f) => {
+    f.breweryId = "c-1";
+    f.sincronizacion = { estado: "sincronizado" };
+    f.payload = null;
+  }));
+  a.base.retocar<any>("baches", (filas) => filas.splice(0));
+  const r = await restaurarLocal(a.base, copia);
+  assert.deepEqual(r.entraron, { baches: 0, insumos: 0 });
+  assert.match(r.descartados[0], /ya es de una cuenta/);
+  assert.equal(a.base.filas("baches").length, 0);
+});
+
+test("un operacionId repetido, también en absorbidas, descarta solo su registro", async () => {
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  await registrarBache(a, { ...entrada, fechaCoccion: "2026-03-01" }, "a2");
+  const copia = await archivo(a.base);
+  for (const usado of ["operacionId", "absorbidas"]) {
+    const b = await equipo();
+    await registrarBache(b, { ...entrada, fechaCoccion: "2025-05-05" }, usado === "operacionId" ? "a1" : "z");
+    if (usado === "absorbidas") b.base.retocar<any>("cola", (f) => { f[0].absorbidas = ["a1"]; });
+    const r = await restaurarLocal(b.base, copia);
+    assert.equal(r.entraron.baches, 1, usado);
+    assert.equal(r.descartados.length, 1, usado);
+    assert.match(r.descartados[0], /ya se había usado/);
+  }
+  // Las absorbidas de la copia también cuentan.
+  const conAbsorbida = structuredClone(copia);
+  conAbsorbida.cola[0].absorbidas = ["ya"];
+  const c = await equipo();
+  await registrarBache(c, { ...entrada, fechaCoccion: "2025-05-05" }, "ya");
+  assert.equal((await restaurarLocal(c.base, conAbsorbida)).entraron.baches, 1);
+});
+
+test("un bache que no está en la nube no entra sin su insumo propio", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  const sin = { ...copia, insumos: [] };
+  const b = await equipo();
+  const r = await restaurarLocal(b.base, sin);
+  assert.equal(r.entraron.baches, 1);   // el otro no usa el insumo
+  assert.match(r.descartados[0], /falta un insumo/);
+  const nube = structuredClone(sin);
+  nube.cerveceria = { ...nube.cerveceria, clave: "c-1", id: "c-1", localId: "c-1" };
+  for (const fila of [...nube.baches, ...nube.cola]) {
+    fila.breweryId = "c-1";
+    if (fila.payload?.breweryId) fila.payload.breweryId = "c-1";
+  }
+  nube.baches.forEach((x: any, i: number) => { x.id = `srv-${i}`; });
+  const c = await equipoConCuenta();
+  assert.equal((await restaurarLocal(c.base, nube)).entraron.baches, 2);
+});
+
+/* ───────── Cuentas y ocultos ───────── */
+
+test("lo oculto no sale en la copia y se cuenta; el archivo no lleva correo, usuario, marca ni época", async () => {
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  const sinCuentaLocal = await archivo(a.base);
+  await a.base.ejecutar(["cervecerias"], "readwrite", () => [{ tabla: "cervecerias", poner: cuenta }]);
+  await activar(a.base, "c-1");
+  const enCuenta = { base: a.base, cerveceria: cuenta };
+  await registrarBache(enCuenta, { ...entrada, fechaCoccion: "2026-02-02" }, "a2");
+  const { copia, ocultos } = await copiaLocal(a.base);
+  assert.equal(ocultos, 1);
+  assert.equal(copia!.baches.length, 1);
+  assert.deepEqual(copia!.cola.map((o) => o.operacionId), ["a2"]);
+  const texto = JSON.stringify(copia);
+  for (const no of ["a@b.co", "usuario-1", "usuarioId", "correo", "marca", "\"epoca\"", "completa", "numero\""]) {
+    assert.ok(!texto.includes(no), no);
+  }
+  assert.match((await copiaConAviso(a.base)).aviso!, /1 bache oculto/);
+  assert.equal((sinCuentaLocal.baches as unknown[]).length, 1);
+});
+
+test("restaurar lo de otra cuenta no lo muestra; si trae filas de la nube, marca y completa vuelven a cero", async () => {
+  const a = await equipoConCuenta();
+  await registrarBache(a, entrada, "a1");
+  a.base.retocar<any>("baches", (f) => { f[0].id = "srv-1"; });
+  const copia = await archivo(a.base);
+
+  const b = await equipo();
+  const r = await restaurarLocal(b.base, copia);
+  assert.equal(r.oculto, true);
+  assert.equal((await leerBaches(b)).length, 0);
+  const fila = b.base.filas<any>("cervecerias").find((c) => c.id === "c-1");
+  assert.deepEqual([fila.usuarioId, fila.correo, fila.marca, fila.completa, fila.epoca], [null, null, 0, false, null]);
+
+  // Si la cervecería ya estaba, gana la del equipo, pero hay que volver a bajar todo.
+  const c = await equipoConCuenta();
+  await restaurarLocal(c.base, copia);
+  const suya = c.base.filas<any>("cervecerias")[0];
+  assert.deepEqual([suya.nombre, suya.correo, suya.epoca, suya.marca, suya.completa], ["Cervecería X", "a@b.co", "e1", 0, false]);
+});
+
+test("un registro «sin cuenta» con id del servidor, o de otra cervecería, no entra", async () => {
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  const copia = await archivo(a.base);
+  const ajena = (x: any) => { for (const fila of [x.baches[0], x.cola[0], x.cola[0].payload]) fila.breweryId = "c-9"; };
+  for (const cambio of [(x: any) => { x.baches[0].id = "srv"; }, ajena]) {
+    const c = structuredClone(copia);
+    cambio(c);
+    const b = await equipo();
+    const r = await restaurarLocal(b.base, c);
+    assert.equal(r.entraron.baches, 0);
+    assert.equal(b.base.filas("cola").length, 0);
+  }
+});
+
+/* ───────── Archivo dañado ───────── */
+
+/** Un valor que ningún campo admite, salvo los que de verdad son objetos libres. */
+const MALO = [[1]];
+
+test("cada campo se valida: con uno dañado el registro no entra, ni su cola", async () => {
+  const a = await equipo();
+  await lleno(a);
+  a.base.retocar<any>("baches", (f) => f.forEach((b) => { b.origen = { epoca: "e", revision: "r" }; b.releer = false; }));
+  const copia = await archivo(a.base);
+  const conLibre = copia.baches.findIndex((b: any) => b.insumos.some((l: any) => l.tipo === "libre"));
+  const casos: [string, (c: any) => any][] = [
+    ["baches", (c) => c.baches[conLibre]], ["insumos", (c) => c.insumos[0]],
+    ["linea", (c) => c.baches[conLibre].insumos[0]], ["cola", (c) => c.cola.find((o: any) => o.operacionId === "c1")],
+  ];
+  for (const [nombre, fila] of casos) {
+    for (const campo of Object.keys(fila(copia))) {
+      if (["parametros", "recetaCongelada", "payload", "numero"].includes(campo)) continue;
+      if (nombre === "cola" && campo === "localId") continue;   // no se sabe de quién es: abajo
+      const c = structuredClone(copia);
+      fila(c)[campo] = MALO;
+      const b = await equipo();
+      await restaurarLocal(b.base, c);
+      const bache = b.base.filas<any>("baches").some((x) => x.localId === copia.baches[conLibre].localId);
+      const tieneInsumo = b.base.filas("insumos").length;
+      assert.equal(nombre === "insumos" ? tieneInsumo : bache ? 1 : 0, 0, `${nombre}.${campo}`);
+      assert.ok(!b.base.filas<any>("cola").some((o) => o.localId === fila(copia).localId && nombre !== "linea"),
+        `${nombre}.${campo}: quedó su cola`);
+    }
+  }
+});
+
+test("un cambio suelto se avisa, y un bache que no está en la nube no entra sin su alta", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  const suelto = structuredClone(copia);
+  suelto.cola.find((o: any) => o.operacionId === "c1").localId = MALO;
+  suelto.cola.push(7);
+  const b = await equipo();
+  const r = await restaurarLocal(b.base, suelto);
+  assert.deepEqual([r.entraron.baches, r.cambiosDanados], [2, 2]);
+  assert.match(textoRestauracion(r).texto, /2 cambios de la copia están dañados/);
+
+  const sinAlta = structuredClone(copia);
+  sinAlta.cola = sinAlta.cola.filter((o: any) => o.operacionId !== "a1");
+  const c = await equipo();
+  const s = await restaurarLocal(c.base, sinAlta);
+  assert.equal(s.entraron.baches, 1);
+  assert.match(s.descartados[0], /incompletos/);
+});
+
+test("topes y valores fuera de lista no entran; una copia que no es de este formato se rechaza", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  const casos: ((b: any) => void)[] = [
+    (b) => { b.notasCata = "x".repeat(20_001); }, (b) => { b.estado = "listo"; },
+    (b) => { b.fechaCoccion = "2026-02-30"; }, (b) => { b.moneda = "XXX"; }, (b) => { b.litrosPlanMl = 0; },
+    (b) => { b.insumos[0].cantidad = -1; }, (b) => { b.insumos[0].etapa = "otra"; },
+    (b) => { b.costoTotal = "mucho"; }, (b) => { b.trazasNota = "x".repeat(301); },
+    (b) => { b.recetaCongelada = { x: "x".repeat(500_001) }; },
+  ];
+  for (const [i, cambio] of casos.entries()) {
+    const c = structuredClone(copia);
+    cambio(c.baches[0]);
+    const b = await equipo();
+    assert.equal((await restaurarLocal(b.base, c)).descartados.length, 1, `caso ${i}`);
+  }
+  for (const mala of [null, 3, {}, { ...copia, version: 2 }, { ...copia, baches: {} }, { ...copia, cola: null },
+    { ...copia, cerveceria: { ...copia.cerveceria, id: "c-1" } }]) {
+    const b = await equipo();
+    await assert.rejects(restaurarLocal(b.base, mala));
+    assert.equal(b.base.filas("baches").length, 0);
+  }
+});
+
+test("el número de la cola no lo decide el archivo, y las claves peligrosas se quitan", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = JSON.parse(JSON.stringify(await archivo(a.base))
+    .replace('"parametros":{', '"parametros":{"__proto__":{"x":1},"constructor":{"x":1},'));
+  copia.cola.forEach((o: any) => { o.numero = 1; });
+  const b = await equipo();
+  await guardarInsumoPropio(b, { ...insumo, nombre: "Propio" }, "mio");
+  await restaurarLocal(b.base, copia);
+  const numeros = b.base.filas<any>("cola").map((o) => o.numero);
+  assert.equal(new Set(numeros).size, numeros.length);
+  assert.deepEqual((await leerCola(b)).map((o) => o.operacionId), ["mio", "i1", "a1", "c1", "a2", "b2"]);
+  const propio = (await leerInsumosPropios(b)).find((i) => i.nombre === "Cacao")!;
+  assert.deepEqual(Object.keys(propio.parametros), ["a"]);
+});
+
+test("todo entra en una transacción: si falla al escribir la cola, no entra nada", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  const b = await equipo();
+  b.base.fallarAlPoner("cola");
+  await assert.rejects(restaurarLocal(b.base, copia));
+  assert.deepEqual([b.base.filas("baches").length, b.base.filas("insumos").length], [0, 0]);
+});
+
+/* ───────── La huella y la copia ───────── */
+
+test("la huella de un registro que ya no está no se exporta", async () => {
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  await registrarResultado(a, "a1", { estado: "sincronizado" });
+  a.base.retocar<any>("baches", (f) => f.splice(0));
+  assert.deepEqual((await copiaLocal(a.base)).copia!.cola, []);
+});
+
+test("si la base no abre o no responde, la copia avisa qué falta", async () => {
+  const fabrica = new FabricaFalsa();
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: fabrica });
+  fabrica.fallaAbrir = "UnknownError";
+  const rota = await copiaConAviso(crearBaseLocal("x"));
+  assert.equal(rota.copia, null);
+  assert.match(rota.aviso!, /sin los baches/);
+  const colgada = { ejecutar: () => new Promise<void>(() => {}) };
+  assert.match((await copiaConAviso(colgada, 20)).aviso!, /sin los baches/);
+});
+
+/* ───────── Recetas ───────── */
+
+test("la receta conserva su id si está libre, y un bache repetido de esa receta avisa", async () => {
+  const receta = entrada.receta;
+  const a = await equipo();
+  await registrarBache(a, entrada, "a1");
+  const b = await equipo();
+  await restaurarLocal(b.base, await archivo(a.base));
+  const [importada] = idsParaImportar([receta], [], true, 5);
+  assert.equal(importada.id, receta.id);
+  await assert.rejects(registrarBache(b, { ...entrada, receta: { ...receta, id: importada.id, nombre: "Otro nombre" } }),
+    PosibleDuplicado);
+
+  const ids = (lista: { id: string }[]) => lista.map((r) => r.id);
+  assert.deepEqual(ids(idsParaImportar([{ id: "x" }, { id: "x" }, { id: "" }], [], true, 5)), ["x", "lote-5-1", "lote-5-2"]);
+  assert.deepEqual(ids(idsParaImportar([{ id: "x" }], [{ id: "x" }], true, 5)), ["lote-5-0"]);
+  assert.deepEqual(ids(idsParaImportar([{ id: "libre" }], [], false, 5)), ["lote-5-0"]);
+});
+
+/* ───────── Borrar todo ───────── */
+
+function almacenDe(inicial: Record<string, string>) {
+  const datos = new Map(Object.entries(inicial));
+  return {
+    datos,
+    get length() { return datos.size; },
+    key: (i: number) => [...datos.keys()][i] ?? null,
+    getItem: (k: string) => datos.get(k) ?? null,
+    setItem: (k: string, v: string) => { datos.set(k, v); },
+    removeItem: (k: string) => { datos.delete(k); },
+  };
+}
+const CLAVES = { taphaus_sesion: "vieja", taphaus_bitacora_recetas_v1: "[]", ajena: "x" };
+
+test("el resumen cuenta los baches sin subir y los de otra cuenta", async () => {
+  const a = await equipo();
+  await lleno(a);
+  assert.deepEqual(await resumenParaBorrar(a.base), { sinSubir: 2, deOtraCuenta: 0 });
+  await a.base.ejecutar(["cervecerias"], "readwrite", () => [{ tabla: "cervecerias", poner: cuenta }]);
+  await activar(a.base, "c-1");
+  assert.deepEqual(await resumenParaBorrar(a.base), { sinSubir: 2, deOtraCuenta: 2 });
+});
+
+test("borrar todo vacía las cinco tablas y quita las claves de la app y la sesión", async () => {
+  const a = await equipoConCuenta();
+  await lleno(a);
+  const almacen = almacenDe(CLAVES);
+  await borrarTodoLocal(a.base, almacen);
+  for (const tabla of ["insumos", "baches", "cola", "cervecerias", "ajustes"] as const) {
+    assert.equal(a.base.filas(tabla).length, 0, tabla);
+  }
+  assert.deepEqual([...almacen.datos.keys()], ["ajena"]);
+});
+
+test("la sesión se quita antes de vaciar; si el vaciado falla no se borra nada y vuelve", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const antes = tablas(a.base);
+  const almacen = almacenDe(CLAVES);
+  let alVaciar: (string | null)[] = [];
+  const rota = {
+    ejecutar: () => {
+      alVaciar = [almacen.getItem("taphaus_sesion")];
+      return Promise.reject(new Error("sin espacio"));
+    },
+  };
+  await assert.rejects(borrarTodoLocal(rota, almacen));
+  assert.deepEqual(alVaciar, [null]);
+  assert.equal(almacen.getItem("taphaus_sesion"), "vieja");
+  assert.equal(almacen.getItem("taphaus_bitacora_recetas_v1"), "[]");
+  assert.deepEqual(tablas(a.base), antes);
+
+  const renovada = {
+    ejecutar: () => {
+      almacen.setItem("taphaus_sesion", "nueva");
+      return Promise.reject(new Error("x"));
+    },
+  };
+  await assert.rejects(borrarTodoLocal(renovada, almacen));
+  assert.equal(almacen.getItem("taphaus_sesion"), "nueva");
+});
+
+test("con la base ilegible y ocupada el borrado queda pendiente; libre, se borra", async () => {
+  const fabrica = new FabricaFalsa();
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: fabrica });
+  const base = crearBaseLocal("x");
+  await transaccion(base, ["cola"], "readonly", () => {});
+  const ocupada = fabrica.conexion("x");
+  ocupada.onversionchange = () => {};
+  const almacen = almacenDe(CLAVES);
+  assert.equal(await borrarBaseIlegible(almacen, "x"), "pendiente");
+  assert.deepEqual([...almacen.datos.keys()], ["ajena"]);
+  ocupada.close();
+  assert.equal(await borrarBaseIlegible(almacenDe(CLAVES), "libre"), "borrada");
+});

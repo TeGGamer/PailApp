@@ -62,6 +62,11 @@ import { RECETAS_EJEMPLO } from "@/lib/brewing/recetas-ejemplo";
 import type { EstiloBjcpReferencia, RecetaCervecera } from "@/lib/brewing/types";
 import { FORMAS_VASO, formaVasoPorEstilo, type FormaVaso } from "@/lib/carta/vasos";
 import { esTauri } from "@/lib/plataforma";
+import { crearBaseLocal } from "@/lib/db/base-local";
+import {
+  AVISO_PENDIENTE, borrarBaseIlegible, borrarTodoLocal, conLimite, copiaConAviso, idsParaImportar,
+  restaurarLocal, resumenParaBorrar, textoRestauracion,
+} from "@/lib/respaldo-local";
 import { AlquimistaIA } from "./alquimista-ia";
 import { CalculadoraMaceracion } from "./calculadora-maceracion";
 import { CalculosPlanta } from "./calculos-planta";
@@ -146,6 +151,8 @@ const hoy = () => ahoraIso().slice(0, 10);
 /* ───────── Recetas publicadas para lo que vive fuera del límite de error (el hervor) ───────── */
 
 let recetasPublicadas: RecetaCervecera[] | null = null;
+/** Baches e insumos propios. No abre nada hasta que se usa. */
+const baseLocal = crearBaseLocal();
 const oyentesRecetas = new Set<() => void>();
 let irAlHervorEnApp: (() => void) | null = null;
 /** Botón «Ir» y «Medir» del macerado (que viven fuera de la app). */
@@ -223,8 +230,9 @@ function descargarJson(nombreArchivo: string, datos: unknown) {
 /**
  * Respaldo completo, aunque los datos estén dañados: recetas legibles + todo lo guardado en crudo.
  * Con `enMemoria` las recetas salen de la pantalla (incluye lo que no se pudo guardar).
+ * Devuelve lo que haya que avisar sobre los baches.
  */
-function exportarRespaldoCompleto(enMemoria?: readonly RecetaCervecera[]) {
+async function exportarRespaldoCompleto(enMemoria?: readonly RecetaCervecera[]) {
   const crudo: Record<string, string> = {};
   try {
     for (let i = 0; i < window.localStorage.length; i++) {
@@ -242,13 +250,16 @@ function exportarRespaldoCompleto(enMemoria?: readonly RecetaCervecera[]) {
       recetas = [];
     }
   }
+  const { copia, aviso } = await copiaConAviso(baseLocal);
   descargarJson(`bitacora-respaldo-${hoy()}.json`, {
     formato: FORMATO_EXPORTACION,
     version: VERSION_ESQUEMA_RECETA,
     exportadoEn: ahoraIso(),
     recetas: Array.isArray(recetas) ? recetas : [],
     almacenamientoCrudo: crudo,
+    ...(copia && { almacenLocal: copia }),
   });
+  return aviso;
 }
 
 /* ─────────────────────────── Hervor: vive fuera del límite de error (VA4) ─────────────────────────── */
@@ -345,11 +356,19 @@ function MotorHervorAislado() {
 
 /* ─────────────────────────── Límite de error ─────────────────────────── */
 
-class LimiteErrorBitacora extends Component<{ children: ReactNode }, { error: Error | null; confirmarBorrado: boolean }> {
-  state = { error: null as Error | null, confirmarBorrado: false };
+interface EstadoLimite {
+  error: Error | null;
+  confirmarBorrado: boolean;
+  /** Qué se pierde al borrar, o por qué no se borró. */
+  aviso: string | null;
+  baseIlegible: boolean;
+}
+
+class LimiteErrorBitacora extends Component<{ children: ReactNode }, EstadoLimite> {
+  state: EstadoLimite = { error: null, confirmarBorrado: false, aviso: null, baseIlegible: false };
 
   static getDerivedStateFromError(error: Error) {
-    return { error, confirmarBorrado: false };
+    return { error, confirmarBorrado: false, aviso: null, baseIlegible: false };
   }
 
   quitarRecetaAbierta = () => {
@@ -373,20 +392,35 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, { error: Er
     window.location.reload();
   };
 
-  borrarTodo = () => {
+  borrarTodo = async () => {
     if (!this.state.confirmarBorrado) {
-      this.setState({ confirmarBorrado: true });
+      try {
+        const { sinSubir, deOtraCuenta } = await conLimite(resumenParaBorrar(baseLocal));
+        const aviso = sinSubir === 0 ? null :
+          `Hay ${sinSubir === 1 ? "1 bache que no ha" : `${sinSubir} baches que no han`} subido.` +
+          (deOtraCuenta ? ` ${deOtraCuenta} de otra cuenta no salen en la copia.` : "") +
+          " Antes de borrar puedes bajar la copia con «Exportar todo».";
+        this.setState({ confirmarBorrado: true, aviso, baseIlegible: false });
+      } catch {
+        this.setState({
+          confirmarBorrado: true, baseIlegible: true,
+          aviso: "No se pudieron leer los baches guardados. Si borras, se pierden.",
+        });
+      }
       return;
     }
     try {
-      const claves: string[] = [];
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const k = window.localStorage.key(i);
-        if (k && k.startsWith(PREFIJO_STORAGE)) claves.push(k);
+      if (!this.state.baseIlegible) await borrarTodoLocal(baseLocal, window.localStorage);
+      else {
+        await baseLocal.cerrar().catch(() => {});
+        if (await borrarBaseIlegible(window.localStorage) === "pendiente") {
+          this.setState({ aviso: AVISO_PENDIENTE });
+          return;
+        }
       }
-      claves.forEach((k) => window.localStorage.removeItem(k));
     } catch {
-      // Sin acceso al almacenamiento
+      this.setState({ confirmarBorrado: false, aviso: "No se pudo borrar: no se borró nada." });
+      return;
     }
     window.location.reload();
   };
@@ -410,7 +444,10 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, { error: Er
               <button
                 type="button"
                 className="th-btn-primario"
-                onClick={() => exportarRespaldoCompleto(recetasPublicadas ?? undefined)}
+                onClick={async () => {
+                  const aviso = await exportarRespaldoCompleto(recetasPublicadas ?? undefined);
+                  if (aviso) this.setState({ aviso });
+                }}
               >
                 <Download className="w-4 h-4" /> Exportar todo (respaldo)
               </button>
@@ -426,9 +463,10 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, { error: Er
                 onClick={this.borrarTodo}
               >
                 <Trash2 className="w-4 h-4" />
-                {this.state.confirmarBorrado ? "Toca otra vez: borra TODAS las recetas" : "Borrar todos los datos"}
+                {this.state.confirmarBorrado ? "Toca otra vez: borra TODAS las recetas y los baches" : "Borrar todos los datos"}
               </button>
             </div>
+            {this.state.aviso && <p role="status">{this.state.aviso}</p>}
             <p className="th-ayuda">
               «Quitar la receta dañada» la aparta (sigue en el respaldo). Detalle técnico: {this.state.error.message}
             </p>
@@ -941,9 +979,10 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
     });
   };
 
-  const bajarRespaldo = () => {
+  const bajarRespaldo = async () => {
     guardarAhora();
-    exportarRespaldoCompleto(recetasRef.current);
+    const aviso = await exportarRespaldoCompleto(recetasRef.current);
+    if (aviso) setAviso({ tono: "alerta", texto: aviso });
     setRespaldoBajado(true);
   };
 
@@ -964,6 +1003,8 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       return;
     }
     let resultado: ResultadoImportacion;
+    // La parte de los baches de una copia: va antes que las recetas y se avisa aparte.
+    let baches: { texto: string; detalle: string[] } | null = null;
     const deBeerXml = esBeerXml(texto);
     if (deBeerXml) {
       const xml = recetasDeBeerXml(texto, recetaActiva, sello());
@@ -990,13 +1031,32 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
         return;
       }
       resultado = interpretarArchivoImportado(datos);
+      const d = datos as { formato?: unknown; almacenLocal?: unknown; recetas?: unknown } | null;
+      if (d?.almacenLocal !== undefined && /^TapHaus-Bitacora-de-Olla-v\d+$/.test(String(d.formato))) {
+        try {
+          // Con límite: una base que no responde no puede dejar las recetas sin importar.
+          baches = textoRestauracion(await conLimite(restaurarLocal(baseLocal, d.almacenLocal), 15_000));
+        } catch {
+          baches = { texto: "Los baches de la copia no se pudieron restaurar.", detalle: [] };
+        }
+        // Una copia sin recetas pero con baches no es un error.
+        if (Array.isArray(d.recetas) && d.recetas.length === 0) {
+          setAviso({ tono: baches.detalle.length ? "alerta" : "ok", texto: baches.texto, detalle: baches.detalle });
+          return;
+        }
+      }
     }
     if (resultado.error) {
-      setAviso({ tono: "alerta", texto: resultado.error, detalle: resultado.avisos });
+      setAviso({
+        tono: "alerta",
+        texto: baches ? `${baches.texto} ${resultado.error}` : resultado.error,
+        detalle: [...(baches?.detalle ?? []), ...resultado.avisos],
+      });
       return;
     }
     const marca0 = sello();
-    const conId = resultado.recetas.map((r, i) => ({ ...r, id: `lote-${marca0}-${i}`, actualizadaEn: ahoraIso() }));
+    const conId = idsParaImportar(resultado.recetas, recetasRef.current, baches !== null, marca0)
+      .map((r) => ({ ...r, actualizadaEn: ahoraIso() }));
     // Mismo nombre que una receta que ya tienes: se marca «(importada)» (N11)
     const { recetas: importadas, renombradas } = marcarNombresImportados(conId, recetasRef.current);
     const idsImportados = new Set(importadas.map((r) => r.id));
@@ -1011,7 +1071,8 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       setSinGuardar(sinc.pendiente(sin));
       setAviso({
         tono: "alerta",
-        texto: `No se importó: el almacenamiento del navegador está lleno y ${importadas.length === 1 ? "la receta no cabe" : `las ${importadas.length} recetas no caben`}. Baja un respaldo, borra recetas que no uses y vuelve a importar.`,
+        texto: `${baches ? `${baches.texto} Las recetas: ` : ""}No se importó: el almacenamiento del navegador está lleno y ${importadas.length === 1 ? "la receta no cabe" : `las ${importadas.length} recetas no caben`}. Baja un respaldo, borra recetas que no uses y vuelve a importar.`,
+        detalle: baches?.detalle,
       });
       return;
     }
@@ -1020,13 +1081,14 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       renombradas.length > 0
         ? ` Ya tenías ${renombradas.length === 1 ? `una receta «${renombradas[0]}»` : `${renombradas.length} recetas con esos nombres`}: se marcó «(importada)».`
         : "";
+    const deRecetas =
+      importadas.length === 1
+        ? `Se importó «${importadas[0].nombre}».${marca}${reparo}`
+        : `Se importaron ${importadas.length} recetas.${marca}${reparo}`;
     setAviso({
-      tono: resultado.avisos.length > 0 ? "alerta" : "ok",
-      texto:
-        importadas.length === 1
-          ? `Se importó «${importadas[0].nombre}».${marca}${reparo}`
-          : `Se importaron ${importadas.length} recetas.${marca}${reparo}`,
-      detalle: resultado.avisos,
+      tono: resultado.avisos.length > 0 || baches?.detalle.length ? "alerta" : "ok",
+      texto: baches ? `${baches.texto} ${deRecetas}` : deRecetas,
+      detalle: [...(baches?.detalle ?? []), ...resultado.avisos],
     });
   };
 

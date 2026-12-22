@@ -1,0 +1,441 @@
+/**
+ * Copia, restauración y borrado de la base local (specs/ola2-indexeddb.md, parte B; contrato
+ * ola2-contrato-cuenta-sync §2). La copia lleva solo la cervecería visible. El archivo que se
+ * restaura no es de confianza: cada fila se valida, y un registro entra entero o no entra.
+ */
+import { cerveceriaVisible, nuevaSinCuenta } from "./almacen-cerveceria";
+import { PREFIJO_STORAGE } from "./almacen-recetas";
+import type { BacheLocal } from "./almacen-baches";
+import type { FilaCola } from "./almacen-insumos-propios";
+import { ErrorAlmacenLocal, NOMBRE_BASE, transaccion, type BaseLocal, type Filas } from "./db/base-local";
+import {
+  CLAVE_SIN_CUENTA, CULTIVO_PAPELES, CULTIVO_TIPOS, DIA_RELATIVO_MAX, erroresAlergenos, ESTADOS_BACHE,
+  ETAPAS_INSUMO, LIMITES_TEXTO, MOTIVOS_RECHAZO_COLA, TIPOS_INSUMO_PROPIO, TIPOS_LINEA_BACHE, UNIDADES_COSTO,
+  UNIDADES_LINEA, USOS_LINEA,
+  type CerveceriaLocal, type InsumoPropioGuardado, type OperacionCola,
+} from "./db/tipos-bd";
+import { esCodigoMoneda } from "./regiones/monedas";
+
+/** Las claves de la sesión de la cuenta en localStorage. */
+export const PREFIJO_SESION = "taphaus_sesion";
+/** Lo que se espera a la base antes de seguir sin ella. */
+export const ESPERA_BASE_MS = 5_000;
+export const AVISO_PENDIENTE = "Se borrará cuando cierres las otras pestañas.";
+
+export type CerveceriaCopiada = Pick<CerveceriaLocal,
+  "clave" | "id" | "localId" | "nombre" | "pais" | "zonaHoraria" | "moneda" | "archivadaEn">;
+
+export interface CopiaLocal {
+  version: 1;
+  cerveceria: CerveceriaCopiada;
+  insumos: InsumoPropioGuardado[];
+  baches: BacheLocal[];
+  cola: OperacionCola[];
+}
+
+const LEIDAS = ["insumos", "baches", "cola", "cervecerias", "ajustes"] as const;
+
+const de = (c: Pick<CerveceriaLocal, "clave" | "localId">, breweryId: string) =>
+  breweryId === c.clave || breweryId === c.localId;
+
+export function conLimite<T>(promesa: Promise<T>, ms = ESPERA_BASE_MS): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const reloj = setTimeout(() => reject(new ErrorAlmacenLocal("bloqueado")), ms);
+    promesa.then(
+      (v) => { clearTimeout(reloj); resolve(v); },
+      (e) => { clearTimeout(reloj); reject(e); },
+    );
+  });
+}
+
+/* ───────── Copia ───────── */
+
+/** `copia` es null si no hay cervecería visible; `ocultos` cuenta los baches que no van. */
+export function copiaLocal(base: BaseLocal): Promise<{ copia: CopiaLocal | null; ocultos: number }> {
+  return transaccion(base, LEIDAS, "readonly", (filas) => {
+    const visible = cerveceriaVisible(filas);
+    const baches = filas.baches as BacheLocal[];
+    const propios = (b: { breweryId: string }) => !!visible && de(visible, b.breweryId);
+    const ocultos = baches.filter((b) => !b.deletedAt && !propios(b)).length;
+    if (!visible) return { copia: null, ocultos };
+    const insumos = (filas.insumos as InsumoPropioGuardado[]).filter(propios);
+    const lista = baches.filter(propios);
+    const hay = new Set([
+      ...insumos.map((i) => `insumo_propio ${i.localId}`), ...lista.map((b) => `bache ${b.localId}`),
+    ]);
+    // La huella de un registro que ya no está no sale.
+    const cola = (filas.cola as FilaCola[])
+      .filter((o) => propios(o) && hay.has(`${o.entidad} ${o.localId}`))
+      .map((fila) => {
+        const op = { ...fila };
+        delete op.numero;
+        return op;
+      });
+    const { clave, id, localId, nombre, pais, zonaHoraria, moneda, archivadaEn } = visible;
+    return {
+      ocultos,
+      copia: {
+        version: 1 as const,
+        cerveceria: { clave, id, localId, nombre, pais, zonaHoraria, moneda, archivadaEn },
+        insumos, baches: lista, cola,
+      },
+    };
+  });
+}
+
+/** Para el botón de copia: nunca falla. Si la base no responde, dice qué falta. */
+export async function copiaConAviso(base: BaseLocal, ms = ESPERA_BASE_MS) {
+  try {
+    const { copia, ocultos } = await conLimite(copiaLocal(base), ms);
+    const aviso = ocultos
+      ? `La copia no lleva ${ocultos === 1 ? "1 bache oculto" : `${ocultos} baches ocultos`} de otra cuenta.`
+      : null;
+    return { copia, aviso };
+  } catch {
+    return {
+      copia: null,
+      aviso: "La copia se bajó sin los baches ni los insumos propios: no se pudo leer el almacén local.",
+    };
+  }
+}
+
+/* ───────── Validación del archivo ───────── */
+
+type Obj = Record<string, unknown>;
+const obj = (x: unknown): x is Obj => !!x && typeof x === "object" && !Array.isArray(x);
+const texto = (x: unknown, max = 2000): x is string => typeof x === "string" && Array.from(x).length <= max;
+const lleno = (x: unknown, max = 200) => texto(x, max) && !!x.trim();
+const oNulo = (x: unknown, f: (v: unknown) => boolean) => x === null || f(x);
+const numero = (x: unknown) => typeof x === "number" && Number.isFinite(x);
+const entero = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
+const uno = (x: unknown, lista: readonly string[]) => typeof x === "string" && lista.includes(x);
+const textos = (x: unknown, max = 500) => Array.isArray(x) && x.length <= max && x.every((v) => texto(v, 200));
+const decimal = (x: unknown) => texto(x, 40) && !!x.trim() && Number.isFinite(Number(x)) && Number(x) >= 0;
+const fecha = (x: unknown) => texto(x, 10) && /^\d{4}-\d{2}-\d{2}$/.test(x) &&
+  Number.isFinite(Date.parse(x)) && new Date(Date.parse(x)).toISOString().slice(0, 10) === x;
+
+function alergenos(x: unknown) {
+  return obj(x) && textos(x.codigos, 40) && oNulo(x.detalleOtros, (v) => texto(v, LIMITES_TEXTO.alergenosDetalle)) &&
+    !erroresAlergenos(x as never).length;
+}
+
+function sincronizable(r: Obj) {
+  return texto(r.id, 100) && lleno(r.breweryId, 100) && lleno(r.localId, 100) && entero(r.version) &&
+    texto(r.updatedAt, 60) && oNulo(r.deletedAt, (v) => texto(v, 60)) &&
+    oNulo(r.ultimaOperacionId, (v) => texto(v, 100)) &&
+    (r.releer === undefined || typeof r.releer === "boolean") &&
+    (r.origen === undefined || (obj(r.origen) && oNulo(r.origen.epoca, (v) => texto(v, 100)) && lleno(r.origen.revision, 100)));
+}
+
+function insumoValido(r: Obj) {
+  return sincronizable(r) && uno(r.tipo, TIPOS_INSUMO_PROPIO) && lleno(r.nombre, LIMITES_TEXTO.nombreInsumo) &&
+    texto(r.nombreNormalizado, 200) && oNulo(r.fabricante, (v) => texto(v, LIMITES_TEXTO.nombreInsumo)) &&
+    obj(r.parametros) && oNulo(r.costoUnitario, decimal) && uno(r.unidadCosto, UNIDADES_COSTO) &&
+    esCodigoMoneda(r.moneda) && texto(r.notas, LIMITES_TEXTO.nota) && alergenos(r.alergenos);
+}
+
+function lineaValida(l: unknown) {
+  return obj(l) && uno(l.tipo, TIPOS_LINEA_BACHE) && oNulo(l.insumoCatalogoId, (v) => texto(v, 200)) &&
+    oNulo(l.customIngredientLocalId, (v) => texto(v, 100)) && lleno(l.nombre, LIMITES_TEXTO.nombreInsumo) &&
+    typeof l.esPropio === "boolean" && numero(l.cantidad) && (l.cantidad as number) > 0 &&
+    uno(l.unidad, UNIDADES_LINEA) && oNulo(l.uso, (v) => uno(v, USOS_LINEA)) && uno(l.etapa, ETAPAS_INSUMO) &&
+    oNulo(l.diaRelativo, (v) => entero(v) && (v as number) <= DIA_RELATIVO_MAX) && oNulo(l.minutos, numero) &&
+    oNulo(l.alfaAcidos, numero) && oNulo(l.lovibond, numero) && oNulo(l.atenuacionPct, numero) &&
+    oNulo(l.cultivoTipo, (v) => uno(v, CULTIVO_TIPOS)) && oNulo(l.cultivoPapel, (v) => uno(v, CULTIVO_PAPELES)) &&
+    oNulo(l.costoUnitario, decimal) && oNulo(l.unidadCosto, (v) => uno(v, UNIDADES_COSTO)) &&
+    oNulo(l.costoLinea, decimal) && oNulo(l.nota, (v) => texto(v, LIMITES_TEXTO.nota)) && alergenos(l.alergenos);
+}
+
+const lineas = (x: unknown) => Array.isArray(x) && x.length <= 500 && x.every(lineaValida);
+
+function bacheValido(r: Obj) {
+  const opcionales = ["litrosFermentadorRealesMl", "ogReal", "fgReal", "abvReal", "phMaceradoReal",
+    "eficienciaRealPct", "litrosLoteMl", "mermaFermentadorMl", "mermaEnvasadoMl"];
+  const textosOpcionales = ["recipeId", "codigo", "estiloNombre", "fechaEmpaque", "coccionLocalId",
+    "mermaConfirmadaPor", "mermaConfirmadaPorNombre", "mermaConfirmadaEn", "creadoPor", "recipeLocalId"];
+  return sincronizable(r) && opcionales.every((k) => oNulo(r[k], numero)) &&
+    textosOpcionales.every((k) => oNulo(r[k], (v) => texto(v, 200))) &&
+    oNulo(r.numeroBache, entero) && oNulo(r.anio, entero) && texto(r.numeroProvisional, 60) &&
+    lleno(r.nombreReceta, 2000) && texto(r.estiloId, 200) &&
+    oNulo(r.estiloPropioNombre, (v) => texto(v, LIMITES_TEXTO.estiloPropioNombre)) && uno(r.estado, ESTADOS_BACHE) &&
+    fecha(r.fechaCoccion) && textos(r.confirmadoDistintoDe) && entero(r.litrosPlanMl) && (r.litrosPlanMl as number) > 0 &&
+    numero(r.ogPlan) && numero(r.fgPlan) && numero(r.ibuReal) && numero(r.srm) && esCodigoMoneda(r.moneda) &&
+    oNulo(r.costoTotal, decimal) && oNulo(r.costoLitroVendible, decimal) && typeof r.costoCompleto === "boolean" &&
+    textos(r.trazas, 40) && oNulo(r.trazasNota, (v) => texto(v, LIMITES_TEXTO.trazasNota)) &&
+    obj(r.recetaCongelada) && JSON.stringify(r.recetaCongelada).length <= 500_000 &&
+    texto(r.notasProceso, LIMITES_TEXTO.notasBache) && texto(r.notasCata, LIMITES_TEXTO.notasBache) &&
+    texto(r.resumenAgente, 3000) && texto(r.creadoPorNombre, LIMITES_TEXTO.nombreMostrado) && lineas(r.insumos);
+}
+
+function sincronizacionValida(s: unknown) {
+  if (!obj(s)) return false;
+  switch (s.estado) {
+    case "pendiente":
+    case "sincronizado":
+      return true;
+    case "conflicto":
+      return entero(s.versionLocal) && entero(s.versionServidor) && obj(s.nube);
+    case "posible_duplicado":
+      return Array.isArray(s.candidatos) && s.candidatos.length <= 100 && s.candidatos.every((c) =>
+        obj(c) && lleno(c.batchId, 100) && oNulo(c.numeroBache, entero) && texto(c.nombreReceta) &&
+        texto(c.fechaCoccion, 40) && oNulo(c.litrosLoteMl, numero) && texto(c.creadoPorNombre, 200));
+    case "error":
+      return texto(s.mensaje);
+    case "rechazada":
+      return uno(s.motivo, MOTIVOS_RECHAZO_COLA) && texto(s.mensaje);
+    default:
+      return false;
+  }
+}
+
+function operacionValida(o: Obj, fila: Obj) {
+  if (!lleno(o.operacionId, 100) || o.breweryId !== fila.breweryId || !uno(o.accion, ["alta", "cambio", "baja", "rpc"]) ||
+      !texto(o.creadaEn, 60) || !entero(o.intentos) || !sincronizacionValida(o.sincronizacion) ||
+      !oNulo(o.enviadaEn, (v) => texto(v, 60)) || !textos(o.absorbidas, 10_000)) return false;
+  const p = o.payload;
+  if (p === null) return (o.sincronizacion as Obj).estado === "sincronizado";
+  if (!obj(p) || (p.breweryId !== undefined && p.breweryId !== o.breweryId)) return false;
+  if (o.entidad === "bache" && o.accion === "rpc") {
+    return obj(p.bache) && textos(p.bache.confirmadoDistintoDe) && lineas(p.insumos);
+  }
+  return true;
+}
+
+function cerveceriaValida(c: unknown): c is CerveceriaCopiada {
+  if (!obj(c) || !lleno(c.clave, 100) || !lleno(c.localId, 100) || !texto(c.id, 100) || !texto(c.nombre, 200) ||
+      !texto(c.pais, 10) || !texto(c.zonaHoraria, 60) || !esCodigoMoneda(c.moneda) ||
+      !oNulo(c.archivadaEn, (v) => texto(v, 60))) return false;
+  // La de una cuenta usa su id como clave; la «sin cuenta» no tiene id.
+  return c.id === "" || (c.clave === c.id && c.localId === c.id && c.id !== CLAVE_SIN_CUENTA);
+}
+
+/** Sin claves que puedan tocar prototipos. */
+const limpiar = (x: unknown): unknown => JSON.parse(JSON.stringify(x), (k, v) =>
+  ["__proto__", "constructor", "prototype"].includes(k) ? undefined : v);
+
+/* ───────── Restauración ───────── */
+
+export interface ResultadoRestauracion {
+  entraron: { baches: number; insumos: number };
+  yaEstaban: { baches: number; insumos: number };
+  /** Una línea por registro que no entró, con el porqué. */
+  descartados: string[];
+  /** La copia traía cambios sin subir de registros que el equipo ya tiene. */
+  cambiosNoAplicados: number;
+  /** Cambios del archivo que no se sabe de qué registro son. */
+  cambiosDanados: number;
+  /** Lo que entró es de una cervecería que ahora no se ve. */
+  oculto: boolean;
+}
+
+export function restaurarLocal(base: BaseLocal, datos: unknown): Promise<ResultadoRestauracion> {
+  const copia = limpiar(datos);
+  if (!obj(copia) || copia.version !== 1 || !cerveceriaValida(copia.cerveceria) ||
+      !Array.isArray(copia.insumos) || !Array.isArray(copia.baches) || !Array.isArray(copia.cola)) {
+    return Promise.reject(new Error("La parte de los baches de esta copia no se puede leer."));
+  }
+  const origen = copia.cerveceria;
+  const archivo = copia as unknown as { insumos: unknown[]; baches: unknown[]; cola: unknown[] };
+
+  return transaccion(base, LEIDAS, "readwrite", (filas) => {
+    const cervecerias = filas.cervecerias as CerveceriaLocal[];
+    const delEquipo = origen.id === ""
+      ? cervecerias.find((c) => c.id === "")
+      : cervecerias.find((c) => c.clave === origen.clave);
+    const destino: CerveceriaLocal = delEquipo ?? (origen.id === "" ? nuevaSinCuenta(origen.moneda) : {
+      ...origen, usuarioId: null, correo: null, marca: 0, epoca: null, completa: false,
+    });
+    const cola = filas.cola as FilaCola[];
+    const conocidas = new Map<string, string>();
+    for (const op of cola) for (const id of [op.operacionId, ...op.absorbidas]) conocidas.set(id, op.breweryId);
+
+    const resultado: ResultadoRestauracion = {
+      entraron: { baches: 0, insumos: 0 }, yaEstaban: { baches: 0, insumos: 0 },
+      descartados: [], cambiosNoAplicados: 0, cambiosDanados: 0, oculto: false,
+    };
+    const enArchivo = new Set([...archivo.insumos, ...archivo.baches].filter(obj).map((r) => r.localId));
+    const ops = archivo.cola.filter(obj).filter((o) => enArchivo.has(o.localId));
+    resultado.cambiosDanados = archivo.cola.length - ops.length;
+    const aceptadas = new Set<Obj>();
+    const opsDeArchivo = new Set<string>();
+    let deLaNube = false;
+
+    for (const [tabla, entidad, valido] of [
+      ["insumos", "insumo_propio", insumoValido], ["baches", "bache", bacheValido],
+    ] as const) {
+      const lista = filas[tabla] as Obj[];
+      const vistos = new Set<string>();
+      archivo[tabla].forEach((crudo, indice) => {
+        const nombre = obj(crudo) && typeof (crudo.nombreReceta ?? crudo.nombre) === "string"
+          ? String(crudo.nombreReceta ?? crudo.nombre).slice(0, 80)
+          : `${entidad === "bache" ? "bache" : "insumo"} ${indice + 1}`;
+        const descartar = (porque: string) => { resultado.descartados.push(`«${nombre}»: ${porque}`); };
+        if (!obj(crudo) || !valido(crudo) || !de(origen, crudo.breweryId as string) ||
+            (origen.id === "" && crudo.id !== "")) return descartar("está dañado");
+        const localId = crudo.localId as string;
+        if (vistos.has(localId)) return descartar("está repetido en el archivo");
+        vistos.add(localId);
+        // Una con `entidad` dañada también es suya: así descarta el registro en vez de perderse.
+        const suyas = ops.filter((o) => o.localId === localId &&
+          (o.entidad === entidad || (o.entidad !== "insumo_propio" && o.entidad !== "bache")));
+
+        if (lista.some((r) => r.localId === localId || (crudo.id !== "" && r.id === crudo.id))) {
+          resultado.yaEstaban[tabla]++;
+          if (suyas.some((o) => (o.sincronizacion as Obj | null)?.estado !== "sincronizado" &&
+              !conocidas.has(o.operacionId as string))) resultado.cambiosNoAplicados++;
+          return;
+        }
+        if (suyas.some((o) => o.entidad !== entidad || !operacionValida(o, crudo))) {
+          return descartar("sus cambios están dañados");
+        }
+        // Sin su alta no subiría nunca.
+        if (crudo.id === "" && !suyas.some((o) => o.accion === "alta" || o.accion === "rpc")) {
+          return descartar("sus cambios están incompletos");
+        }
+        const ids = suyas.flatMap((o) => [o.operacionId as string, ...(o.absorbidas as string[])]);
+        const chocada = ids.find((id) => conocidas.has(id));
+        if (chocada !== undefined) {
+          return descartar(de(destino, conocidas.get(chocada)!)
+            ? "ya se había usado en este equipo" : "en este equipo ya es de una cuenta");
+        }
+        if (new Set(ids).size !== ids.length || ids.some((id) => opsDeArchivo.has(id))) {
+          return descartar("repite cambios de otro registro");
+        }
+        if (entidad === "bache" && crudo.id === "") {
+          const falta = (crudo.insumos as Obj[]).some((l) => l.customIngredientLocalId !== null &&
+            !(filas.insumos as InsumoPropioGuardado[]).some((i) =>
+              i.localId === l.customIngredientLocalId && de(destino, i.breweryId)));
+          if (falta) return descartar("falta un insumo propio que usa");
+        }
+
+        ids.forEach((id) => opsDeArchivo.add(id));
+        suyas.forEach((o) => aceptadas.add(o));
+        lista.push({ ...crudo, breweryId: destino.clave });
+        resultado.entraron[tabla]++;
+        if (crudo.id !== "") deLaNube = true;
+      });
+    }
+
+    // Los cambios entran en el orden del archivo, que es el de envío; `numero` lo pone la base.
+    for (const o of ops) {
+      if (!aceptadas.has(o)) continue;
+      const fila: Obj = { ...o, breweryId: destino.clave };
+      delete fila.numero;
+      if (obj(fila.payload) && fila.payload.breweryId !== undefined) {
+        fila.payload = { ...fila.payload, breweryId: destino.clave };
+      }
+      cola.push(fila as unknown as FilaCola);
+    }
+
+    if (resultado.entraron.baches || resultado.entraron.insumos) {
+      if (!delEquipo) cervecerias.push(destino);
+      if (deLaNube) Object.assign(destino, { marca: 0, completa: false });
+      resultado.oculto = cerveceriaVisible(filas)?.clave !== destino.clave;
+    }
+    return resultado;
+  });
+}
+
+const contar = (n: number, uno_: string, varios: string) => `${n} ${n === 1 ? uno_ : varios}`;
+
+/** El aviso de la parte de los baches, para la pantalla. */
+export function textoRestauracion(r: ResultadoRestauracion): { texto: string; detalle: string[] } {
+  const partes = [
+    `Entraron ${contar(r.entraron.baches, "bache", "baches")} y ${contar(r.entraron.insumos, "insumo propio", "insumos propios")}.`,
+  ];
+  const ya = r.yaEstaban.baches + r.yaEstaban.insumos;
+  if (ya) partes.push(`${contar(ya, "registro ya estaba", "registros ya estaban")}: se quedó lo del equipo.`);
+  if (r.cambiosNoAplicados) {
+    partes.push("La copia traía cambios sin subir que este equipo no tiene: no se aplicaron.");
+  }
+  if (r.cambiosDanados) {
+    partes.push(r.cambiosDanados === 1
+      ? "1 cambio de la copia está dañado y no se aplicó."
+      : `${r.cambiosDanados} cambios de la copia están dañados y no se aplicaron.`);
+  }
+  if (r.descartados.length) partes.push(`${contar(r.descartados.length, "no entró", "no entraron")}.`);
+  if (r.oculto) partes.push("Lo que entró es de una cuenta que ahora no está abierta: queda oculto.");
+  return { texto: partes.join(" "), detalle: r.descartados };
+}
+
+/* ───────── Borrar todo ───────── */
+
+/** Baches sin subir, y cuántos de ellos no salen en la copia. */
+export function resumenParaBorrar(base: BaseLocal): Promise<{ sinSubir: number; deOtraCuenta: number }> {
+  return transaccion(base, LEIDAS, "readonly", (filas) => {
+    const visible = cerveceriaVisible(filas);
+    const abiertos = new Set((filas.cola as FilaCola[])
+      .filter((o) => o.entidad === "bache" && o.sincronizacion.estado !== "sincronizado")
+      .map((o) => o.localId));
+    const sin = (filas.baches as BacheLocal[]).filter((b) => abiertos.has(b.localId));
+    return {
+      sinSubir: sin.length,
+      deOtraCuenta: sin.filter((b) => !visible || !de(visible, b.breweryId)).length,
+    };
+  });
+}
+
+type Claves = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
+
+function claves(almacen: Claves, prefijo: string) {
+  const lista: string[] = [];
+  for (let i = 0; i < almacen.length; i++) {
+    const k = almacen.key(i);
+    if (k?.startsWith(prefijo)) lista.push(k);
+  }
+  return lista;
+}
+
+/**
+ * Vacía las cinco tablas en una transacción y después quita las claves de la app. La sesión se quita
+ * antes, para que un corte la deje como «perdida», y se devuelve si el vaciado falla.
+ */
+export async function borrarTodoLocal(base: BaseLocal, almacen: Claves): Promise<void> {
+  const sesion = claves(almacen, PREFIJO_SESION).map((k) => [k, almacen.getItem(k) ?? ""] as const);
+  sesion.forEach(([k]) => almacen.removeItem(k));
+  try {
+    await transaccion(base, LEIDAS, "readwrite", (filas: Filas) => {
+      for (const tabla of LEIDAS) filas[tabla].length = 0;
+    });
+  } catch (error) {
+    // Una sesión nueva o renovada mientras tanto no se pisa con la vieja.
+    if (!claves(almacen, PREFIJO_SESION).length) sesion.forEach(([k, v]) => almacen.setItem(k, v));
+    throw error;
+  }
+  claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
+}
+
+/**
+ * Solo cuando la base no se puede leer. El borrado no se puede cancelar: si otra pestaña la tiene
+ * abierta queda pendiente y devuelve `pendiente`.
+ */
+export async function borrarBaseIlegible(almacen: Claves, nombre = NOMBRE_BASE): Promise<"borrada" | "pendiente"> {
+  claves(almacen, PREFIJO_SESION).forEach((k) => almacen.removeItem(k));
+  const fabrica = globalThis.indexedDB;
+  const estado = !fabrica ? "borrada" : await new Promise<"borrada" | "pendiente">((resolve, reject) => {
+    const pedido = fabrica.deleteDatabase(nombre);
+    pedido.onsuccess = () => resolve("borrada");
+    pedido.onblocked = () => resolve("pendiente");
+    pedido.onerror = () => reject(pedido.error);
+  });
+  claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
+  return estado;
+}
+
+/* ───────── Recetas de una copia con baches ───────── */
+
+/**
+ * Con baches en el archivo, la receta conserva su id si está libre en el equipo y no se repite: así
+ * el bache restaurado sigue apuntando a ella. Si no, uno nuevo, como siempre.
+ */
+export function idsParaImportar<R extends { id: string }>(
+  recetas: readonly R[], existentes: readonly R[], conservar: boolean, marca: string | number
+): R[] {
+  const ocupados = new Set(existentes.map((r) => r.id));
+  return recetas.map((r, i) => {
+    const libre = conservar && !!r.id && !ocupados.has(r.id);
+    const id = libre ? r.id : `lote-${marca}-${i}`;
+    ocupados.add(id);
+    return { ...r, id };
+  });
+}
