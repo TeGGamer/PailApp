@@ -17,7 +17,7 @@ import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import {
   crearBaseLocal, errorAlmacen, pedirPersistencia, transaccion,
 } from "../lib/db/base-local";
-import type { EstadoSincronizacion, OperacionCola } from "../lib/db/tipos-bd";
+import { CLAVE_AJUSTES, type EstadoSincronizacion, type OperacionCola } from "../lib/db/tipos-bd";
 import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
 
 type Contexto = ContextoLocal & { base: BaseEnMemoria };
@@ -231,6 +231,8 @@ test("lo de otra cervecería no estorba, y las dos claves de la cervecería son 
   const otra = { ...ctx, cerveceria: { ...ctx.cerveceria, localId: "local-b" } };
   await guardarInsumoPropio(otra, insumo, "ajena");
   const remoto = { ...ctx, cerveceria: { ...ctx.cerveceria, id: "servidor-a" } };
+  await ctx.base.ejecutar(["ajustes"], "readwrite", () =>
+    [{ tabla: "ajustes", poner: { clave: CLAVE_AJUSTES, activa: "servidor-a", saliendo: false, noSonDe: {} } }]);
   await cambiarBache(remoto, bache.localId, { notasCata: "2" }, "c2");
   assert.deepEqual(await ids(remoto), ["alta", "c2"]);
   assert.deepEqual((await leerCola(remoto))[1].absorbidas, ["c1"]);

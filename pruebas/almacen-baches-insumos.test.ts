@@ -5,7 +5,7 @@ import {
   operacionesPendientes, registrarResultado, type ContextoLocal,
 } from "../lib/almacen-insumos-propios";
 import { NOMBRE_BASE } from "../lib/db/base-local";
-import { LIMITES_TEXTO } from "../lib/db/tipos-bd";
+import { CLAVE_AJUSTES, LIMITES_TEXTO } from "../lib/db/tipos-bd";
 import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
 
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
@@ -20,6 +20,10 @@ type Contexto = ContextoLocal & { base: BaseEnMemoria };
 function contexto(): Contexto {
   return { cerveceria: { id: "", localId: "planta-a", moneda: "COP" }, base: baseEnMemoria() };
 }
+
+/** Con un id del servidor solo se escribe en la cuenta abierta (contrato §1.9). */
+const abrirCuenta = (base: BaseEnMemoria, activa: string) => base.ejecutar(["ajustes"], "readwrite", () =>
+  [{ tabla: "ajustes", poner: { clave: CLAVE_AJUSTES, activa, saliendo: false, noSonDe: {} } }]);
 
 const ingrediente = {
   nombre: "Maní", tipo: "libre", fabricante: null, notas: "", parametros: {},
@@ -46,8 +50,9 @@ test("la cervecería activa filtra registros y cola, nunca reasigna una operaci�
   const a = contexto();
   const b = { ...a, cerveceria: { ...a.cerveceria, id: "planta-b", localId: "local-b" } };
   const r = await guardarInsumoPropio(a, ingrediente, "op");
-  await assert.rejects(() => guardarInsumoPropio(b, ingrediente, "op"));
-  await assert.rejects(() => borrarInsumoPropio(b, r.localId));
+  await abrirCuenta(a.base, "planta-b");
+  await assert.rejects(() => guardarInsumoPropio(b, ingrediente, "op"), /otro registro/);
+  await assert.rejects(() => borrarInsumoPropio(b, r.localId), /no existe/);
   assert.deepEqual(await leerInsumosPropios(b), []);
   assert.deepEqual(await leerCola(b), []);
   assert.equal((await leerCola(a))[0].breweryId, "planta-a");
@@ -155,6 +160,7 @@ test("recibir el id del servidor conserva la vista y adoptar dos veces no duplic
   const otro = { ...local, cerveceria: { ...local.cerveceria, localId: "local-b" } };
   await guardarInsumoPropio(otro, ingrediente, "otra");
   const remoto = { ...local, cerveceria: { ...local.cerveceria, id: "servidor-a" } };
+  await abrirCuenta(local.base, "servidor-a");
   assert.equal((await leerInsumosPropios(remoto))[0].localId, propio.localId);
   assert.equal((await leerBaches(remoto)).length, 1);
   assert.equal((await guardarInsumoPropio(remoto, ingrediente, "alta")).localId, propio.localId);
