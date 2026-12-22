@@ -219,7 +219,9 @@ test("nombres congelados de tablas, vistas, reservados, RPC y claves locales", (
     "cerrar_envasado", "corregir_envasado", "consultar_bache_exacto", "historial_uso_insumo",
     "buscar_memoria_sensorial", "corregir_alergenos_bache",
   ]);
-  assert.deepEqual(TABLAS_LOCALES, { insumos: "insumos", baches: "baches", cola: "cola" });
+  assert.deepEqual(TABLAS_LOCALES, {
+    insumos: "insumos", baches: "baches", cola: "cola", cervecerias: "cervecerias", ajustes: "ajustes",
+  });
   assert.ok(verificacionesDeTipo.every(Boolean));
   assert.deepEqual(MOTIVOS_RECHAZO_COLA, ["sin_permiso", "archivada", "invalida"]);
 });

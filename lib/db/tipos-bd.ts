@@ -65,7 +65,14 @@ export const TABLAS_LOCALES = {
   insumos: "insumos",
   baches: "baches",
   cola: "cola",
+  cervecerias: "cervecerias",
+  ajustes: "ajustes",
 } as const;
+
+/** La cervecería «sin cuenta» de cada equipo: su clave no cambia. */
+export const CLAVE_SIN_CUENTA = "sin-cuenta";
+/** `ajustes` es una sola fila. */
+export const CLAVE_AJUSTES = "ajustes";
 
 /* ───────── Valores cerrados ───────── */
 
@@ -230,6 +237,10 @@ export interface CampoSync {
   readonly updatedAt: string;
   deletedAt: string | null;
   ultimaOperacionId: string | null;
+  /** Solo local: la fila de la nube que se vio por última vez. Ausente: nunca vino de la nube. */
+  origen?: { epoca: string | null; revision: string };
+  /** Solo local: hay que volver a leer la fila por su `id`. */
+  releer?: boolean;
 }
 
 /* ───────── Cervecería y miembros (E-019 puntos 8 y 9) ───────── */
@@ -275,6 +286,34 @@ export interface MiembroCerveceria {
 export interface Autoria {
   readonly creadoPor: string | null;
   readonly creadoPorNombre: string;
+}
+
+/** Una cervecería guardada en el equipo (tabla `cervecerias`). La «sin cuenta» tiene `id` vacío. */
+export interface CerveceriaLocal {
+  readonly clave: string;
+  readonly id: string;
+  readonly localId: string;
+  nombre: string;
+  pais: string;
+  zonaHoraria: string;
+  moneda: CodigoMoneda;
+  usuarioId: string | null;
+  correo: string | null;
+  archivadaEn: string | null;
+  /** Hasta dónde bajó. */
+  marca: number;
+  epoca: string | null;
+  /** Si ya bajó todo en esa época. */
+  completa: boolean;
+}
+
+export interface AjustesLocales {
+  readonly clave: typeof CLAVE_AJUSTES;
+  /** Clave de la cervecería de la cuenta, o null. */
+  activa: string | null;
+  saliendo: boolean;
+  /** Por cervecería, los `localId` a los que se respondió «no son de aquí». */
+  noSonDe: Record<string, string[]>;
 }
 
 /* ───────── Insumos propios y recetas ───────── */
@@ -573,7 +612,7 @@ export interface ResumenBacheCandidato {
 export type EstadoSincronizacion =
   | { estado: "pendiente" }
   | { estado: "sincronizado" }
-  | { estado: "conflicto"; versionLocal: number; versionServidor: number }
+  | { estado: "conflicto"; versionLocal: number; versionServidor: number; nube: CampoSync }
   | { estado: "posible_duplicado"; candidatos: ResumenBacheCandidato[] }
   /** Falla pasajera (red, 5xx): se reintenta. */
   | { estado: "error"; mensaje: string }

@@ -45,7 +45,7 @@ export function copiarAlergenos(a: AlergenosDeInsumo = ALERGENOS_SIN_REVISAR): A
  */
 export async function adoptarIdCerveceria({ base, cerveceria: { id, localId } }: ContextoLocal) {
   if (!id.trim() || !localId.trim() || id === localId) return;
-  const tablas = Object.values(TABLAS_LOCALES);
+  const tablas: TablaLocal[] = ["insumos", "baches", "cola"];
   await transaccion(base, tablas, "readwrite", (filas) => {
     for (const tabla of tablas) {
       for (const fila of filas[tabla] as { breweryId: string; payload?: unknown }[]) {
@@ -221,7 +221,12 @@ export function guardarInsumoPropio(
         parametros, costoUnitario: datos.costoUnitario, unidadCosto: datos.unidadCosto, moneda: datos.moneda,
         notas: recortar(datos.notas, LIMITES_TEXTO.nota), alergenos: copiarAlergenos(datos.alergenos),
       };
-      return { registro, payload: registro };
+      // `origen` y `releer` son del equipo: se quedan en el registro y no viajan en la operación.
+      const local = {
+        ...(previo?.origen && { origen: previo.origen }),
+        ...(previo?.releer !== undefined && { releer: previo.releer }),
+      };
+      return { registro: { ...registro, ...local }, payload: registro };
     });
 }
 

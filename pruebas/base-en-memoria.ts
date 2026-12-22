@@ -25,7 +25,7 @@ function claveDe(tabla: TablaLocal, fila: Fila): ClaveLocal {
 
 function comparar(a: ClaveLocal, b: ClaveLocal): number {
   if (typeof a === "number" && typeof b === "number") return a - b;
-  const [x, y] = [a as string[], b as string[]];
+  const [x, y] = [[a].flat() as string[], [b].flat() as string[]];
   const i = x.findIndex((v, n) => v !== y[n]);
   return i < 0 ? 0 : x[i] < y[i] ? -1 : 1;
 }
@@ -34,7 +34,7 @@ const ordenadas = <T>(tabla: TablaLocal, mapa: Map<string, Fila>) =>
   [...mapa.values()].sort((a, b) => comparar(claveDe(tabla, a), claveDe(tabla, b))).map((f) => structuredClone(f) as T);
 
 export function baseEnMemoria(): BaseEnMemoria {
-  let datos: Tablas = { insumos: new Map(), baches: new Map(), cola: new Map() };
+  let datos: Tablas = { insumos: new Map(), baches: new Map(), cola: new Map(), cervecerias: new Map(), ajustes: new Map() };
   let siguiente = 1;
   let fila: Promise<void> = Promise.resolve();
   let falla: { tabla: TablaLocal; error: string } | null = null;
@@ -42,7 +42,7 @@ export function baseEnMemoria(): BaseEnMemoria {
   return {
     ejecutar(tablas, modo, trabajo) {
       const turno = fila.then(() => {
-        const copia: Tablas = { insumos: new Map(datos.insumos), baches: new Map(datos.baches), cola: new Map(datos.cola) };
+        const copia = Object.fromEntries(Object.entries(datos).map(([t, m]) => [t, new Map(m)])) as Tablas;
         let numero = siguiente;
         const leidas = {} as Filas;
         for (const tabla of tablas) leidas[tabla] = ordenadas(tabla, copia[tabla]);
