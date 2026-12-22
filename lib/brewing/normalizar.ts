@@ -301,6 +301,7 @@ function normalizarFermentable(x: unknown, i: number, b: Bitacora, ids: Set<stri
   const lovDefecto = cat?.lovibond ?? 3;
   if (x.ppg === undefined) sub.anotar(`sin PPG, se usó ${ppgDefecto}`);
   if (x.lovibond === undefined) sub.anotar(`sin color, se usó ${lovDefecto} °L`);
+  if (!cat && (x.costoKgCop === undefined || x.costoKgCop === null)) sub.anotar("sin precio, quedó en 0");
   let id = typeof x.id === "string" && x.id ? x.id : `ferm-${i + 1}`;
   if (esIdPeligroso(id)) {
     sub.anotar(`el id «${id}» no es seguro y se cambió`);
