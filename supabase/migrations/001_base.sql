@@ -755,6 +755,10 @@ BEGIN
                 AND (to_jsonb(NEW) - 'custom_ingredient_id') = (to_jsonb(OLD) - 'custom_ingredient_id')) THEN
       RAISE EXCEPTION 'bache cerrado: sus líneas no cambian' USING ERRCODE = '23514';
     END IF;
+    -- Solo al pasar a libre: una que ya lo es se queda sin insumo cuando lo borran (SET NULL).
+    IF NEW.tipo = 'libre' AND OLD.tipo <> 'libre' AND NEW.custom_ingredient_id IS NULL THEN
+      RAISE EXCEPTION 'un ingrediente libre nace de un insumo propio (D21.5)' USING ERRCODE = '23514';
+    END IF;
     RETURN NEW;
   END IF;
 
