@@ -1,4 +1,5 @@
 import type { FormaVaso } from "@/lib/carta/vasos";
+import type { AlergenosDeInsumo, CamposRecetaD21 } from "../db/tipos-bd";
 import type { IdAcido } from "./ph";
 
 export type IdZonaColombia =
@@ -60,6 +61,7 @@ export interface InsumoFermentableCatalogo {
   alias?: string;
   /** La levadura de cerveza no lo fermenta (lactosa, maltodextrina): suma a la OG y queda entero en la FG. */
   noFermentable?: boolean;
+  alergenos: AlergenosDeInsumo;
 }
 
 export interface ItemFermentableReceta {
@@ -89,6 +91,7 @@ export interface InsumoLupuloCatalogo {
   rol?: RolLupulo;
   /** Otros nombres con que se busca: solo para el buscador. */
   alias?: string;
+  alergenos: AlergenosDeInsumo;
 }
 
 export interface ItemLupuloReceta {
@@ -112,6 +115,7 @@ export interface InsumoLevaduraCatalogo {
   floculacion: "Baja" | "Media" | "Alta" | "Muy alta";
   perfil: string;
   costoSobreCop: number;
+  alergenos: AlergenosDeInsumo;
 }
 
 export type TipoEquipoMacerador =
@@ -249,7 +253,7 @@ export interface LevaduraPropia {
   tempMaxC: number;
 }
 
-export interface RecetaCervecera {
+export interface RecetaCervecera extends CamposRecetaD21 {
   id: string;
   nombre: string;
   subtitulo: string;

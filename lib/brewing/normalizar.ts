@@ -38,10 +38,15 @@ import {
   type UsoLupulo,
 } from "./types";
 import { ZONAS_COLOMBIA } from "./zonas-colombia";
+import {
+  CULTIVO_PAPELES, CULTIVO_TIPOS, DIA_RELATIVO_MAX, ETAPAS_INSUMO, LIMITES_TEXTO, UNIDADES_LINEA,
+  VERSION_ESQUEMA_RECETA_D21, type CultivoAdicionalReceta, type CultivoPapel, type CultivoTipo, type EtapaInsumo,
+  type IngredienteLibreReceta, type UnidadLinea,
+} from "../db/tipos-bd";
 import { FORMAS_VASO, type FormaVaso } from "../carta/vasos";
 
 /** Versión del esquema de receta que escribe esta app. Súbela al cambiar la forma de los datos. */
-export const VERSION_ESQUEMA_RECETA = 2;
+export const VERSION_ESQUEMA_RECETA = VERSION_ESQUEMA_RECETA_D21;
 /** Prefijo del campo `formato` de los archivos exportados. */
 export const PREFIJO_FORMATO = "TapHaus-Bitacora-de-Olla-v";
 export const FORMATO_EXPORTACION = `${PREFIJO_FORMATO}${VERSION_ESQUEMA_RECETA}`;
@@ -266,9 +271,17 @@ function buscarEnCatalogo<T extends { id: string; nombre: string }>(
   }
   if (typeof nombre === "string" && nombre.trim().length >= 3) {
     const n = nombre.trim().toLowerCase();
-    return catalogo.find((c) => c.nombre.toLowerCase().startsWith(n) || n.startsWith(c.nombre.toLowerCase()));
+    return catalogo.find((c) => {
+      const completo = c.nombre.toLowerCase();
+      return empiezaPorPalabras(completo, n) || empiezaPorPalabras(n, completo);
+    });
   }
   return undefined;
+}
+
+/** `corto` es el comienzo de `largo` en palabras completas: «Malt» no lo es de «Maltodextrina». */
+export function empiezaPorPalabras(largo: string, corto: string): boolean {
+  return largo.startsWith(corto) && !/^[\p{L}\p{M}\p{N}]/u.test(largo.slice(corto.length));
 }
 
 function normalizarFermentable(x: unknown, i: number, b: Bitacora, ids: Set<string>): ItemFermentableReceta | null {
@@ -388,6 +401,111 @@ function normalizarAdiciones(x: unknown, b: Bitacora): AdicionHervor[] {
     });
   });
   return salida;
+}
+
+/* ───────── Esquema 3: ingredientes libres y cultivos adicionales ───────── */
+
+/** Recorta por caracteres, no por unidades UTF-16: un emoji no queda partido. */
+const recortado = (v: unknown, limite: number) =>
+  typeof v === "string" ? Array.from(v.trim()).slice(0, limite).join("").trimEnd() : "";
+const referencia = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+
+function idUnico(v: unknown, defecto: string, ids: Set<string>): string {
+  let id = typeof v === "string" && v && !esIdPeligroso(v) ? v : defecto;
+  while (ids.has(id)) id = `${id}-b`;
+  ids.add(id);
+  return id;
+}
+
+/** Dato opcional: si no vale, queda sin dato (null) y se avisa. No se ajusta ni se inventa. */
+function datoOpcional(v: unknown, vale: (n: number) => boolean, aviso: string, b: Bitacora): number | null {
+  if (v === null || v === undefined) return null;
+  const n = numeroDeJson(v);
+  if (n !== null && vale(n)) return n;
+  b.anotar(aviso);
+  return null;
+}
+
+/**
+ * Lo que comparten las dos listas. Sin nombre, cantidad, unidad o etapa válidos la línea se descarta
+ * con un aviso que la nombra: nunca se le pone un valor por defecto.
+ */
+function lineaD21(l: Objeto, fila: number, b: Bitacora) {
+  const nombre = recortado(l.nombre, LIMITES_TEXTO.nombreInsumo);
+  if (!nombre) {
+    b.anotar(`se quitó un ingrediente sin nombre (fila ${fila})`);
+    return null;
+  }
+  const cantidad = numeroDeJson(l.cantidad);
+  const falta = cantidad === null || cantidad <= 0 ? "una cantidad válida"
+    : !UNIDADES_LINEA.includes(l.unidad as UnidadLinea) ? "una unidad válida"
+    : !ETAPAS_INSUMO.includes(l.etapa as EtapaInsumo) ? "una etapa válida"
+    : null;
+  if (falta) {
+    b.anotar(`se quitó «${nombre}»: sin ${falta}`);
+    return null;
+  }
+  return {
+    nombre,
+    cantidad: cantidad as number,
+    unidad: l.unidad as UnidadLinea,
+    etapa: l.etapa as EtapaInsumo,
+    diaRelativo: datoOpcional(l.diaRelativo, (n) => Number.isInteger(n) && n >= 0 && n <= DIA_RELATIVO_MAX,
+      `«${nombre}» quedó sin día: el que traía no vale`, b),
+  };
+}
+
+function normalizarListaD21<T>(x: unknown, lista: string, b: Bitacora, una: (l: Objeto, fila: number) => T | null): T[] {
+  if (!Array.isArray(x)) {
+    b.anotar(`la lista de ${lista} no se pudo leer`);
+    return [];
+  }
+  return x.flatMap((l, i) => {
+    if (!esObjeto(l)) {
+      b.anotar(`se quitó una línea ilegible de ${lista} (fila ${i + 1})`);
+      return [];
+    }
+    const linea = una(l, i + 1);
+    return linea ? [linea] : [];
+  });
+}
+
+function normalizarLibres(x: unknown, b: Bitacora): IngredienteLibreReceta[] {
+  const ids = new Set<string>();
+  return normalizarListaD21(x, "ingredientes libres", b, (l, fila) => {
+    const comun = lineaD21(l, fila, b);
+    if (!comun) return null;
+    return {
+      id: idUnico(l.id, `libre-${fila}`, ids),
+      insumoPropioLocalId: referencia(l.insumoPropioLocalId),
+      ...comun,
+      nota: recortado(l.nota, LIMITES_TEXTO.nota) || null,
+    };
+  });
+}
+
+function normalizarCultivos(x: unknown, b: Bitacora): CultivoAdicionalReceta[] {
+  const ids = new Set<string>();
+  return normalizarListaD21(x, "cultivos adicionales", b, (l, fila) => {
+    const comun = lineaD21(l, fila, b);
+    if (!comun) return null;
+    const tipo = l.tipo as CultivoTipo;
+    const papel = l.papel as CultivoPapel;
+    if (!CULTIVO_TIPOS.includes(tipo) || !CULTIVO_PAPELES.includes(papel)) {
+      b.anotar(`se quitó «${comun.nombre}»: sin ${CULTIVO_TIPOS.includes(tipo) ? "un papel válido" : "un tipo válido"}`);
+      return null;
+    }
+    return {
+      id: idUnico(l.id, `cultivo-${fila}`, ids),
+      insumoCatalogoId: referencia(l.insumoCatalogoId),
+      insumoPropioLocalId: referencia(l.insumoPropioLocalId),
+      tipo,
+      papel,
+      ...comun,
+      atenuacionPct: datoOpcional(l.atenuacionPct, (n) => n >= 0 && n <= 100,
+        `«${comun.nombre}» quedó sin atenuación: la que traía no vale`, b),
+    };
+  });
 }
 
 function normalizarAgua(x: unknown, b: Bitacora): PerfilIonicoAgua | null {
@@ -624,6 +742,20 @@ export function normalizarReceta(
   if (r.midePh !== undefined && typeof r.midePh !== "boolean") delete r.midePh;
   if (r.adicionesHervor !== undefined) {
     r.adicionesHervor = normalizarAdiciones(r.adicionesHervor, b);
+  }
+  if (r.ingredientesLibres !== undefined) r.ingredientesLibres = normalizarLibres(r.ingredientesLibres, b);
+  if (r.cultivosAdicionales !== undefined) r.cultivosAdicionales = normalizarCultivos(r.cultivosAdicionales, b);
+  if (r.cultivoPrimarioTipo !== undefined && !CULTIVO_TIPOS.includes(r.cultivoPrimarioTipo as CultivoTipo)) {
+    if (r.cultivoPrimarioTipo !== null) b.anotar("tipo de cultivo principal desconocido, se quitó");
+    delete r.cultivoPrimarioTipo;
+  }
+  if (r.estiloPropioNombre !== undefined) {
+    const propio = recortado(r.estiloPropioNombre, LIMITES_TEXTO.estiloPropioNombre);
+    if (!propio && r.estiloPropioNombre !== null && typeof r.estiloPropioNombre !== "string") {
+      b.anotar("el nombre del estilo propio no se pudo leer");
+    }
+    if (propio) r.estiloPropioNombre = propio;
+    else delete r.estiloPropioNombre;
   }
   if (r.correccionesLote !== undefined) {
     r.correccionesLote = Array.isArray(r.correccionesLote)

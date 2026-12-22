@@ -5,6 +5,7 @@ import {
 import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS, CATALOGO_LUPULOS, levaduraEfectivaDe } from "./brewing/catalogo-insumos";
 import type { ResultadoMetricasReceta } from "./brewing/calculos";
 import { eficienciaDe, litrosFrios, type CoccionRegistrada } from "./brewing/eficiencia";
+import { empiezaPorPalabras } from "./brewing/normalizar";
 import type { RecetaCervecera } from "./brewing/types";
 import {
   CLAVES_LOCALES, DIA_RELATIVO_MAX, ESTILO_BASE_PROPIO_DEFECTO, ESTILO_SIN_ESTILO, ETAPA_DESDE_USO,
@@ -25,6 +26,13 @@ const catalogos = {
   fermentable: CATALOGO_FERMENTABLES, lupulo: CATALOGO_LUPULOS, levadura: CATALOGO_LEVADURAS,
 };
 
+/** Una malta renombrada puede ser otra cosa: no hereda «sin alérgenos». Los declarados sí se heredan. */
+function alergenosDeFicha(tipo: Linea["tipo"], nombre: string, ficha?: { alergenos?: AlergenosDeInsumo; nombre: string }) {
+  if (tipo === "fermentable" && ficha?.alergenos?.estado === "sin_alergenos" &&
+      !empiezaPorPalabras(ficha.nombre.toLowerCase(), nombre.toLowerCase())) return undefined;
+  return ficha?.alergenos;
+}
+
 export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
   const propios = leerInsumosPropios(ctx);
   const lineas: Linea[] = [];
@@ -43,7 +51,7 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
       throw new Error("Falta el insumo propio de esta cervecería.");
     }
     if (propio && propio.moneda !== ctx.cerveceria.moneda) throw new Error("La moneda del insumo no coincide.");
-    const ficha: { alergenos?: AlergenosDeInsumo; id: string } | undefined = catalogo;
+    const ficha: { alergenos?: AlergenosDeInsumo; id: string; nombre: string } | undefined = catalogo;
     const nombre = recortar(propio?.nombre ?? datos.nombre, LIMITES_TEXTO.nombreInsumo);
     if (!nombre) throw new Error("Falta el nombre del insumo.");
     const costoUnitario = propio ? propio.costoUnitario : datos.costoUnitario ?? null;
@@ -56,7 +64,7 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
       costoUnitario, unidadCosto: costoUnitario === null ? null : propio?.unidadCosto ?? datos.unidadCosto ?? null,
       esPropio: !!propio || (!catalogo && tipo !== "sal" && tipo !== "adicion"),
       customIngredientLocalId: propio?.localId ?? null, insumoCatalogoId: propio ? null : catalogo?.id ?? null,
-      alergenos: copiarAlergenos(propio?.alergenos ?? ficha?.alergenos),
+      alergenos: copiarAlergenos(propio?.alergenos ?? alergenosDeFicha(tipo, nombre, ficha)),
     });
   }
 

@@ -930,7 +930,10 @@ const escalarRecetaEnMotor = enrutar("escalarReceta", ["receta", "volumenNuevoLi
  * Campos que solo usa la interfaz (día de olla). El motor Rust no los conoce y no los devuelve
  * al escalar: se copian de la receta original para que escalar no los borre.
  */
-export const CAMPOS_SOLO_INTERFAZ = ["minutosMacerado", "midePh", "adicionesHervor"] as const;
+export const CAMPOS_SOLO_INTERFAZ = [
+  "minutosMacerado", "midePh", "adicionesHervor",
+  "ingredientesLibres", "cultivosAdicionales", "cultivoPrimarioTipo", "estiloPropioNombre",
+] as const;
 
 export const escalarReceta: typeof escalarRecetaEnTs = (receta, volumenNuevoLitros, opciones) => {
   const escalada = escalarRecetaEnMotor(receta, volumenNuevoLitros, opciones);
