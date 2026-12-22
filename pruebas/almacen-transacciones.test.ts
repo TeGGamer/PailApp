@@ -329,6 +329,17 @@ test("«es este» funciona con operaciones posteriores sin payload y limpia el a
 
 /* ───────── La transacción, los errores y el navegador ───────── */
 
+test("dos registros que acaban con la misma clave: no se guarda nada", async () => {
+  const memoria = baseEnMemoria();
+  const fila = (breweryId: string, nota: string) => ({ breweryId, localId: "x", nota });
+  await transaccion(memoria, ["baches"], "readwrite", (f) => { f.baches.push(fila("sin-cuenta", "uno"), fila("c-a", "dos")); });
+  const antes = memoria.filas("baches");
+  await assert.rejects(() => transaccion(memoria, ["baches"], "readwrite", (f) => {
+    for (const x of f.baches as { breweryId: string }[]) x.breweryId = "c-a";
+  }), /misma clave/);
+  assert.deepEqual(memoria.filas("baches"), antes);
+});
+
 test("los borrados van antes que los puestos: una fila puede cambiar de lugar", async () => {
   const ctx = contexto();
   await guardarInsumoPropio(ctx, insumo, "alta");
