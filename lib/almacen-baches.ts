@@ -1,17 +1,18 @@
 import {
-  cambiarLocal, copiarAlergenos, escribirConCola, leerInsumosPropios, leerLista, leerLocales, nuevoIdLocal,
-  pertenece, recortar, type ContextoLocal,
+  cambiarLocal, copiarAlergenos, delaCerveceria, leerInsumosPropios, leerLocales, nuevoIdLocal,
+  pertenece, recortar, type ContextoLocal, type FilaCola,
 } from "./almacen-insumos-propios";
 import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS, CATALOGO_LUPULOS, levaduraEfectivaDe } from "./brewing/catalogo-insumos";
 import type { ResultadoMetricasReceta } from "./brewing/calculos";
 import { eficienciaDe, litrosFrios, type CoccionRegistrada } from "./brewing/eficiencia";
 import { empiezaPorPalabras } from "./brewing/normalizar";
 import type { RecetaCervecera } from "./brewing/types";
+import { transaccion, type Filas } from "./db/base-local";
 import {
-  CLAVES_LOCALES, DIA_RELATIVO_MAX, ESTILO_BASE_PROPIO_DEFECTO, ESTILO_SIN_ESTILO, ETAPA_DESDE_USO,
-  ETAPAS_INSUMO, LIMITES_TEXTO, UNIDADES_LINEA,
-  type AlergenosDeInsumo, type BacheRegistrado, type CamposRecetaD21, type OperacionCola, type ParamsRegistrarBache,
-  type ResumenBacheCandidato,
+  DIA_RELATIVO_MAX, ESTILO_BASE_PROPIO_DEFECTO, ESTILO_SIN_ESTILO, ETAPA_DESDE_USO,
+  ETAPAS_INSUMO, LIMITES_TEXTO, TABLAS_LOCALES, UNIDADES_LINEA,
+  type AlergenosDeInsumo, type BacheRegistrado, type CamposRecetaD21, type InsumoPropioGuardado,
+  type ParamsRegistrarBache, type ResumenBacheCandidato,
 } from "./db/tipos-bd";
 import { litrosAMl } from "./db/unidades";
 
@@ -33,8 +34,11 @@ function alergenosDeFicha(tipo: Linea["tipo"], nombre: string, ficha?: { alergen
   return ficha?.alergenos;
 }
 
-export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
-  const propios = leerInsumosPropios(ctx);
+export async function extraerInsumos(ctx: ContextoLocal, receta: Receta): Promise<Linea[]> {
+  return lineasDeReceta(await leerInsumosPropios(ctx), ctx.cerveceria.moneda, receta);
+}
+
+function lineasDeReceta(propios: InsumoPropioGuardado[], moneda: string, receta: Receta): Linea[] {
   const lineas: Linea[] = [];
   function agregar(datos: Pick<Linea, "tipo" | "nombre" | "cantidad" | "unidad" | "etapa"> & Partial<Linea>) {
     const { tipo, cantidad, etapa, diaRelativo = null } = datos;
@@ -50,7 +54,7 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
     if ((tipo === "libre" || datos.customIngredientLocalId) && !propio) {
       throw new Error("Falta el insumo propio de esta cervecería.");
     }
-    if (propio && propio.moneda !== ctx.cerveceria.moneda) throw new Error("La moneda del insumo no coincide.");
+    if (propio && propio.moneda !== moneda) throw new Error("La moneda del insumo no coincide.");
     const ficha: { alergenos?: AlergenosDeInsumo; id: string; nombre: string } | undefined = catalogo;
     const nombre = recortar(propio?.nombre ?? datos.nombre, LIMITES_TEXTO.nombreInsumo);
     if (!nombre) throw new Error("Falta el nombre del insumo.");
@@ -84,7 +88,7 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
   agregar({ tipo: "levadura", insumoCatalogoId: receta.levaduraId, nombre: cepa.nombre, unidad: "sobre",
     cantidad: receta.sobresLevadura, atenuacionPct: cepa.atenuacionPct, etapa: "fermentacion", uso: "fermentacion",
     cultivoPapel: "primaria", cultivoTipo: receta.cultivoPrimarioTipo ?? null,
-    costoUnitario: ctx.cerveceria.moneda === "COP" ? String(cepa.costoSobreCop) : null, unidadCosto: "sobre" });
+    costoUnitario: moneda === "COP" ? String(cepa.costoSobreCop) : null, unidadCosto: "sobre" });
   // Campo por campo: un dato de más en la receta (un costo sin su unidad) no debe llegar a la línea.
   for (const c of receta.cultivosAdicionales ?? []) {
     agregar({ tipo: "levadura", nombre: c.nombre, insumoCatalogoId: c.insumoCatalogoId,
@@ -110,7 +114,7 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
 }
 
 export function leerBaches(ctx: ContextoLocal, incluirBajas = false) {
-  return leerLocales<BacheLocal>(ctx, CLAVES_LOCALES.baches, incluirBajas);
+  return leerLocales<BacheLocal>(ctx, TABLAS_LOCALES.baches, incluirBajas);
 }
 
 type BusquedaLocal = Pick<BacheLocal, "recipeLocalId" | "nombreReceta" | "fechaCoccion" | "litrosPlanMl">;
@@ -121,14 +125,18 @@ function dia(fecha: string) {
   return ms / 86_400_000;
 }
 
-export function buscarBachesParecidos(ctx: ContextoLocal, datos: BusquedaLocal) {
+function parecidos(baches: BacheLocal[], datos: BusquedaLocal) {
   const fecha = dia(datos.fechaCoccion);
-  return leerBaches(ctx).filter((b) =>
+  return baches.filter((b) =>
     (datos.recipeLocalId && b.recipeLocalId ? b.recipeLocalId === datos.recipeLocalId :
       b.nombreReceta.trim().toLowerCase() === datos.nombreReceta.trim().toLowerCase()) &&
     Math.abs(dia(b.fechaCoccion) - fecha) <= 1 &&
     Math.abs(b.litrosPlanMl - datos.litrosPlanMl) * 10 <= datos.litrosPlanMl
   );
+}
+
+export async function buscarBachesParecidos(ctx: ContextoLocal, datos: BusquedaLocal) {
+  return parecidos(await leerBaches(ctx), datos);
 }
 
 export class PosibleDuplicado extends Error {
@@ -164,7 +172,7 @@ function notaBache(texto: string, cual: "proceso" | "cata") {
 }
 
 export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operacionId = nuevoIdLocal()) {
-  return cambiarLocal<BacheLocal>(ctx, "bache", undefined, operacionId, "rpc", (sync, _, todos) => {
+  return cambiarLocal<BacheLocal>(ctx, "bache", undefined, operacionId, "rpc", (sync, _, todos, filas) => {
     const { receta, fechaCoccion, metricas, coccion } = entrada;
     if (coccion && (coccion.recetaId !== receta.id || coccion.fecha !== fechaCoccion)) {
       throw new Error("La cocción no corresponde a esta receta y fecha.");
@@ -174,11 +182,12 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
       litrosPlanMl: litrosAMl(receta.volumenFinalLitros),
     };
     if (!datos.litrosPlanMl || !datos.nombreReceta) throw new Error("Falta el volumen o el nombre de la receta.");
-    const candidatos = buscarBachesParecidos(ctx, datos);
+    const candidatos = parecidos(todos.filter((b) => !b.deletedAt), datos);
     if (candidatos.length && !entrada.confirmadoDistinto) throw new PosibleDuplicado(candidatos);
     const anio = fechaCoccion.slice(0, 4);
     const numero = 1 + todos.filter((b) => b.fechaCoccion.startsWith(anio)).length;
-    const insumos = extraerInsumos(ctx, receta);
+    const propios = delaCerveceria(ctx, filas.insumos as InsumoPropioGuardado[]);
+    const insumos = lineasDeReceta(propios, ctx.cerveceria.moneda, receta);
     const propio = recortar(receta.estiloPropioNombre ?? "", LIMITES_TEXTO.estiloPropioNombre) || null;
     const estiloId = propio && (!receta.estiloId || receta.estiloId === ESTILO_SIN_ESTILO)
       ? ESTILO_BASE_PROPIO_DEFECTO : receta.estiloId;
@@ -211,15 +220,15 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
 }
 
 /** Las dos respuestas a un «posible duplicado» parten de la misma operación trabada. */
-function operacionTrabada(ctx: ContextoLocal, operacionId: string) {
-  const cola = leerLista<OperacionCola>(ctx.almacen, CLAVES_LOCALES.cola);
+function operacionTrabada(ctx: ContextoLocal, filas: Filas, operacionId: string) {
+  const cola = filas.cola as FilaCola[];
   const op = cola.find((o) => pertenece(ctx, o.breweryId) && o.operacionId === operacionId);
   if (!op || op.entidad !== "bache" || op.sincronizacion.estado !== "posible_duplicado") {
     throw new Error("La operación no es un bache en posible duplicado de esta cervecería.");
   }
   // Un cambio mal clasificado apuntaría el bache a otro del servidor.
   if (op.accion !== "rpc") throw new Error("Solo el alta de un bache se resuelve como duplicado.");
-  const lista = leerLista<BacheLocal>(ctx.almacen, CLAVES_LOCALES.baches);
+  const lista = filas.baches as BacheLocal[];
   const previo = lista.find((b) => pertenece(ctx, b.breweryId) && b.localId === op.localId);
   if (!previo) throw new Error("Falta el bache local de la operación.");
   if (previo.id) throw new Error("El alta ya está resuelta: el bache local tiene id del servidor.");
@@ -228,38 +237,43 @@ function operacionTrabada(ctx: ContextoLocal, operacionId: string) {
 }
 
 /** «Es otro»: el alta vuelve a la cola con el mismo operacionId. */
-export function confirmarBacheDistinto(ctx: ContextoLocal, operacionId: string): BacheLocal {
-  const { cola, op, lista, previo, candidatos } = operacionTrabada(ctx, operacionId);
-  const sumar = (previos: string[]) => [...new Set([...previos, ...candidatos.map((c) => c.batchId)])];
-  const payload = op.payload as ParamsRegistrarBache;
-  op.payload = {
-    ...payload, confirmadoDistinto: true,
-    bache: { ...payload.bache, confirmadoDistintoDe: sumar(payload.bache.confirmadoDistintoDe) },
-  };
-  op.sincronizacion = { estado: "pendiente" };
-  const registro = { ...previo, confirmadoDistintoDe: sumar(previo.confirmadoDistintoDe) };
-  escribirConCola(ctx.almacen, CLAVES_LOCALES.baches, lista.map((b) => (b === previo ? registro : b)), cola);
-  return registro;
+export function confirmarBacheDistinto(ctx: ContextoLocal, operacionId: string): Promise<BacheLocal> {
+  return transaccion(ctx.base, ["baches", "cola"], "readwrite", (filas) => {
+    const { op, lista, previo, candidatos } = operacionTrabada(ctx, filas, operacionId);
+    const sumar = (previos: string[]) => [...new Set([...previos, ...candidatos.map((c) => c.batchId)])];
+    const payload = op.payload as ParamsRegistrarBache;
+    op.payload = {
+      ...payload, confirmadoDistinto: true,
+      bache: { ...payload.bache, confirmadoDistintoDe: sumar(payload.bache.confirmadoDistintoDe) },
+    };
+    op.sincronizacion = { estado: "pendiente" };
+    const registro = { ...previo, confirmadoDistintoDe: sumar(previo.confirmadoDistintoDe) };
+    lista[lista.indexOf(previo)] = registro;
+    return registro;
+  });
 }
 
 /** «Es este»: el registro local pasa a apuntar al bache del servidor y el alta no se envía más. */
-export function enlazarBacheExistente(ctx: ContextoLocal, operacionId: string, batchId: string): BacheLocal {
-  const { cola, op, lista, previo, candidatos } = operacionTrabada(ctx, operacionId);
-  if (!candidatos.some((c) => c.batchId === batchId)) throw new Error("Ese bache no está entre los candidatos.");
-  // La baja que quedó en cola llevaría este id y borraría en el servidor el bache de otra persona.
-  if (previo.deletedAt) throw new Error("El bache local está dado de baja: no se puede enlazar.");
-  if (lista.some((b) => b !== previo && pertenece(ctx, b.breweryId) && b.id === batchId)) {
-    throw new Error("Ese bache del servidor ya lo tiene otro bache local.");
-  }
-  for (const posterior of cola.slice(cola.indexOf(op) + 1)) {
-    if (!pertenece(ctx, posterior.breweryId) || posterior.entidad !== "bache" || posterior.localId !== op.localId) continue;
-    const payload = posterior.payload as { id?: string };
-    if (payload.id === "") posterior.payload = { ...payload, id: batchId };
-  }
-  op.sincronizacion = { estado: "sincronizado" };
-  const registro = { ...previo, id: batchId };
-  escribirConCola(ctx.almacen, CLAVES_LOCALES.baches, lista.map((b) => (b === previo ? registro : b)), cola);
-  return registro;
+export function enlazarBacheExistente(ctx: ContextoLocal, operacionId: string, batchId: string): Promise<BacheLocal> {
+  return transaccion(ctx.base, ["baches", "cola"], "readwrite", (filas) => {
+    const { cola, op, lista, previo, candidatos } = operacionTrabada(ctx, filas, operacionId);
+    if (!candidatos.some((c) => c.batchId === batchId)) throw new Error("Ese bache no está entre los candidatos.");
+    // La baja que quedó en cola llevaría este id y borraría en el servidor el bache de otra persona.
+    if (previo.deletedAt) throw new Error("El bache local está dado de baja: no se puede enlazar.");
+    if (lista.some((b) => b !== previo && pertenece(ctx, b.breweryId) && b.id === batchId)) {
+      throw new Error("Ese bache del servidor ya lo tiene otro bache local.");
+    }
+    for (const posterior of cola.slice(cola.indexOf(op) + 1)) {
+      if (!pertenece(ctx, posterior.breweryId) || posterior.entidad !== "bache" || posterior.localId !== op.localId) continue;
+      const payload = posterior.payload as { id?: string } | null;   // null: ya sincronizada
+      if (payload?.id === "") posterior.payload = { ...payload, id: batchId };
+    }
+    op.sincronizacion = { estado: "sincronizado" };
+    op.payload = null;
+    const registro = { ...previo, id: batchId };
+    lista[lista.indexOf(previo)] = registro;
+    return registro;
+  });
 }
 
 type CambiosBache = Partial<Pick<BacheLocal, "notasProceso" | "notasCata" | "trazasNota" |

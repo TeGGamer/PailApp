@@ -10,7 +10,6 @@ import { CLAVE_PRESENTACION_DESDE_LOTE_C, clavePresentacion, litrosAMl } from ".
 import {
   ALERGENOS_INICIALES,
   ALERGENOS_SIN_REVISAR,
-  CLAVES_LOCALES,
   CULTIVO_PAPELES,
   CULTIVO_TIPOS,
   DIA_RELATIVO_MAX,
@@ -22,6 +21,7 @@ import {
   LIMITES_TEXTO,
   NOMBRES_RESERVADOS,
   RPC_FASE_0,
+  TABLAS_LOCALES,
   TABLAS_OLA_1,
   TIPOS_INSUMO_PROPIO,
   TIPOS_LINEA_BACHE,
@@ -219,11 +219,7 @@ test("nombres congelados de tablas, vistas, reservados, RPC y claves locales", (
     "cerrar_envasado", "corregir_envasado", "consultar_bache_exacto", "historial_uso_insumo",
     "buscar_memoria_sensorial", "corregir_alergenos_bache",
   ]);
-  assert.deepEqual(CLAVES_LOCALES, {
-    insumos: "taphaus_bitacora_insumos_v1",
-    baches: "taphaus_bitacora_baches_v1",
-    cola: "taphaus_bitacora_outbox_v1",
-  });
+  assert.deepEqual(TABLAS_LOCALES, { insumos: "insumos", baches: "baches", cola: "cola" });
   assert.ok(verificacionesDeTipo.every(Boolean));
   assert.deepEqual(MOTIVOS_RECHAZO_COLA, ["sin_permiso", "archivada", "invalida"]);
 });

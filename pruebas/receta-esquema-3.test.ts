@@ -14,6 +14,7 @@ import {
 } from "../lib/brewing/normalizar";
 import { registrarMotorExterno } from "../lib/brewing/puente-motor";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
+import { baseEnMemoria } from "./base-en-memoria";
 import type { RecetaCervecera } from "../lib/brewing/types";
 import {
   DIA_RELATIVO_MAX, LIMITES_TEXTO, VERSION_ESQUEMA_RECETA_D21, type ParamsRegistrarBache,
@@ -168,17 +169,12 @@ test("escalar no borra los campos nuevos, aunque el motor no los devuelva", () =
   }
 });
 
-test("punta a punta: 40 g de un insumo a 30000 el kg llegan al bache como 40, g, 30000 y kg", () => {
-  const mapa = new Map<string, string>();
+test("punta a punta: 40 g de un insumo a 30000 el kg llegan al bache como 40, g, 30000 y kg", async () => {
   const ctx: ContextoLocal = {
     cerveceria: { id: "", localId: "planta-a", moneda: "COP" },
-    almacen: {
-      getItem: (k) => mapa.get(k) ?? null,
-      setItem: (k, v) => mapa.set(k, v),
-      removeItem: (k) => mapa.delete(k),
-    },
+    base: baseEnMemoria(),
   };
-  const propio = guardarInsumoPropio(ctx, {
+  const propio = await guardarInsumoPropio(ctx, {
     nombre: "Cacao", tipo: "libre", fabricante: null, notas: "", parametros: {},
     costoUnitario: "30000", unidadCosto: "kg", moneda: "COP",
     alergenos: { estado: "sin_alergenos", codigos: [], detalleOtros: null },
@@ -191,8 +187,8 @@ test("punta a punta: 40 g de un insumo a 30000 el kg llegan al bache como 40, g,
   assert.equal(importado.error, null);
   assert.deepEqual(importado.avisos, []);
   const receta = importado.recetas[0];
-  const bache = registrarBache(ctx, { receta, fechaCoccion: "2026-12-31", metricas: metricas(receta) }, "alta");
-  const enCola = (leerCola(ctx).find((o) => o.operacionId === "alta")!.payload as ParamsRegistrarBache).insumos;
+  const bache = await registrarBache(ctx, { receta, fechaCoccion: "2026-12-31", metricas: metricas(receta) }, "alta");
+  const enCola = ((await leerCola(ctx)).find((o) => o.operacionId === "alta")!.payload as ParamsRegistrarBache).insumos;
   for (const lineas of [bache.insumos, enCola]) {
     const l = lineas.find((i) => i.tipo === "libre")!;
     assert.deepEqual([l.cantidad, l.unidad, l.costoUnitario, l.unidadCosto], [40, "g", "30000", "kg"]);
@@ -218,33 +214,23 @@ test("el nombre coincide por palabras completas, no a medias", () => {
   assert.equal(ficha("Malt", "maltodextrina"), "maltodextrina");
 });
 
-test("punta a punta: una malta llamada «Malt» llega al bache sin ficha y sin revisar", () => {
-  const mapa = new Map<string, string>();
+test("punta a punta: una malta llamada «Malt» llega al bache sin ficha y sin revisar", async () => {
   const ctx: ContextoLocal = {
     cerveceria: { id: "", localId: "planta-a", moneda: "COP" },
-    almacen: {
-      getItem: (k) => mapa.get(k) ?? null,
-      setItem: (k, v) => mapa.set(k, v),
-      removeItem: (k) => mapa.delete(k),
-    },
+    base: baseEnMemoria(),
   };
   const importado = interpretarArchivoImportado({ formato: FORMATO_EXPORTACION, receta: conMalta("Malt") });
   assert.equal(importado.error, null);
   const receta = importado.recetas[0];
-  const bache = registrarBache(ctx, { receta, fechaCoccion: "2026-12-31", metricas: metricas(receta) }, "alta");
+  const bache = await registrarBache(ctx, { receta, fechaCoccion: "2026-12-31", metricas: metricas(receta) }, "alta");
   const l = bache.insumos.find((i) => i.tipo === "fermentable")!;
   assert.deepEqual([l.nombre, l.insumoCatalogoId, l.alergenos.estado], ["Malt", null, "sin_revisar"]);
 });
 
-test("«sin alérgenos» no se hereda si cambió el nombre; los alérgenos declarados sí", () => {
-  const mapa = new Map<string, string>();
+test("«sin alérgenos» no se hereda si cambió el nombre; los alérgenos declarados sí", async () => {
   const ctx: ContextoLocal = {
     cerveceria: { id: "", localId: "planta-a", moneda: "COP" },
-    almacen: {
-      getItem: (k) => mapa.get(k) ?? null,
-      setItem: (k, v) => mapa.set(k, v),
-      removeItem: (k) => mapa.delete(k),
-    },
+    base: baseEnMemoria(),
   };
   const casos: [string, string, string, string[]][] = [
     ["dextrosa", "Trigo crudo", "sin_revisar", []],
@@ -260,7 +246,7 @@ test("«sin alérgenos» no se hereda si cambió el nombre; los alérgenos decla
     ...v2,
     fermentables: casos.map(([insumoId, nombre], i) => ({ id: `f${i}`, insumoId, nombre, kg: 1, ppg: 36, lovibond: 3 })),
   });
-  const bache = registrarBache(ctx, { receta: receta!, fechaCoccion: "2026-12-31", metricas: metricas(receta!) }, "alta");
+  const bache = await registrarBache(ctx, { receta: receta!, fechaCoccion: "2026-12-31", metricas: metricas(receta!) }, "alta");
   const lineas = bache.insumos.filter((i) => i.tipo === "fermentable");
   assert.deepEqual(
     lineas.map((l) => [l.insumoCatalogoId, l.nombre, l.alergenos.estado, [...l.alergenos.codigos]]),
