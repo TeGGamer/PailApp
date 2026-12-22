@@ -229,4 +229,28 @@ $q$);
 SELECT pruebas.igual('quedó empacado sin firma',
   (SELECT estado = 'empacado' AND merma_confirmada_por IS NULL FROM public.baches WHERE local_id = 'e-4'), true);
 
+-- 15. E-026 S2: de empacado solo se pasa a cerrado, sea owner o cervecero.
+SELECT pruebas.falla('owner: empacado no vuelve a fermentando', $q$
+  UPDATE public.baches SET estado = 'fermentando' WHERE local_id = 'e-3'
+$q$, 'no se reabre');
+SELECT pruebas.falla('owner: empacado no vuelve a cocinando', $q$
+  UPDATE public.baches SET estado = 'cocinando' WHERE local_id = 'e-3'
+$q$, 'no se reabre');
+RESET ROLE;
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000ab');
+SELECT pruebas.falla('cervecero: empacado no vuelve a fermentando', $q$
+  UPDATE public.baches SET estado = 'fermentando' WHERE local_id = 'e-3'
+$q$, 'no se reabre');
+SELECT pruebas.falla('cervecero: empacado no vuelve a cocinando', $q$
+  UPDATE public.baches SET estado = 'cocinando' WHERE local_id = 'e-3'
+$q$, 'no se reabre');
+SELECT pruebas.pasa('empacado puede quedarse empacado', $q$
+  UPDATE public.baches SET estado = 'empacado', notas_proceso = 'etiquetado' WHERE local_id = 'e-4'
+$q$);
+SELECT pruebas.pasa('empacado pasa a cerrado', $q$
+  UPDATE public.baches SET estado = 'cerrado' WHERE local_id = 'e-4'
+$q$);
+RESET ROLE;
+SELECT pruebas.como('00000000-0000-4000-a000-0000000000a1');
+
 ROLLBACK;

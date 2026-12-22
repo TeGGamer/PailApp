@@ -514,7 +514,13 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
-  v_mermas_cambian := NEW.litros_lote_ml IS DISTINCT FROM OLD.litros_lote_ml
+  -- Empacado no se reabre: los envases ya están y los cambios van por corregir_envasado.
+  IF OLD.estado = 'empacado' AND NEW.estado NOT IN ('empacado', 'cerrado') THEN
+    RAISE EXCEPTION 'un bache empacado no se reabre: los envases se cambian con corregir_envasado'
+      USING ERRCODE = '23514';
+  END IF;
+
+  v_mermas_cambian :=NEW.litros_lote_ml IS DISTINCT FROM OLD.litros_lote_ml
                    OR NEW.merma_fermentador_ml IS DISTINCT FROM OLD.merma_fermentador_ml
                    OR NEW.merma_envasado_ml IS DISTINCT FROM OLD.merma_envasado_ml;
 
