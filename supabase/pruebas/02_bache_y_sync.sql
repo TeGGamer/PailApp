@@ -125,4 +125,44 @@ SELECT pruebas.igual('código del bache 999',
 SELECT pruebas.igual('código del bache 1000',
   (SELECT codigo FROM public.baches WHERE local_id = 'b-1000'), '2026-1000');
 
+-- 12. E-026 L1: cada línea guarda en qué unidad está su costo, sin convertir nada.
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('b-costo', '2026-05-01', 70000),
+  '[{"tipo":"lupulo","nombre":"Citra","cantidad":55,"unidad":"g","etapa":"hervor",
+     "costoUnitario":"165000","unidadCosto":"kg"},
+    {"tipo":"sal","nombre":"Gypsum","cantidad":4,"unidad":"g","etapa":"macerado",
+     "costoUnitario":null,"unidadCosto":null}]'::jsonb);
+SELECT pruebas.igual('lúpulo en g con costo por kg',
+  (SELECT concat_ws('/', i.unidad, i.unidad_costo, i.costo_unitario::integer)
+     FROM public.bache_insumos i JOIN public.baches b ON b.id = i.batch_id
+    WHERE b.local_id = 'b-costo' AND i.nombre = 'Citra'), 'g/kg/165000');
+SELECT pruebas.igual('sin costo no hay unidad de costo',
+  (SELECT count(*) FROM public.bache_insumos i JOIN public.baches b ON b.id = i.batch_id
+    WHERE b.local_id = 'b-costo' AND i.costo_unitario IS NULL AND i.unidad_costo IS NULL), 1::bigint);
+SELECT pruebas.falla('registrar_bache: costo sin unidad', $q$
+  SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                                pruebas.bache_json('b-sin-unidad', '2026-07-01', 70000),
+    '[{"tipo":"lupulo","nombre":"Citra","cantidad":55,"unidad":"g","etapa":"hervor",
+       "costoUnitario":"165000"}]'::jsonb)
+$q$, 'bache_insumos_costo_con_unidad');
+SELECT pruebas.falla('unidad de costo sin costo', $q$
+  UPDATE public.bache_insumos SET unidad_costo = 'kg' WHERE nombre = 'Gypsum'
+$q$, 'bache_insumos_costo_con_unidad');
+SELECT pruebas.falla('costo sin unidad de costo', $q$
+  UPDATE public.bache_insumos SET costo_unitario = 10 WHERE nombre = 'Gypsum'
+$q$, 'bache_insumos_costo_con_unidad');
+SELECT pruebas.falla('unidad de costo desconocida', $q$
+  UPDATE public.bache_insumos SET unidad_costo = 'libra' WHERE nombre = 'Citra'
+$q$, 'bache_insumos_unidad_costo_check');
+-- El cliente puede escribir la columna también fuera de la RPC.
+SELECT pruebas.pasa('cambiar costo y unidad', $q$
+  UPDATE public.bache_insumos SET costo_unitario = 3, unidad_costo = 'g' WHERE nombre = 'Gypsum'
+$q$);
+SELECT pruebas.pasa('línea directa con su unidad de costo', $q$
+  INSERT INTO public.bache_insumos (brewery_id, batch_id, tipo, nombre, cantidad, unidad, etapa,
+                                    costo_unitario, unidad_costo)
+  SELECT brewery_id, id, 'adicion', 'Clarificante', 1, 'unidad', 'hervor', 500, 'unidad'
+    FROM public.baches WHERE local_id = 'b-costo'
+$q$);
+
 ROLLBACK;

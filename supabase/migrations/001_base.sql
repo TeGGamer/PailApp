@@ -349,6 +349,8 @@ CREATE TABLE public.bache_insumos (
                                         ('cerveza', 'vino_uva', 'kveik', 'brett', 'bacteria', 'salvaje', 'mezcla')),
   cultivo_papel        text NULL CHECK (cultivo_papel IS NULL OR cultivo_papel IN ('primaria', 'secundaria')),
   costo_unitario       numeric(18,4) NULL CHECK (costo_unitario IS NULL OR costo_unitario >= 0),
+  -- E-026 L1: precio por esta unidad, que puede no ser la de la línea (g, a precio por kg).
+  unidad_costo         text NULL CHECK (unidad_costo IS NULL OR unidad_costo IN ('kg', 'sobre', 'g', 'ml', 'unidad')),
   costo_linea          numeric(18,2) NULL CHECK (costo_linea IS NULL OR costo_linea >= 0),
   nota                 text NULL CHECK (nota IS NULL OR char_length(nota) <= 500),
   alergenos_estado     text NOT NULL DEFAULT 'sin_revisar',
@@ -359,6 +361,8 @@ CREATE TABLE public.bache_insumos (
   -- Guarda 1 (Centinela, E-024): el insumo propio no cruza de cervecería.
   CONSTRAINT bache_insumos_insumo_fk FOREIGN KEY (custom_ingredient_id, brewery_id)
     REFERENCES public.insumos_propios (id, brewery_id) ON DELETE SET NULL (custom_ingredient_id),
+  CONSTRAINT bache_insumos_costo_con_unidad
+    CHECK ((costo_unitario IS NULL) = (unidad_costo IS NULL)),
   CONSTRAINT bache_insumos_cultivo_solo_levadura
     CHECK (tipo = 'levadura' OR (cultivo_tipo IS NULL AND cultivo_papel IS NULL)),
   CONSTRAINT bache_insumos_alergenos_ok
@@ -926,13 +930,13 @@ GRANT UPDATE (recipe_id, nombre_receta, estilo_id, estilo_nombre, estilo_propio_
 
 GRANT INSERT (brewery_id, batch_id, tipo, insumo_catalogo_id, custom_ingredient_id, nombre,
               es_propio, cantidad, unidad, uso, etapa, dia_relativo, minutos, alfa_acidos,
-              lovibond, atenuacion_pct, cultivo_tipo, cultivo_papel, costo_unitario,
+              lovibond, atenuacion_pct, cultivo_tipo, cultivo_papel, costo_unitario, unidad_costo,
               costo_linea, nota, alergenos_estado, alergenos, alergenos_detalle)
   ON public.bache_insumos TO authenticated;
 GRANT UPDATE (tipo, insumo_catalogo_id, custom_ingredient_id, nombre, es_propio, cantidad,
               unidad, uso, etapa, dia_relativo, minutos, alfa_acidos, lovibond, atenuacion_pct,
-              cultivo_tipo, cultivo_papel, costo_unitario, costo_linea, nota, alergenos_estado,
-              alergenos, alergenos_detalle)
+              cultivo_tipo, cultivo_papel, costo_unitario, unidad_costo, costo_linea, nota,
+              alergenos_estado, alergenos, alergenos_detalle)
   ON public.bache_insumos TO authenticated;
 GRANT DELETE ON public.bache_insumos TO authenticated;     -- antes de cerrar se editan líneas
 

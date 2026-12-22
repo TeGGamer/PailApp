@@ -225,7 +225,7 @@ BEGIN
     INSERT INTO public.bache_insumos (
       brewery_id, batch_id, tipo, insumo_catalogo_id, custom_ingredient_id, nombre, es_propio,
       cantidad, unidad, uso, etapa, dia_relativo, minutos, alfa_acidos, lovibond, atenuacion_pct,
-      cultivo_tipo, cultivo_papel, costo_unitario, costo_linea, nota,
+      cultivo_tipo, cultivo_papel, costo_unitario, unidad_costo, costo_linea, nota,
       alergenos_estado, alergenos, alergenos_detalle)
     VALUES (
       p_brewery_id, b.id, v_linea ->> 'tipo', v_linea ->> 'insumoCatalogoId', v_insumo_id,
@@ -234,7 +234,8 @@ BEGIN
       (v_linea ->> 'diaRelativo')::smallint, (v_linea ->> 'minutos')::numeric,
       (v_linea ->> 'alfaAcidos')::numeric, (v_linea ->> 'lovibond')::numeric,
       (v_linea ->> 'atenuacionPct')::numeric, v_linea ->> 'cultivoTipo', v_linea ->> 'cultivoPapel',
-      (v_linea ->> 'costoUnitario')::numeric, (v_linea ->> 'costoLinea')::numeric, v_linea ->> 'nota',
+      (v_linea ->> 'costoUnitario')::numeric, v_linea ->> 'unidadCosto',
+      (v_linea ->> 'costoLinea')::numeric, v_linea ->> 'nota',
       coalesce(v_linea -> 'alergenos' ->> 'estado', 'sin_revisar'),
       interno.texto_arr(v_linea -> 'alergenos' -> 'codigos'),
       v_linea -> 'alergenos' ->> 'detalleOtros');
