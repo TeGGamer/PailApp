@@ -253,3 +253,23 @@ test("«sin alérgenos» no se hereda si cambió el nombre; los alérgenos decla
     casos.map(([insumoId, nombre, estado, codigos]) => [insumoId, nombre.trim(), estado, codigos]),
   );
 });
+
+test("una malta sin precio y sin ficha avisa que quedó en 0, y solo al importarla", () => {
+  const con = (fermentable: object) => normalizarReceta({ ...RECETAS_EJEMPLO[0], fermentables: [fermentable] });
+  const suelta = { id: "f1", nombre: "Pils", kg: 5, ppg: 37, lovibond: 2 };
+  const sinPrecio = (avisos: string[]) => avisos.filter((a) => /sin precio/.test(a));
+  for (const costoKgCop of [undefined, null]) {
+    const { receta, avisos } = con({ ...suelta, costoKgCop });
+    assert.equal(receta!.fermentables[0].costoKgCop, 0);
+    assert.equal(sinPrecio(avisos).length, 1);
+    assert.match(sinPrecio(avisos)[0], /Pils: sin precio, quedó en 0$/);
+    assert.deepEqual(sinPrecio(normalizarReceta(receta).avisos), []);
+  }
+  const conFicha = RECETAS_EJEMPLO[0].fermentables[0];
+  const r = con({ id: "f1", nombre: "x", insumoId: conFicha.insumoId, kg: 5, ppg: 37, lovibond: 2 });
+  assert.ok(r.receta!.fermentables[0].costoKgCop > 0);
+  assert.deepEqual(sinPrecio(r.avisos), []);
+  assert.deepEqual(sinPrecio(con({ ...suelta, costoKgCop: 0 }).avisos), []);
+  const lupulo = { id: "l1", nombre: "Uno de la finca", gramos: 20, uso: "hervor", minutos: 60, alfaAcidos: 5 };
+  assert.deepEqual(sinPrecio(normalizarReceta({ ...RECETAS_EJEMPLO[0], lupulos: [lupulo] }).avisos), []);
+});
