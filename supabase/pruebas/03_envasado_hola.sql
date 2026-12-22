@@ -206,4 +206,27 @@ SELECT pruebas.falla('clave vieja del Lote C rechazada', $q$
     FROM public.baches WHERE local_id = 'e-2'
 $q$, 'presentacion_clave');
 
+-- 14. E-026 S1: el umbral se compara sin redondear, en la RPC igual que en el balance.
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('e-3', '2026-07-01', 100000), '[]'::jsonb);
+SELECT pruebas.igual('10,004 % pide confirmación',
+  (public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-3'),
+     gen_random_uuid(), 100000, 0,
+     '[{"tipo":"barril","volumenMl":89996,"cantidad":1}]'::jsonb) ->> 'requiereConfirmacion')::boolean, true);
+SELECT pruebas.pasa('10,004 % confirmado cierra y el balance pasa', $q$
+  SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-3'),
+    gen_random_uuid(), 100000, 0, '[{"tipo":"barril","volumenMl":89996,"cantidad":1}]'::jsonb, true)
+$q$);
+SELECT pruebas.igual('quedó empacado', (SELECT estado FROM public.baches WHERE local_id = 'e-3'), 'empacado');
+
+-- El límite exacto no se confirma.
+SELECT public.registrar_bache((SELECT cerv_a FROM pruebas.ids), gen_random_uuid(),
+                              pruebas.bache_json('e-4', '2026-06-01', 100000), '[]'::jsonb);
+SELECT pruebas.pasa('10,000 % cierra sin confirmar', $q$
+  SELECT public.cerrar_envasado((SELECT cerv_a FROM pruebas.ids), (SELECT id FROM public.baches WHERE local_id = 'e-4'),
+    gen_random_uuid(), 100000, 0, '[{"tipo":"barril","volumenMl":90000,"cantidad":1}]'::jsonb)
+$q$);
+SELECT pruebas.igual('quedó empacado sin firma',
+  (SELECT estado = 'empacado' AND merma_confirmada_por IS NULL FROM public.baches WHERE local_id = 'e-4'), true);
+
 ROLLBACK;

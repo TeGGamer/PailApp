@@ -276,7 +276,11 @@ BEGIN
                 THEN round((coalesce(p_merma_fermentador_ml, 0) + greatest(v_merma_env, 0)) * 100.0
                            / p_litros_lote_ml, 2)
                 ELSE 0 END;
-  v_requiere := v_pct > p_umbral;
+  -- Se compara sin redondear, igual que interno.verificar_balance (002); v_pct solo se muestra.
+  -- Sin litros válidos no hay nada que confirmar: ya hay un bloqueo.
+  v_requiere := coalesce(p_litros_lote_ml > 0
+                         AND (coalesce(p_merma_fermentador_ml, 0) + greatest(v_merma_env, 0)) * 100.0
+                             > p_umbral * p_litros_lote_ml, false);
   RETURN jsonb_build_object(
     'ok', cardinality(v_bloqueos) = 0 AND (NOT v_requiere OR coalesce(p_confirmar, false)),
     'bloqueos', to_jsonb(v_bloqueos),
