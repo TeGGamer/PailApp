@@ -10,6 +10,8 @@ import type { ConfigNube } from "./config";
 export const LIMITE_SESION_MS = 10_000;
 export const LIMITE_PETICION_SESION_MS = 20_000;
 export const LARGO_CODIGO = 6;
+/** La librería insiste sola: tras un 429 al renovar, esa renovación no vuelve a salir por un rato. */
+export const PAUSA_TRAS_429_MS = 30_000;
 
 const MENSAJES = {
   codigo: "El código no sirve o ya venció. Pide otro",
@@ -44,6 +46,7 @@ export interface DependenciasSesion {
   cargar?: () => Promise<{ GoTrueClient: typeof GoTrueClient }>;
   limiteMs?: number;
   limitePeticionMs?: number;
+  pausaMs?: number;
 }
 
 /** Un código pegado puede traer espacios. No se recorta: con otro largo fallarían todos sin explicación. */
@@ -89,14 +92,19 @@ async function noEsRechazo(respuesta: Response): Promise<boolean> {
 export function crearSesion({
   config, almacen, fetch: pedirConFetch,
   cargar = () => import("@supabase/auth-js"),
-  limiteMs = LIMITE_SESION_MS, limitePeticionMs = LIMITE_PETICION_SESION_MS,
+  limiteMs = LIMITE_SESION_MS, limitePeticionMs = LIMITE_PETICION_SESION_MS, pausaMs = PAUSA_TRAS_429_MS,
 }: DependenciasSesion) {
   const oyentes = new Set<() => void>();
   let abierto: Promise<{ cliente: GoTrueClient; apagar: () => Promise<void> }> | null = null;
   let cerrando = false;
+  // Va atada al pedido, que lleva la llave de renovación: otra sesión no la hereda.
+  let frenada = { pedido: "", hasta: 0 };
 
   // El límite cubre también la lectura del cuerpo: sin él, una petición colgada traba las siguientes.
   const pedirConLimite: typeof fetch = async (url, init) => {
+    const renueva = String(url).includes("/token?grant_type=refresh_token");
+    const pedido = String(init?.body);
+    if (renueva && pedido === frenada.pedido && Date.now() < frenada.hasta) throw new TypeError("sin red");
     const respuesta = await pedirConFetch(url, {
       ...init,
       signal: AbortSignal.timeout(limitePeticionMs),
@@ -105,7 +113,8 @@ export function crearSesion({
       cache: "no-store",
     });
     // Para la librería, un `fetch` que falla es falta de red.
-    if (String(url).includes("/token?grant_type=refresh_token") && await noEsRechazo(respuesta)) {
+    if (renueva && await noEsRechazo(respuesta)) {
+      if (respuesta.status === 429) frenada = { pedido, hasta: Date.now() + pausaMs };
       throw new TypeError("sin red");
     }
     return respuesta;
@@ -185,13 +194,18 @@ export function crearSesion({
 
     /** `aviso` dice que el largo no coincide; el código se envía igual. */
     async confirmarCodigo(correo: string, codigo: string): Promise<SesionActual & { aviso: string | null }> {
-      const { cliente } = await abrir();
+      const { cliente, apagar } = await abrir();
       const aviso = avisoDeLargo(codigo);
       const { data, error } = await cliente
         .verifyOtp({ email: correo.trim(), token: codigoLimpio(codigo), type: "email" })
         .catch(() => { throw new ErrorSesion("otro", aviso); });
       if (error) throw new ErrorSesion(tipoDe(error), aviso);
       if (!data.session) throw new ErrorSesion("otro", aviso);
+      // La librería junta las renovaciones: una frenada, aún en curso, se llevaría la de quien entra.
+      if (Date.now() < frenada.hasta) {
+        abierto = null;
+        await apagar();
+      }
       return { ...deSesion(data.session, aviso), aviso };
     },
 

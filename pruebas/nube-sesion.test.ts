@@ -4,7 +4,9 @@
  */
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { avisoDeLargo, crearSesion, ErrorSesion, type DependenciasSesion } from "../lib/nube/sesion";
+import {
+  avisoDeLargo, crearSesion, ErrorSesion, PAUSA_TRAS_429_MS, type DependenciasSesion,
+} from "../lib/nube/sesion";
 import { almacenFalso, CODIGO, CONFIG, json, nubeFalsa, vencer, type NubeFalsa } from "./nube-falsa";
 
 const CORREO = "ana@ejemplo.co";
@@ -22,7 +24,9 @@ afterEach(() => {
 function montar(cambios: Partial<DependenciasSesion> = {}, nube = nubeFalsa()) {
   usadas.push(nube);
   const almacen = almacenFalso();
-  const deps = { config: CONFIG, almacen, fetch: nube.fetch, limiteMs: 150, limitePeticionMs: 100, ...cambios };
+  const deps = {
+    config: CONFIG, almacen, fetch: nube.fetch, limiteMs: 150, limitePeticionMs: 100, pausaMs: 100, ...cambios,
+  };
   const otra = () => crearSesion(deps);
   return { nube, almacen, sesion: otra(), otra };
 }
@@ -346,6 +350,95 @@ test("una entrada que llega después de cerrar no deja sesión guardada", async 
   await entrando;
   assert.equal(almacen.datos.size, 0);
 });
+
+/* ───────── La pausa tras un 429 ───────── */
+
+const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Una sola instancia, con la llave ya vencida: cada pestaña lleva su propia cuenta de pedidos. */
+function conVencida(cambios: Partial<DependenciasSesion>) {
+  const todo = montar(cambios);
+  const sesion = todo.nube.sesionPara(CORREO);
+  todo.almacen.setItem(CLAVE, JSON.stringify(sesion));
+  vencer(todo.almacen);
+  return { ...todo, llave: sesion.access_token };
+}
+/** Solo renovar responde 429; lo demás, como siempre. */
+const saturado: NonNullable<NubeFalsa["interceptar"]> = (p) => (p.ruta.endsWith("/token")
+  ? json({ code: 429, error_code: "over_request_rate_limit", msg: "x" }, 429) : undefined);
+
+test("la pausa es de 30 s y vale sin pedirla", async (t) => {
+  assert.equal(PAUSA_TRAS_429_MS, 30_000);
+  const { sesion, nube } = await dentro({ pausaMs: undefined, limiteMs: 500 });
+  nube.interceptar = saturado;
+  await assert.rejects(() => sesion.renovar(), esTipo("sin_red"));
+  assert.equal(nube.a("/token").length, 1);
+  // Se adelanta el reloj para que la librería deje de reintentar.
+  const ahora = Date.now.bind(Date);
+  t.mock.method(Date, "now", () => ahora() + 60_000);
+  await pausa(900);
+});
+
+test("con un 429 sostenido sale un solo pedido, y la sesión sigue guardada", async () => {
+  const { almacen, nube, sesion } = conVencida({ pausaMs: 2_000, limiteMs: 800 });
+  const guardada = almacen.getItem(CLAVE);
+  nube.interceptar = saturado;
+  await assert.rejects(() => sesion.obtenerSesion(), esTipo("sin_red"));
+  await assert.rejects(() => sesion.renovar(), esTipo("sin_red"));
+  assert.equal(nube.a("/token").length, 1);
+  assert.equal(almacen.getItem(CLAVE), guardada);
+});
+
+test("pasada la pausa vuelve a pedir y entra", async () => {
+  const { nube, sesion, llave } = conVencida({ pausaMs: 300, limiteMs: 2_000 });
+  let veces = 0;
+  nube.interceptar = (p) => (p.ruta.endsWith("/token") && !veces++ ? saturado(p) : undefined);
+  const antes = Date.now();
+  assert.notEqual((await sesion.obtenerSesion())!.llave, llave);
+  assert.ok(Date.now() - antes >= 300);
+  assert.equal(nube.a("/token").length, 2);
+});
+
+for (const [caso, respuesta] of [
+  ["un 408", () => json({ code: 408, error_code: "request_timeout", msg: "x" }, 408)],
+  ["la página de un wifi", () => new Response("<html>entra aquí</html>", { status: 403 })],
+] as const) {
+  test(`${caso} no frena: el reintento siguiente sale y entra`, async () => {
+    const { nube, sesion, llave } = conVencida({ pausaMs: 2_000, limiteMs: 1_000 });
+    let veces = 0;
+    nube.interceptar = (p) => (p.ruta.endsWith("/token") && !veces++ ? respuesta() : undefined);
+    assert.notEqual((await sesion.obtenerSesion())!.llave, llave);
+    assert.equal(nube.a("/token").length, 2);
+  });
+}
+
+test("durante la pausa se puede pedir el código y entrar", async () => {
+  const { almacen, nube, otra } = await dentro({ pausaMs: 2_000, limiteMs: 300 });
+  vencer(almacen);
+  nube.interceptar = saturado;
+  const nueva = otra();
+  await assert.rejects(() => nueva.obtenerSesion(), esTipo("sin_red"));
+  const antes = Date.now();
+  await nueva.pedirCodigo(CORREO);
+  assert.equal((await nueva.confirmarCodigo(CORREO, CODIGO)).usuarioId, "u-ana");
+  assert.ok(Date.now() - antes < 250);
+});
+
+for (const cerrando of [true, false]) {
+  test(`la pausa no pasa a otra cuenta${cerrando ? " tras cerrar sesión" : " que entra sin cerrar"}`, async () => {
+    const { sesion, nube } = await dentro({ pausaMs: 2_000, limiteMs: 3_000 });
+    nube.interceptar = saturado;
+    // La renovación de Ana queda frenada.
+    void sesion.renovar().catch(() => {});
+    await pausa(50);
+    nube.interceptar = null;
+    if (cerrando) await sesion.cerrarSesion();
+    const beto = await sesion.confirmarCodigo("beto@ejemplo.co", CODIGO);
+    const nueva = (await sesion.renovar())!;
+    assert.equal(nueva.usuarioId, "u-beto");
+    assert.notEqual(nueva.llave, beto.llave);
+    assert.equal(nube.a("/token").at(-1)!.cuerpo!.refresh_token, beto.llave.replace("acceso", "renovar"));
+  });
+}
 
 /* ───────── Salir ───────── */
 
