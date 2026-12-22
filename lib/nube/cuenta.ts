@@ -9,6 +9,7 @@ import {
   salirLocal, terminarSalida, type ResultadoSalida, type UsuarioCuenta,
 } from "../cuenta-local";
 import type { BaseLocal } from "../db/base-local";
+import { conLimite } from "../respaldo-local";
 import { crearClienteNube, type ClienteNube, type DatosContexto } from "./cliente";
 import type { ConfigNube } from "./config";
 import {
@@ -16,6 +17,9 @@ import {
   type FilaCerveceria, type Forma, type Resultado,
 } from "./respuestas";
 import type { Sesion, SesionActual } from "./sesion";
+
+/** Lo que `salir` espera a saber la época: sesión, petición y renovación juntas. */
+export const LIMITE_EPOCA_MS = 10_000;
 
 const MENSAJES = {
   sin_sesion: "Vuelve a entrar",
@@ -62,6 +66,7 @@ export interface DependenciasCuenta {
   sesion: Sesion;
   config: ConfigNube | null;
   fetch: typeof fetch;
+  limiteEpocaMs?: number;
 }
 
 const formaCerveceria: Forma<FilaCerveceria> = (c) =>
@@ -73,7 +78,9 @@ function datosDe<T>(resultado: Resultado<T>): T {
   throw new ErrorCuenta(resultado.sigue === "reintentar" ? "sin_red" : "nube", resultado.codigo);
 }
 
-export function crearCuenta({ base, sesion, config, fetch: pedirConFetch }: DependenciasCuenta) {
+export function crearCuenta({
+  base, sesion, config, fetch: pedirConFetch, limiteEpocaMs = LIMITE_EPOCA_MS,
+}: DependenciasCuenta) {
   function suya(actual: SesionActual | null, usuarioId: string): SesionActual {
     if (!actual) throw new ErrorCuenta("sin_sesion");
     if (actual.usuarioId !== usuarioId) throw new ErrorCuenta("otro_usuario");
@@ -81,16 +88,21 @@ export function crearCuenta({ base, sesion, config, fetch: pedirConFetch }: Depe
   }
   const exigirMismo = async (usuarioId: string) => { suya(await sesion.obtenerSesion(), usuarioId); };
 
-  /** Cada petición va con la llave de `usuarioId`, nunca con la de quien haya entrado después. */
+  /**
+   * Cada petición va con la llave de `usuarioId`, nunca con la de quien haya entrado después. Cuando
+   * `vigente` deja de serlo, ya nadie espera la respuesta: no se pide ni se renueva nada más.
+   */
   async function pedirComo<T>(
-    usuarioId: string, pedir: (cliente: ClienteNube, datos: DatosContexto) => Promise<Resultado<T>>
+    usuarioId: string, pedir: (cliente: ClienteNube, datos: DatosContexto) => Promise<Resultado<T>>,
+    vigente: () => boolean = () => true
   ): Promise<Resultado<T>> {
     let actual = await sesion.obtenerSesion();
     for (let sesionRenovada = false; ; sesionRenovada = true) {
+      if (!vigente()) throw new ErrorCuenta("sin_red");
       const { llave } = suya(actual, usuarioId);
       const cliente = crearClienteNube({ config, fetch: pedirConFetch, obtenerLlaveDeSesion: async () => llave });
       const resultado = await pedir(cliente, { sesionRenovada });
-      if (resultado.clase !== "fallo" || resultado.sigue !== "renovar_sesion") return resultado;
+      if (!vigente() || resultado.clase !== "fallo" || resultado.sigue !== "renovar_sesion") return resultado;
       actual = await sesion.renovar();
     }
   }
@@ -164,15 +176,20 @@ export function crearCuenta({ base, sesion, config, fetch: pedirConFetch }: Depe
      */
     async salir(clave: string | null): Promise<ResultadoSalida> {
       let epoca: string | null | undefined;
+      let esperando = true;
       try {
         const cuenta = await leerCerveceriaVisible(base);
         if (clave && cuenta?.clave === clave && cuenta.usuarioId) {
-          const filas = datosDe(await pedirComo(cuenta.usuarioId, (cliente, datos) =>
-            cliente.leer("cerveceria_cambios", { filtros: [["brewery_id", "eq", clave]] }, formaCambios, datos)));
+          const leida = pedirComo(cuenta.usuarioId, (cliente, datos) =>
+            cliente.leer("cerveceria_cambios", { filtros: [["brewery_id", "eq", clave]] }, formaCambios, datos),
+          () => esperando);
+          const filas = datosDe(await conLimite(leida, limiteEpocaMs));
           epoca = filas[0]?.epoca ?? null;
         }
       } catch {
         // Sin época se sale igual, con las reglas de sin red.
+      } finally {
+        esperando = false;
       }
       const resultado = await salirLocal(base, clave ?? "", epoca);
       await sesion.cerrarSesion();

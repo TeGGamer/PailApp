@@ -106,6 +106,7 @@ for (const [caso, respuesta, tipo] of [
   ["servidor no disponible", () => json({ msg: "x" }, 503), "sin_red"],
   ["portal de un wifi", () => new Response("<html>entra aquí</html>", { status: 200 }), "sin_red"],
   ["otro rechazo", () => json({ code: 422, error_code: "otp_disabled", msg: "x" }, 422), "otro"],
+  ["demasiados pedidos sin JSON", () => new Response("Too Many Requests", { status: 429 }), "otro"],
 ] as const) {
   test(`pedir y confirmar · ${caso}: ${tipo}, sin el texto del servidor ni el correo`, async () => {
     const { sesion, nube, almacen } = montar();
@@ -224,18 +225,57 @@ test("3 · portal de un wifi con la llave vencida: la sesión sigue guardada", a
   assert.ok(almacen.getItem(CLAVE));
 });
 
-test("un 429 al renovar: la librería cierra la sesión; se avisa y queda en null", async () => {
-  const { almacen, nube, otra } = await dentro();
-  vencer(almacen);
-  nube.interceptar = () => json({ code: 429, error_code: "over_request_rate_limit", msg: "x" }, 429);
-  const nueva = otra();
-  let avisos = 0, quitado = 0;
-  nueva.alPerderLaSesion(() => { avisos++; });
-  nueva.alPerderLaSesion(() => { quitado++; })();
-  assert.equal(await nueva.obtenerSesion(), null);
-  assert.equal(almacen.getItem(CLAVE), null);
-  assert.deepEqual([avisos, quitado], [1, 0]);
+for (const [caso, respuesta] of [
+  ["un 429", () => json({ code: 429, error_code: "over_request_rate_limit", msg: "x" }, 429)],
+  ["un 408", () => json({ code: 408, error_code: "request_timeout", msg: "x" }, 408)],
+  ["un 429 que no es JSON", () => new Response("Too Many Requests", { status: 429 })],
+  ["la página 403 de un wifi", () => new Response("<html>entra aquí</html>", { status: 403 })],
+  ["un 400 que no es JSON", () => new Response("Bad Request", { status: 400 })],
+  ["un 511 que no es JSON", () => new Response("<html></html>", { status: 511 })],
+] as const) {
+  test(`3 · ${caso} al renovar es falta de red: la sesión sigue y no se avisa`, async () => {
+    const { almacen, nube, otra, llave } = await dentro();
+    vencer(almacen);
+    const guardada = almacen.getItem(CLAVE);
+    nube.interceptar = respuesta;
+    const nueva = otra();
+    let avisos = 0;
+    nueva.alPerderLaSesion(() => { avisos++; });
+    await assert.rejects(() => nueva.obtenerSesion(), esTipo("sin_red"));
+    assert.equal(almacen.getItem(CLAVE), guardada);
+    assert.equal(avisos, 0);
+    nube.interceptar = null;
+    // Se vuelve a abrir la app.
+    assert.notEqual((await otra().obtenerSesion())!.llave, llave);
+  });
+}
+
+test("un 429 al renovar con la llave todavía buena: sin_red, y la sesión sigue sirviendo", async () => {
+  const { sesion, almacen, nube, llave } = await dentro();
+  nube.interceptar = (p) => (p.ruta.endsWith("/token") ? json({ msg: "x" }, 429) : undefined);
+  await assert.rejects(() => sesion.renovar(), esTipo("sin_red"));
+  assert.ok(almacen.getItem(CLAVE));
+  assert.equal((await sesion.obtenerSesion())!.llave, llave);
 });
+
+for (const [caso, estado, codigo] of [
+  ["revocada", 403, "session_not_found"],
+  ["con la llave ya usada", 400, "refresh_token_already_used"],
+  ["que el servidor no conoce", 400, "refresh_token_not_found"],
+] as const) {
+  test(`una sesión ${caso} sí se cierra: queda en null y se avisa`, async () => {
+    const { almacen, nube, otra } = await dentro();
+    vencer(almacen);
+    nube.interceptar = () => json({ code: estado, error_code: codigo, msg: "x" }, estado);
+    const nueva = otra();
+    let avisos = 0, quitado = 0;
+    nueva.alPerderLaSesion(() => { avisos++; });
+    nueva.alPerderLaSesion(() => { quitado++; })();
+    assert.equal(await nueva.obtenerSesion(), null);
+    assert.equal(almacen.getItem(CLAVE), null);
+    assert.deepEqual([avisos, quitado], [1, 0]);
+  });
+}
 
 test("una sesión revocada con la llave todavía buena: renovar falla y no dice que no hay sesión", async () => {
   const { sesion, nube, almacen } = await dentro();

@@ -76,6 +76,16 @@ function deSesion(sesion: SesionDeLibreria, aviso: string | null = null): Sesion
   return { llave, usuarioId: user.id, correo: user.email ?? "" };
 }
 
+/**
+ * Ante un rechazo que no sea de red, la librería borra la sesión. Al renovar, pedir calma, agotar el
+ * tiempo o responder algo que no es JSON (el portal de un wifi) no dice que la sesión no sirva.
+ */
+async function noEsRechazo(respuesta: Response): Promise<boolean> {
+  if (respuesta.ok) return false;
+  if (respuesta.status === 408 || respuesta.status === 429) return true;
+  return respuesta.clone().json().then(() => false, () => true);
+}
+
 export function crearSesion({
   config, almacen, fetch: pedirConFetch,
   cargar = () => import("@supabase/auth-js"),
@@ -86,13 +96,20 @@ export function crearSesion({
   let cerrando = false;
 
   // El límite cubre también la lectura del cuerpo: sin él, una petición colgada traba las siguientes.
-  const pedirConLimite: typeof fetch = (url, init) => pedirConFetch(url, {
-    ...init,
-    signal: AbortSignal.timeout(limitePeticionMs),
-    redirect: "error",
-    credentials: "omit",
-    cache: "no-store",
-  });
+  const pedirConLimite: typeof fetch = async (url, init) => {
+    const respuesta = await pedirConFetch(url, {
+      ...init,
+      signal: AbortSignal.timeout(limitePeticionMs),
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+    });
+    // Para la librería, un `fetch` que falla es falta de red.
+    if (String(url).includes("/token?grant_type=refresh_token") && await noEsRechazo(respuesta)) {
+      throw new TypeError("sin red");
+    }
+    return respuesta;
+  };
 
   async function crear({ url, llave }: ConfigNube) {
     const { GoTrueClient: Cliente } = await cargar();

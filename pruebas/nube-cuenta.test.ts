@@ -11,7 +11,7 @@ import { leerCola } from "../lib/almacen-insumos-propios";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import type { BaseLocal } from "../lib/db/base-local";
 import type { AjustesLocales, CerveceriaLocal, OperacionCola } from "../lib/db/tipos-bd";
-import { crearCuenta, ErrorCuenta, type PasoEntrada } from "../lib/nube/cuenta";
+import { crearCuenta, ErrorCuenta, LIMITE_EPOCA_MS, type PasoEntrada } from "../lib/nube/cuenta";
 import { crearSesion, type Sesion } from "../lib/nube/sesion";
 import { baseEnMemoria, type BaseEnMemoria } from "./base-en-memoria";
 import { almacenFalso, CODIGO, CONFIG, json, nubeFalsa, usuarioDe, vencer, type NubeFalsa } from "./nube-falsa";
@@ -33,12 +33,12 @@ function equipo(nube = nubeFalsa()) {
   usadas.push(nube);
   const base = baseEnMemoria();
   const almacen = almacenFalso();
-  const abrir = (enBase: BaseLocal = base, cambios: Partial<Sesion> = {}) => {
+  const abrir = (enBase: BaseLocal = base, cambios: Partial<Sesion> = {}, limiteEpocaMs?: number) => {
     const sesion = {
       ...crearSesion({ config: CONFIG, almacen, fetch: nube.fetch, limiteMs: 150, limitePeticionMs: 100 }),
       ...cambios,
     };
-    return { sesion, cuenta: crearCuenta({ base: enBase, sesion, config: CONFIG, fetch: nube.fetch }) };
+    return { sesion, cuenta: crearCuenta({ base: enBase, sesion, config: CONFIG, fetch: nube.fetch, limiteEpocaMs }) };
   };
   const app = abrir();
   const identificarse = (correo: string) => app.sesion.confirmarCodigo(correo, CODIGO);
@@ -361,6 +361,58 @@ for (const [caso, preparar, esperado] of [
     assert.equal(e.almacen.datos.size, 0);
   });
 }
+
+/** Una respuesta que no llega hasta llamar `soltar`. */
+function retenida(respuesta: () => Response) {
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => { soltar = r; });
+  return { soltar, respuesta: () => espera.then(respuesta) };
+}
+const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test("leer la época tiene un límite de 10 s", () => {
+  assert.equal(LIMITE_EPOCA_MS, 10_000);
+});
+
+for (const [caso, ruta, tarde] of [
+  ["la época no llega", "/cerveceria_cambios", () => json([{ brewery_id: "x", ultimo: 1, epoca: "e2" }])],
+  ["llega tarde un 401", "/cerveceria_cambios", () => json({ code: "PGRST301" }, 401)],
+  ["la renovación no llega", "/token", () => json({ msg: "x" }, 400)],
+] as const) {
+  test(`si ${caso}, se sale sin época, y lo que llegue después no hace nada`, { timeout: 3_000 }, async () => {
+    const e = await conDosBaches();
+    const { soltar, respuesta } = retenida(tarde);
+    e.nube.interceptar = (p) => {
+      if (p.ruta.endsWith(ruta)) return respuesta();
+      // Para llegar a renovar, la lectura tiene que rechazar la llave.
+      return ruta === "/token" && p.ruta.endsWith("/cerveceria_cambios") ? json({ code: "PGRST301" }, 401) : undefined;
+    };
+    const antes = Date.now();
+    const resultado = await e.abrir(e.base, {}, 40).cuenta.salir(e.clave);
+    assert.ok(Date.now() - antes < 1_000);
+    assert.equal(resultado.quitados, 1);
+    assert.equal(e.almacen.datos.size, 0);
+    // Antes de que llegue, entra otra cuenta: su sesión no se toca.
+    await e.identificarse(BETO);
+    const hechas = e.nube.peticiones.length, quedo = foto(e.base), suya = e.almacen.getItem(CLAVE);
+    soltar();
+    await pausa(150);
+    assert.equal(e.nube.peticiones.length, hechas);
+    assert.equal(foto(e.base), quedo);
+    assert.equal(e.almacen.getItem(CLAVE), suya);
+  });
+}
+
+test("si la sesión llega después del límite, no se pide la época con ella", { timeout: 3_000 }, async () => {
+  const e = await conDosBaches();
+  const vista = await e.sesion.obtenerSesion();
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => { soltar = r; });
+  await e.abrir(e.base, { obtenerSesion: () => espera.then(() => vista) }, 40).cuenta.salir(e.clave);
+  soltar();
+  await pausa(50);
+  assert.equal(e.nube.a("/cerveceria_cambios").length, 0);
+});
 
 test("11 · si otra pestaña cambió de cervecería, ni se sale ni se cierra la sesión", async () => {
   const e = await conDosBaches();
