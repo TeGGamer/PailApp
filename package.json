@@ -22,6 +22,7 @@
     "app:ios": "tauri ios build"
   },
   "dependencies": {
+    "@supabase/auth-js": "2.120.1",
     "@tauri-apps/plugin-notification": "2.8.1",
     "lucide-react": "^1.52.0",
     "next": "16.4.6",

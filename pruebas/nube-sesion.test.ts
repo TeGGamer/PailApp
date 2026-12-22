@@ -1,0 +1,356 @@
+/**
+ * La sesión (spec `ola2-cliente-nube`, 5c; contrato §6 y §7: 1, 2 y 3) con la librería de verdad y
+ * un servidor de mentira. Correr con: npx tsx --test pruebas/nube-sesion.test.ts
+ */
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import { avisoDeLargo, crearSesion, ErrorSesion, type DependenciasSesion } from "../lib/nube/sesion";
+import { almacenFalso, CODIGO, CONFIG, json, nubeFalsa, vencer, type NubeFalsa } from "./nube-falsa";
+
+const CORREO = "ana@ejemplo.co";
+const CLAVE = "taphaus_sesion";
+
+/** La librería sigue reintentando sola: al terminar cada prueba se le devuelve la red. */
+const usadas: NubeFalsa[] = [];
+afterEach(() => {
+  for (const nube of usadas.splice(0)) {
+    nube.caida = false;
+    nube.interceptar = null;
+  }
+});
+
+function montar(cambios: Partial<DependenciasSesion> = {}, nube = nubeFalsa()) {
+  usadas.push(nube);
+  const almacen = almacenFalso();
+  const deps = { config: CONFIG, almacen, fetch: nube.fetch, limiteMs: 150, limitePeticionMs: 100, ...cambios };
+  const otra = () => crearSesion(deps);
+  return { nube, almacen, sesion: otra(), otra };
+}
+async function dentro(cambios: Partial<DependenciasSesion> = {}) {
+  const todo = montar(cambios);
+  const { llave } = await todo.sesion.confirmarCodigo(CORREO, CODIGO);
+  return { ...todo, llave };
+}
+const esTipo = (tipo: string) => (e: unknown) => e instanceof ErrorSesion && e.tipo === tipo;
+
+/* ───────── Pedir y confirmar ───────── */
+
+test("con la nube apagada no se carga la librería ni sale nada", async () => {
+  let cargas = 0;
+  const { sesion, nube, almacen } = montar({
+    config: null, cargar: async () => { cargas++; return import("@supabase/auth-js"); },
+  });
+  almacen.setItem(CLAVE, "vieja");
+  assert.equal(await sesion.obtenerSesion(), null);
+  assert.equal(await sesion.renovar(), null);
+  await assert.rejects(() => sesion.pedirCodigo(CORREO), esTipo("apagada"));
+  await assert.rejects(() => sesion.confirmarCodigo(CORREO, CODIGO), esTipo("apagada"));
+  await sesion.cerrarSesion();
+  assert.equal(almacen.getItem(CLAVE), null);
+  assert.equal(cargas, 0);
+  assert.equal(nube.peticiones.length, 0);
+});
+
+test("la librería se carga una sola vez, y solo al usarla", async () => {
+  let cargas = 0;
+  const { sesion } = montar({ cargar: async () => { cargas++; return import("@supabase/auth-js"); } });
+  assert.equal(cargas, 0);
+  await Promise.all([sesion.obtenerSesion(), sesion.obtenerSesion()]);
+  await sesion.obtenerSesion();
+  assert.equal(cargas, 1);
+});
+
+test("si la librería no carga es sin_red, y la siguiente vez se intenta otra vez", async () => {
+  let cargas = 0;
+  const { sesion } = montar({
+    cargar: async () => { if (!cargas++) throw new Error("chunk"); return import("@supabase/auth-js"); },
+  });
+  await assert.rejects(() => sesion.obtenerSesion(), esTipo("sin_red"));
+  assert.equal(await sesion.obtenerSesion(), null);
+});
+
+test("pide el código y entra: llave, usuario y correo juntos, guardados con nuestro nombre", async () => {
+  const { sesion, nube, almacen } = montar();
+  await sesion.pedirCodigo(`  ${CORREO} `);
+  const [pedido] = nube.a("/otp");
+  assert.equal(pedido.cuerpo!.email, CORREO);
+  assert.equal(pedido.cabeceras.get("apikey"), CONFIG.llave);
+  assert.deepEqual(
+    [pedido.opciones.redirect, pedido.opciones.credentials, pedido.opciones.cache], ["error", "omit", "no-store"]);
+  assert.ok(pedido.opciones.signal);
+
+  const entrada = await sesion.confirmarCodigo(CORREO, " 123 456\n");
+  assert.deepEqual(nube.a("/verify")[0].cuerpo, {
+    email: CORREO, token: CODIGO, type: "email", gotrue_meta_security: {},
+  });
+  assert.deepEqual([entrada.usuarioId, entrada.correo, entrada.aviso], ["u-ana", CORREO, null]);
+  assert.deepEqual([...almacen.datos.keys()], [CLAVE]);
+  assert.deepEqual(await sesion.obtenerSesion(), { llave: entrada.llave, usuarioId: "u-ana", correo: CORREO });
+});
+
+test("un código de otro largo se envía entero y lleva el aviso", async () => {
+  const { sesion, nube } = montar();
+  assert.equal(avisoDeLargo("123456"), null);
+  assert.match(avisoDeLargo("1234 5678")!, /6 dígitos y escribiste 8/);
+  await assert.rejects(() => sesion.confirmarCodigo(CORREO, "12345678"),
+    (e: ErrorSesion) => e.tipo === "codigo" && /escribiste 8/.test(e.aviso!));
+  assert.equal(nube.a("/verify")[0].cuerpo!.token, "12345678");
+  nube.interceptar = (p) => (p.ruta.endsWith("/verify") ? json(nube.sesionPara(CORREO)) : undefined);
+  assert.match((await sesion.confirmarCodigo(CORREO, "12345")).aviso!, /escribiste 5/);
+});
+
+for (const [caso, respuesta, tipo] of [
+  ["código malo o vencido", () => json({ code: 403, error_code: "otp_expired", msg: "x" }, 403), "codigo"],
+  ["demasiados pedidos", () => json({ code: 429, error_code: "over_email_send_rate_limit", msg: "x" }, 429), "espera"],
+  ["no pudo mandar el correo", () => json({ code: 500, msg: "Error sending email" }, 500), "otro"],
+  ["servidor no disponible", () => json({ msg: "x" }, 503), "sin_red"],
+  ["portal de un wifi", () => new Response("<html>entra aquí</html>", { status: 200 }), "sin_red"],
+  ["otro rechazo", () => json({ code: 422, error_code: "otp_disabled", msg: "x" }, 422), "otro"],
+] as const) {
+  test(`pedir y confirmar · ${caso}: ${tipo}, sin el texto del servidor ni el correo`, async () => {
+    const { sesion, nube, almacen } = montar();
+    nube.interceptar = respuesta;
+    for (const paso of [() => sesion.pedirCodigo(CORREO), () => sesion.confirmarCodigo(CORREO, CODIGO)]) {
+      await assert.rejects(paso, (e: ErrorSesion) => {
+        assert.equal(e.tipo, tipo);
+        assert.doesNotMatch(`${e.message} ${e.stack} ${JSON.stringify(e)}`, /ana@|Error sending|sb_publishable/);
+        return true;
+      });
+    }
+    assert.equal(almacen.datos.size, 0);
+  });
+}
+
+test("los mensajes son los de la spec", () => {
+  assert.equal(new ErrorSesion("codigo").message, "El código no sirve o ya venció. Pide otro");
+  assert.equal(new ErrorSesion("espera").message, "Espera un poco antes de pedir otro");
+});
+
+test("una respuesta sin sesión o sin usuario no cuenta como entrada", async () => {
+  const { sesion, nube } = montar();
+  nube.interceptar = () => json({});
+  await assert.rejects(() => sesion.confirmarCodigo(CORREO, CODIGO), esTipo("otro"));
+  nube.interceptar = () => json({ ...nube.sesionPara(CORREO), user: undefined });
+  await assert.rejects(() => sesion.confirmarCodigo(CORREO, CODIGO), esTipo("otro"));
+});
+
+test("nada escribe llaves, códigos ni correos en la consola", async () => {
+  const escrito: string[] = [];
+  const antes = { log: console.log, warn: console.warn, error: console.error };
+  console.log = console.warn = console.error = (...x: unknown[]) => { escrito.push(x.map(String).join(" ")); };
+  try {
+    const { sesion, nube, almacen, otra } = await dentro();
+    vencer(almacen);
+    nube.caida = true;
+    await assert.rejects(() => otra().obtenerSesion());
+    await assert.rejects(() => sesion.pedirCodigo(CORREO));
+    await sesion.cerrarSesion();
+  } finally {
+    Object.assign(console, antes);
+  }
+  assert.doesNotMatch(escrito.join("\n"), /ana@|acceso-|renovar-|123456|sb_publishable/);
+});
+
+/* ───────── Mantener y renovar ───────── */
+
+test("sin haber entrado, obtener y renovar dan null sin pedir nada", async () => {
+  const { sesion, nube } = montar();
+  assert.equal(await sesion.obtenerSesion(), null);
+  assert.equal(await sesion.renovar(), null);
+  assert.equal(nube.peticiones.length, 0);
+});
+
+test("la llave vencida se renueva sola", async () => {
+  const { sesion, almacen, nube, llave } = await dentro();
+  vencer(almacen);
+  const nueva = (await sesion.obtenerSesion())!;
+  assert.notEqual(nueva.llave, llave);
+  assert.equal(nueva.usuarioId, "u-ana");
+  assert.ok(nube.a("/token").length >= 1);
+});
+
+test("renovar pide una llave nueva aunque la de ahora no haya vencido", async () => {
+  const { sesion, llave, nube } = await dentro();
+  const nueva = (await sesion.renovar())!;
+  assert.notEqual(nueva.llave, llave);
+  assert.equal(nube.a("/token").length, 1);
+  assert.equal((await sesion.obtenerSesion())!.llave, nueva.llave);
+});
+
+test("2 · días sin internet: no se puede saber, no se borra, y al volver la red sirve", async () => {
+  const { sesion, almacen, nube, otra, llave } = await dentro();
+  vencer(almacen);
+  nube.caida = true;
+  const guardada = almacen.getItem(CLAVE);
+  await assert.rejects(() => otra().obtenerSesion(), esTipo("sin_red"));
+  await assert.rejects(() => sesion.renovar(), esTipo("sin_red"));
+  assert.equal(almacen.getItem(CLAVE), guardada);
+  nube.caida = false;
+  // Se vuelve a abrir la app.
+  assert.notEqual((await otra().obtenerSesion())!.llave, llave);
+});
+
+test("tiene su propio límite: una petición colgada no deja esperando", async () => {
+  const { almacen, nube, otra } = await dentro({ limiteMs: 60, limitePeticionMs: 100 });
+  vencer(almacen);
+  nube.interceptar = (p) => new Promise<Response>((_, fallar) => {
+    p.opciones.signal!.addEventListener("abort", () => fallar(new DOMException("t", "TimeoutError")));
+  });
+  const antes = Date.now();
+  await assert.rejects(() => otra().obtenerSesion(), esTipo("sin_red"));
+  assert.ok(Date.now() - antes < 1_000);
+});
+
+test("una petición colgada se corta, y no traba las siguientes", async () => {
+  // Un solo cliente, con la sesión ya guardada: así las peticiones se pueden contar.
+  const { almacen, nube, sesion } = montar({ limiteMs: 2_000, limitePeticionMs: 50 });
+  almacen.setItem(CLAVE, JSON.stringify(nube.sesionPara(CORREO)));
+  vencer(almacen);
+  let colgadas = 0;
+  nube.interceptar = (p) => (p.ruta.endsWith("/token") && !colgadas++
+    ? new Promise<Response>((_, fallar) => {
+      p.opciones.signal!.addEventListener("abort", () => fallar(new DOMException("t", "TimeoutError")));
+    })
+    : undefined);
+  assert.equal((await sesion.obtenerSesion())!.usuarioId, "u-ana");
+  assert.equal(nube.a("/token").length, 2);
+});
+
+test("3 · portal de un wifi con la llave vencida: la sesión sigue guardada", async () => {
+  const { almacen, nube, otra } = await dentro();
+  vencer(almacen);
+  nube.interceptar = () => new Response("<html>entra aquí</html>", { status: 200 });
+  await assert.rejects(() => otra().obtenerSesion(), esTipo("sin_red"));
+  assert.ok(almacen.getItem(CLAVE));
+});
+
+test("un 429 al renovar: la librería cierra la sesión; se avisa y queda en null", async () => {
+  const { almacen, nube, otra } = await dentro();
+  vencer(almacen);
+  nube.interceptar = () => json({ code: 429, error_code: "over_request_rate_limit", msg: "x" }, 429);
+  const nueva = otra();
+  let avisos = 0, quitado = 0;
+  nueva.alPerderLaSesion(() => { avisos++; });
+  nueva.alPerderLaSesion(() => { quitado++; })();
+  assert.equal(await nueva.obtenerSesion(), null);
+  assert.equal(almacen.getItem(CLAVE), null);
+  assert.deepEqual([avisos, quitado], [1, 0]);
+});
+
+test("una sesión revocada con la llave todavía buena: renovar falla y no dice que no hay sesión", async () => {
+  const { sesion, nube, almacen } = await dentro();
+  nube.interceptar = (p) => (p.ruta.endsWith("/token")
+    ? json({ code: 400, error_code: "refresh_token_not_found", msg: "x" }, 400) : undefined);
+  await assert.rejects(() => sesion.renovar(), esTipo("otro"));
+  assert.ok(almacen.getItem(CLAVE));
+});
+
+test("1 · dos pestañas renuevan a la vez y ninguna pierde la sesión", async () => {
+  const { sesion, almacen, nube, otra, llave } = await dentro({ limiteMs: 2_000 });
+  const b = otra();
+  await b.obtenerSesion();
+  // `entre` separa las dos respuestas: a la vez, o una después de la otra.
+  for (const entre of [0, 30]) {
+    for (const paso of ["renovar", "obtenerSesion"] as const) {
+      const caso = `${paso}, ${entre} ms`;
+      if (paso === "obtenerSesion") vencer(almacen);
+      // El servidor no contesta hasta tener las dos: así se cruzan de verdad.
+      let llegaron = 0, seguir = () => {};
+      const lasDos = new Promise<void>((r) => { seguir = r; });
+      nube.interceptar = (p) => {
+        if (!p.ruta.endsWith("/token")) return undefined;
+        const espera = llegaron++ * entre;
+        if (llegaron === 2) seguir();
+        return lasDos.then(() => new Promise((r) => setTimeout(r, espera))).then(() => json(nube.sesionPara(CORREO)));
+      };
+      const [x, y] = await Promise.all([sesion[paso](), b[paso]()]);
+      assert.ok(x && y, caso);
+      assert.notEqual(x.llave, llave, caso);
+      // Con una detrás de otra, la segunda se descarta y las dos usan la que quedó guardada.
+      if (entre) assert.equal(x.llave, y.llave, caso);
+      assert.ok(almacen.getItem(CLAVE), caso);
+    }
+  }
+});
+
+test("una salida que quedó colgada no cierra la sesión que se abrió después", async () => {
+  const { sesion, nube, almacen } = await dentro({ limiteMs: 80, limitePeticionMs: 5_000 });
+  vencer(almacen);
+  let seguir = () => {}, retenidas = 0;
+  const retenida = new Promise<void>((r) => { seguir = r; });
+  nube.interceptar = (p) => (p.ruta.endsWith("/token") && !retenidas++
+    ? retenida.then(() => json(nube.sesionPara(CORREO))) : undefined);
+  await sesion.cerrarSesion();
+  const nueva = await sesion.confirmarCodigo("beto@ejemplo.co", CODIGO);
+  // Ahora contesta la renovación que la salida vieja seguía esperando.
+  seguir();
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal((await sesion.obtenerSesion())!.llave, nueva.llave);
+  assert.equal(nube.a("/logout").length, 0);
+});
+
+test("una entrada que llega después de cerrar no deja sesión guardada", async () => {
+  const { sesion, nube, almacen } = montar({ limiteMs: 2_000, limitePeticionMs: 5_000 });
+  let seguir = () => {}, llego = () => {};
+  const retenida = new Promise<void>((r) => { seguir = r; });
+  const enCamino = new Promise<void>((r) => { llego = r; });
+  nube.interceptar = (p) => {
+    if (!p.ruta.endsWith("/verify")) return undefined;
+    llego();
+    return retenida.then(() => json(nube.sesionPara(CORREO)));
+  };
+  const entrando = sesion.confirmarCodigo(CORREO, CODIGO);
+  await enCamino;
+  await sesion.cerrarSesion();
+  seguir();
+  await entrando;
+  assert.equal(almacen.datos.size, 0);
+});
+
+/* ───────── Salir ───────── */
+
+test("cerrar sesión es solo de este equipo, y no avisa de sesión perdida", async () => {
+  const { sesion, nube, almacen } = await dentro();
+  let avisos = 0;
+  sesion.alPerderLaSesion(() => { avisos++; });
+  almacen.setItem(`${CLAVE}-user`, "de una versión vieja");
+  await sesion.cerrarSesion();
+  assert.deepEqual(nube.a("/logout").map((p) => p.consulta.get("scope")), ["local"]);
+  assert.equal(almacen.datos.size, 0);
+  assert.equal(await sesion.obtenerSesion(), null);
+  assert.equal(avisos, 0);
+  // Y se puede volver a entrar con el mismo objeto.
+  assert.equal((await sesion.confirmarCodigo(CORREO, CODIGO)).usuarioId, "u-ana");
+  assert.equal(almacen.datos.size, 1);
+});
+
+for (const [caso, preparar] of [
+  ["la red caída", (n: NubeFalsa) => { n.caida = true; }],
+  ["la red caída y la llave vencida", (n: NubeFalsa, v: () => void) => { v(); n.caida = true; }],
+  ["el servidor sin responder", (n: NubeFalsa) => {
+    n.interceptar = () => new Promise<Response>(() => {});
+  }],
+  ["la librería que no carga", null],
+] as const) {
+  test(`cerrar sesión con ${caso}: no queda sesión guardada`, async () => {
+    const { sesion, nube, almacen, otra } = await dentro();
+    let cerrar = sesion;
+    if (preparar) preparar(nube, () => vencer(almacen));
+    else {
+      cerrar = crearSesion({
+        config: CONFIG, almacen, fetch: nube.fetch, cargar: async () => { throw new Error("chunk"); },
+      });
+    }
+    almacen.setItem(`${CLAVE}-user`, "de una versión vieja");
+    const antes = Date.now();
+    await cerrar.cerrarSesion();
+    assert.ok(Date.now() - antes < 1_500);
+    assert.equal(almacen.datos.size, 0);
+    nube.caida = false;
+    nube.interceptar = null;
+    // Lo que la librería tuviera en vuelo no vuelve a escribirla.
+    await new Promise((r) => setTimeout(r, 700));
+    assert.equal(almacen.datos.size, 0);
+    assert.equal(await otra().obtenerSesion(), null);
+  });
+}
