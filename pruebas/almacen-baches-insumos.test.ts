@@ -321,3 +321,64 @@ test("si falla la segunda escritura, las dos claves quedan como estaban", () => 
   assert.throws(() => enlazarBacheExistente(ctx, "alta", "s1"), /Sin espacio/);
   assert.deepEqual(claves(ctx), antes);
 });
+
+test("cada línea dice en qué unidad está su costo, sin convertir cantidad ni precio", () => {
+  const ctx = contexto();
+  const porKg = guardarInsumoPropio(ctx, { ...ingrediente, costoUnitario: "30000", unidadCosto: "kg" });
+  const sinCosto = guardarInsumoPropio(ctx, { ...ingrediente, nombre: "Flor", costoUnitario: null });
+  const bache = registrarBache(ctx, { ...base, receta: {
+    ...base.receta,
+    lupulos: [{ ...base.receta.lupulos[0], gramos: 55, costoKgCop: 165000 }],
+    ingredientesLibres: [
+      { ...libre, insumoPropioLocalId: porKg.localId, cantidad: 40, unidad: "g" },
+      { ...libre, id: "flor", insumoPropioLocalId: sinCosto.localId },
+    ],
+    adicionesHervor: [{ id: "a", nombre: "Irish moss", cantidad: 3, unidad: "g", minutos: 15 }],
+  } });
+  const linea = (tipo: string, nombre?: string) =>
+    bache.insumos.find((i) => i.tipo === tipo && (!nombre || i.nombre === nombre))!;
+  const par = ({ cantidad, unidad, costoUnitario, unidadCosto }: (typeof bache.insumos)[number]) =>
+    [cantidad, unidad, costoUnitario, unidadCosto];
+  assert.deepEqual(par(linea("lupulo")), [55, "g", "165000", "kg"]);
+  assert.equal(linea("fermentable").unidadCosto, "kg");
+  assert.equal(linea("levadura").unidadCosto, "sobre");
+  assert.deepEqual(par(linea("libre", "Maní")), [40, "kg", "30000", "kg"]);
+  assert.deepEqual(par(linea("libre", "Flor")).slice(2), [null, null]);
+  assert.deepEqual(par(linea("adicion")).slice(2), [null, null]);
+  for (const i of bache.insumos) assert.equal(i.costoUnitario === null, i.unidadCosto === null);
+});
+
+test("sin costo de levadura en otra moneda, tampoco hay unidad de costo", () => {
+  const ctx = contexto();
+  ctx.cerveceria.moneda = "USD";
+  const levadura = registrarBache(ctx, base).insumos.find((i) => i.tipo === "levadura")!;
+  assert.deepEqual([levadura.costoUnitario, levadura.unidadCosto], [null, null]);
+});
+
+test("una nota del bache de 20000 caracteres se guarda entera, en el alta y en el cambio", () => {
+  const ctx = contexto();
+  // Un emoji cuenta como un carácter, igual que en `recortar` y en el CHECK del SQL.
+  const larga = "🍺".repeat(LIMITES_TEXTO.notasBache);
+  const bache = registrarBache(ctx, { ...base, notasProceso: `  ${larga}  `, notasCata: larga });
+  assert.equal(bache.notasProceso, larga);
+  assert.equal(bache.notasCata, larga);
+  const otra = "x".repeat(LIMITES_TEXTO.notasBache);
+  const cambiado = cambiarBache(ctx, bache.localId, { notasProceso: otra, notasCata: `${otra}  ` });
+  assert.equal(cambiado.notasProceso, otra);
+  assert.equal(cambiado.notasCata, otra);
+});
+
+test("una nota de 20001 caracteres da error, dice cuál y no guarda nada", () => {
+  const ctx = contexto();
+  const larga = "x".repeat(LIMITES_TEXTO.notasBache + 1);
+  for (const [campo, nombre] of [["notasProceso", /proceso.*20000/], ["notasCata", /cata.*20000/]] as const) {
+    assert.throws(() => registrarBache(ctx, { ...base, [campo]: larga }), nombre);
+  }
+  assert.deepEqual(claves(ctx), [null, null]);
+  const bache = registrarBache(ctx, base);
+  const antes = claves(ctx);
+  for (const [campo, nombre] of [["notasProceso", /proceso.*20000/], ["notasCata", /cata.*20000/]] as const) {
+    assert.throws(() => cambiarBache(ctx, bache.localId, { [campo]: larga }), nombre);
+  }
+  assert.deepEqual(claves(ctx), antes);
+});

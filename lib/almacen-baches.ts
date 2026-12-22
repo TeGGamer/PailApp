@@ -46,13 +46,14 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
     const ficha: { alergenos?: AlergenosDeInsumo; id: string } | undefined = catalogo;
     const nombre = recortar(propio?.nombre ?? datos.nombre, LIMITES_TEXTO.nombreInsumo);
     if (!nombre) throw new Error("Falta el nombre del insumo.");
+    const costoUnitario = propio ? propio.costoUnitario : datos.costoUnitario ?? null;
     lineas.push({
       tipo, nombre, cantidad, etapa, diaRelativo, unidad: tipo === "libre" ? propio!.unidadCosto : datos.unidad,
       uso: datos.uso ?? null, minutos: datos.minutos ?? null, nota: recortar(datos.nota ?? "", LIMITES_TEXTO.nota) || null,
       alfaAcidos: datos.alfaAcidos ?? null, lovibond: datos.lovibond ?? null,
       cultivoTipo: datos.cultivoTipo ?? null, cultivoPapel: datos.cultivoPapel ?? null,
       atenuacionPct: datos.atenuacionPct ?? null, costoLinea: null,
-      costoUnitario: propio ? propio.costoUnitario : datos.costoUnitario ?? null,
+      costoUnitario, unidadCosto: costoUnitario === null ? null : propio?.unidadCosto ?? datos.unidadCosto ?? null,
       esPropio: !!propio || (!catalogo && tipo !== "sal" && tipo !== "adicion"),
       customIngredientLocalId: propio?.localId ?? null, insumoCatalogoId: propio ? null : catalogo?.id ?? null,
       alergenos: copiarAlergenos(propio?.alergenos ?? ficha?.alergenos),
@@ -62,19 +63,20 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
   for (const f of receta.fermentables) {
     if (f.kg === 0) continue;
     agregar({ tipo: "fermentable", nombre: f.nombre, insumoCatalogoId: f.insumoId, cantidad: f.kg,
-      unidad: "kg", lovibond: f.lovibond, costoUnitario: String(f.costoKgCop), uso: "macerado", etapa: "macerado" });
+      unidad: "kg", lovibond: f.lovibond, costoUnitario: String(f.costoKgCop), unidadCosto: "kg", uso: "macerado",
+      etapa: "macerado" });
   }
   for (const l of receta.lupulos) {
     if (l.gramos === 0) continue;
     agregar({ tipo: "lupulo", nombre: l.nombre, insumoCatalogoId: l.insumoId, cantidad: l.gramos, unidad: "g",
       uso: l.uso, etapa: ETAPA_DESDE_USO[l.uso], minutos: l.minutos, alfaAcidos: l.alfaAcidos,
-      costoUnitario: String(l.costoKgCop) });
+      costoUnitario: String(l.costoKgCop), unidadCosto: "kg" });
   }
   const cepa = levaduraEfectivaDe(receta);
   agregar({ tipo: "levadura", insumoCatalogoId: receta.levaduraId, nombre: cepa.nombre, unidad: "sobre",
     cantidad: receta.sobresLevadura, atenuacionPct: cepa.atenuacionPct, etapa: "fermentacion", uso: "fermentacion",
     cultivoPapel: "primaria", cultivoTipo: receta.cultivoPrimarioTipo ?? null,
-    costoUnitario: ctx.cerveceria.moneda === "COP" ? String(cepa.costoSobreCop) : null });
+    costoUnitario: ctx.cerveceria.moneda === "COP" ? String(cepa.costoSobreCop) : null, unidadCosto: "sobre" });
   for (const c of receta.cultivosAdicionales ?? []) {
     agregar({ ...c, tipo: "levadura", cultivoTipo: c.tipo, cultivoPapel: c.papel, customIngredientLocalId: c.insumoPropioLocalId });
   }
@@ -137,6 +139,15 @@ function resumen(b: Pick<BacheRegistrado, "nombreReceta" | "fechaCoccion" | "lit
   return `${b.fechaCoccion} · ${b.nombreReceta} · ${b.litrosPlanMl} ml · ${b.estado}`;
 }
 
+/** Las notas del bache nunca se recortan: si pasan el tope, error y no se guarda nada (E-026 L2). */
+function notaBache(texto: string, cual: "proceso" | "cata") {
+  const nota = texto.trim();
+  if (Array.from(nota).length > LIMITES_TEXTO.notasBache) {
+    throw new Error(`Las notas de ${cual} pasan el tope de ${LIMITES_TEXTO.notasBache} caracteres.`);
+  }
+  return nota;
+}
+
 export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operacionId = nuevoIdLocal()) {
   return cambiarLocal<BacheLocal>(ctx, "bache", undefined, operacionId, "rpc", (sync, _, todos) => {
     const { receta, fechaCoccion, metricas, coccion } = entrada;
@@ -168,8 +179,8 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
       litrosLoteMl: null, mermaFermentadorMl: null, moneda: ctx.cerveceria.moneda,
       costoTotal: null, costoLitroVendible: null, costoCompleto: !insumos.some((i) => i.tipo === "libre"),
       trazas: [...new Set(entrada.trazas)], trazasNota: recortar(entrada.trazasNota ?? "", LIMITES_TEXTO.trazasNota) || null,
-      recetaCongelada: structuredClone(receta), notasProceso: recortar(entrada.notasProceso ?? "", LIMITES_TEXTO.nota),
-      notasCata: recortar(entrada.notasCata ?? "", LIMITES_TEXTO.nota),
+      recetaCongelada: structuredClone(receta), notasProceso: notaBache(entrada.notasProceso ?? "", "proceso"),
+      notasCata: notaBache(entrada.notasCata ?? "", "cata"),
       resumenAgente: resumen({ ...datos, estado: "cocinando" }),
     };
     const payload: ParamsRegistrarBache = {
@@ -245,8 +256,8 @@ export function cambiarBache(ctx: ContextoLocal, localId: string, cambios: Cambi
       if (cambios[k] !== undefined) registro[k] = cambios[k];
     }
     if (cambios.trazasNota !== undefined) registro.trazasNota = recortar(cambios.trazasNota ?? "", LIMITES_TEXTO.trazasNota) || null;
-    if (cambios.notasCata !== undefined) registro.notasCata = recortar(cambios.notasCata, LIMITES_TEXTO.nota);
-    if (cambios.notasProceso !== undefined) registro.notasProceso = recortar(cambios.notasProceso, LIMITES_TEXTO.nota);
+    if (cambios.notasCata !== undefined) registro.notasCata = notaBache(cambios.notasCata, "cata");
+    if (cambios.notasProceso !== undefined) registro.notasProceso = notaBache(cambios.notasProceso, "proceso");
     registro.resumenAgente = resumen(registro);
     return { registro, payload: registro };
   });
