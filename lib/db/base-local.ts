@@ -138,9 +138,14 @@ export function crearBaseLocal(nombre = NOMBRE_BASE): BaseIndexedDB {
   let conexion: Promise<IDBDatabase> | null = null;
   let persistencia: Promise<boolean> | null = null;
 
+  /** Solo olvida esa: una conexión vieja que se cierra tarde no puede llevarse la nueva. */
+  function olvidar(vieja: Promise<IDBDatabase>) {
+    if (conexion === vieja) conexion = null;
+  }
+
   function abrir() {
     if (conexion) return conexion;
-    const intento = new Promise<IDBDatabase>((resolve, reject) => {
+    const intento: Promise<IDBDatabase> = new Promise<IDBDatabase>((resolve, reject) => {
       const fabrica = globalThis.indexedDB;
       if (!fabrica) throw new ErrorAlmacenLocal("no_disponible");
       const pedido = fabrica.open(nombre, VERSION_BASE);
@@ -162,13 +167,13 @@ export function crearBaseLocal(nombre = NOMBRE_BASE): BaseIndexedDB {
         // Otra pestaña quiere actualizar la base: se cierra para no trabarla.
         db.onversionchange = () => {
           db.close();
-          conexion = null;
+          olvidar(intento);
         };
-        db.onclose = () => { conexion = null; };
+        db.onclose = () => olvidar(intento);
         resolve(db);
       };
     }).catch((error) => {
-      conexion = null;
+      olvidar(intento);
       throw errorAlmacen(error);
     });
     conexion = intento;
@@ -177,11 +182,21 @@ export function crearBaseLocal(nombre = NOMBRE_BASE): BaseIndexedDB {
 
   return {
     async ejecutar(tablas, modo, trabajo) {
-      const db = await abrir();
+      const crear = (db: IDBDatabase) => db.transaction([...tablas], modo, { durability: "strict" });
+      const usada = abrir();
+      let tx: IDBTransaction;
+      try {
+        tx = crear(await usada);
+      } catch (error) {
+        // El navegador puede cerrar la base por su cuenta y avisar después. Se abre otra una sola
+        // vez: todavía no se ha leído ni escrito nada.
+        if ((error as { name?: unknown }).name !== "InvalidStateError") throw error;
+        olvidar(usada);
+        tx = crear(await abrir());
+      }
       // Sin esperar la respuesta: algunos navegadores preguntan al usuario.
       if (modo === "readwrite") persistencia ??= pedirPersistencia();
       await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction([...tablas], modo, { durability: "strict" });
         let fallo: unknown;
         let faltan = tablas.length;
         const filas = {} as Filas;
