@@ -1,6 +1,6 @@
 /**
  * Transacción única y cola local (specs/ola2-indexeddb.md, parte A). Corre contra la base en
- * memoria: cubre la lógica; el adaptador de IndexedDB se prueba en el navegador.
+ * memoria: cubre la lógica. El adaptador de IndexedDB: base-local-idb.test.ts y el navegador.
  * Correr con: npx tsx --test pruebas/almacen-transacciones.test.ts
  */
 import assert from "node:assert/strict";
@@ -103,6 +103,59 @@ test("dos pestañas: de dos decisiones sobre el mismo duplicado vale una sola", 
     assert.equal(idDe(await op(ctx, "baja")), enlazarPrimero ? "s1" : "");
     assert.equal((await op(ctx, "a")).sincronizacion.estado, enlazarPrimero ? "sincronizado" : "pendiente");
   }
+});
+
+test("dos pestañas: dos ediciones a la vez del mismo bache quedan las dos", async () => {
+  const ctx = contexto();
+  const bache = await registrarBache(ctx, base, "alta");
+  await cambiarBache(ctx, bache.localId, { ogReal: 1.04 }, "c1");
+  await Promise.all([
+    cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "c2"),
+    cambiarBache({ ...ctx }, bache.localId, { notasProceso: "Lenta" }, "c3"),
+  ]);
+  const [guardado] = await leerBaches(ctx);
+  assert.deepEqual([guardado.ogReal, guardado.notasCata, guardado.notasProceso], [1.04, "Seca", "Lenta"]);
+  assert.deepEqual((await op(ctx, "c3")).absorbidas, ["c1", "c2"]);
+});
+
+test("editar un bache entre varios escribe solo las filas que cambiaron", async () => {
+  const ctx = contexto();
+  const bache = await registrarBache(ctx, base, "a");
+  const otro = await registrarBache(ctx, otraFecha, "b");
+  const escrito: string[] = [];
+  const espia: Contexto = {
+    ...ctx,
+    base: {
+      ...ctx.base,
+      ejecutar: (tablas, modo, trabajo) => ctx.base.ejecutar(tablas, modo, (filas) => {
+        const cambios = trabajo(filas);
+        for (const c of cambios) {
+          const fila = ("poner" in c ? c.poner : {}) as { localId?: string; operacionId?: string };
+          escrito.push(`${c.tabla} ${"borrar" in c ? "borrar" : fila.operacionId ?? fila.localId}`);
+        }
+        return cambios;
+      }),
+    },
+  };
+  await cambiarBache(espia, otro.localId, { notasCata: "Seca" }, "c");
+  assert.deepEqual(escrito, [`baches ${otro.localId}`, "cola c"]);
+  assert.notEqual(otro.localId, bache.localId);
+});
+
+test("registrar un bache con un insumo dado de baja falla y no guarda nada", async () => {
+  const ctx = contexto();
+  const propio = await guardarInsumoPropio(ctx, insumo, "i");
+  await borrarInsumoPropio(ctx, propio.localId, "x");
+  const receta = {
+    ...base.receta,
+    ingredientesLibres: [{
+      id: "linea", nombre: "Cacao", insumoPropioLocalId: propio.localId, cantidad: 1, unidad: "kg",
+      etapa: "maduracion", diaRelativo: 1, nota: "",
+    } as const],
+  };
+  await assert.rejects(() => registrarBache(ctx, { ...base, receta }, "b"), /Falta el insumo propio/);
+  assert.deepEqual(await leerBaches(ctx), []);
+  assert.deepEqual(await ids(ctx), ["i", "x"]);
 });
 
 test("un fallo al escribir la cola no deja el bache guardado", async () => {
