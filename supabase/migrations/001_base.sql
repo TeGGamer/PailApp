@@ -154,6 +154,23 @@ AS $$
 $$;
 GRANT EXECUTE ON FUNCTION interno.puede_escribir(uuid, text[]) TO authenticated, service_role;
 
+-- Para las guardas INVOKER que toman «no vi la fila» como permiso. La sentencia pasa la RLS con su
+-- foto inicial y la consulta del trigger usa otra más nueva: si la membresía se borra entre las
+-- dos, la guarda no ve nada. Se llama DESPUÉS de sus consultas. Quien no tiene RLS (service_role,
+-- postgres, la purga y las cascadas de las FK) queda fuera. VOLATILE, para que mire de nuevo.
+CREATE FUNCTION interno.exigir_miembro(p_brewery_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF row_security_active('public.baches') AND NOT public.es_miembro(p_brewery_id) THEN
+    RAISE EXCEPTION 'quien escribe no es miembro de la cervecería: no se guarda' USING ERRCODE = '42501';
+  END IF;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION interno.exigir_miembro(uuid) TO authenticated, service_role;
+
 -- Nombre de autoría: sale de la fila de miembro, nunca del cliente (punto 9).
 CREATE FUNCTION interno.nombre_autor(p_brewery_id uuid)
 RETURNS text
@@ -612,6 +629,7 @@ DECLARE
   v_batch  uuid := CASE WHEN TG_OP = 'DELETE' THEN OLD.batch_id ELSE NEW.batch_id END;
 BEGIN
   SELECT b.estado INTO v_estado FROM public.baches b WHERE b.id = v_batch;
+  PERFORM interno.exigir_miembro(CASE WHEN TG_OP = 'DELETE' THEN OLD.brewery_id ELSE NEW.brewery_id END);
 
   IF TG_OP = 'INSERT' THEN
     NEW.id := gen_random_uuid();
@@ -656,6 +674,12 @@ AS $$
 BEGIN
   UPDATE public.baches SET costo_completo = false
    WHERE id = NEW.batch_id AND costo_completo;
+  -- Sin RLS a favor el UPDATE no toca nada: quien ya no es miembro, quien bajó a lectura o una
+  -- cervecería archivada. En los dos últimos el bache todavía se ve.
+  PERFORM interno.exigir_miembro(NEW.brewery_id);
+  IF EXISTS (SELECT 1 FROM public.baches WHERE id = NEW.batch_id AND costo_completo) THEN
+    RAISE EXCEPTION 'no se pudo marcar el costo como incompleto: no se guarda' USING ERRCODE = '42501';
+  END IF;
   RETURN NULL;
 END;
 $$;
@@ -672,6 +696,7 @@ BEGIN
        SELECT 1 FROM public.bache_insumos i WHERE i.batch_id = NEW.id AND i.tipo = 'libre') THEN
     RAISE EXCEPTION 'un bache con ingredientes libres no tiene el costo completo' USING ERRCODE = '23514';
   END IF;
+  PERFORM interno.exigir_miembro(NEW.brewery_id);
   RETURN NEW;
 END;
 $$;
@@ -725,6 +750,7 @@ BEGIN
         RAISE EXCEPTION 'con otros miembros no se archiva: primero se traspasa (política H)'
           USING ERRCODE = '23514';
       ELSE
+        PERFORM interno.exigir_miembro(NEW.id);         -- sin ser miembro no se ven los demás
         NEW.archivada_en := now();
       END IF;
     END IF;

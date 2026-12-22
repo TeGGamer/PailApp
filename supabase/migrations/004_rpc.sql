@@ -265,10 +265,10 @@ DECLARE
   v_requiere   boolean;
 BEGIN
   IF p_litros_lote_ml IS NULL OR p_litros_lote_ml <= 0 THEN
-    v_bloqueos := v_bloqueos || 'los litros del lote tienen que ser mayores que 0';
+    v_bloqueos := v_bloqueos || 'los litros del lote tienen que ser mayores que 0'::text;
   END IF;
   IF p_merma_fermentador_ml IS NULL OR p_merma_fermentador_ml < 0 THEN
-    v_bloqueos := v_bloqueos || 'la merma del fermentador no puede ser negativa';
+    v_bloqueos := v_bloqueos || 'la merma del fermentador no puede ser negativa'::text;
   END IF;
   IF v_merma_env < 0 THEN
     v_bloqueos := v_bloqueos || format('se envasó más de lo que había: sobran %s ml', -v_merma_env);
