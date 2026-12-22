@@ -4,12 +4,14 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { crearClienteNube, type DependenciasNube } from "../lib/nube/cliente";
+import { crearClienteNube, type ClienteNube, type DependenciasNube } from "../lib/nube/cliente";
 import { formaFilaBache, formaFilaConId, formaRegistrarBache } from "../lib/nube/respuestas";
 
 const CONFIG = { url: "https://abc.supabase.co", llave: "sb_publishable_inventada" };
 const SESION = "llave-de-sesion-inventada";
 const BACHE = { id: "b-1", version: 2, revision: "r-2", cambio: 9 };
+const DE = { id: "b", breweryId: "c", revision: "r" };
+const ALTA = { operacion: "alta" } as const;
 
 interface Salida {
   url: URL;
@@ -54,8 +56,8 @@ test("sin llave de sesión no sale nada, tampoco si pedirla falla", async () => 
     for (const r of [
       await cliente.leer("baches", {}, formaFilaBache),
       await cliente.insertar("recetas", { a: 1 }, formaFilaConId),
-      await cliente.cambiar("baches", { id: "b", breweryId: "c" }, { a: 1 }, formaFilaBache),
-      await cliente.rpc("registrar_bache", { a: 1 }, formaRegistrarBache),
+      await cliente.cambiar("baches", DE, { a: 1 }, formaFilaBache),
+      await cliente.rpc("registrar_bache", { a: 1 }, formaRegistrarBache, ALTA),
     ]) {
       assert.equal(r.clase === "fallo" && r.codigo, "sin_sesion");
     }
@@ -67,8 +69,8 @@ test("cada petición lleva sus llaves y sus opciones", async () => {
   const { cliente, salidas } = montar();
   await cliente.leer("baches", {}, formaFilaBache);
   await cliente.insertar("recetas", { a: 1 }, formaFilaConId);
-  await cliente.cambiar("baches", { id: "b", breweryId: "c" }, { a: 1 }, formaFilaBache);
-  await cliente.rpc("registrar_bache", { a: 1 }, formaRegistrarBache);
+  await cliente.cambiar("baches", DE, { a: 1 }, formaFilaBache);
+  await cliente.rpc("registrar_bache", { a: 1 }, formaRegistrarBache, ALTA);
   assert.equal(salidas.length, 4);
   for (const { init, headers, esto, url } of salidas) {
     assert.equal(url.origin, CONFIG.url);
@@ -114,7 +116,7 @@ test("insertar y cambiar piden la fila de vuelta; la RPC no", async () => {
   await cliente.cambiar(
     "baches", { id: "b-1", breweryId: "c-1", revision: "r-1" }, { og_real: 1.05 }, formaFilaBache
   );
-  await cliente.rpc("registrar_bache", { p_brewery_id: "c-1" }, formaRegistrarBache);
+  await cliente.rpc("registrar_bache", { p_brewery_id: "c-1" }, formaRegistrarBache, ALTA);
   const [alta, cambio, rpc] = salidas;
 
   assert.equal(alta.init.method, "POST");
@@ -136,19 +138,34 @@ test("insertar y cambiar piden la fila de vuelta; la RPC no", async () => {
 
 test("cero filas en un cambio es una respuesta válida, no un fallo", async () => {
   const { cliente } = montar(() => Response.json([]));
-  const r = await cliente.cambiar("baches", { id: "b", breweryId: "c" }, { a: 1 }, formaFilaBache);
+  const r = await cliente.cambiar("baches", DE, { a: 1 }, formaFilaBache);
   assert.deepEqual(r, { clase: "ok", datos: [] });
 });
 
-test("un cambio sin id o sin brewery_id no sale", async () => {
+test("un cambio sin id, brewery_id o revision no sale", async () => {
   const { cliente, salidas } = montar();
   for (const de of [
-    { id: "", breweryId: "c" }, { id: "b", breweryId: "" }, { id: "b", breweryId: "c", revision: "" },
-    {} as { id: string; breweryId: string },
+    { ...DE, id: "" }, { ...DE, breweryId: "" }, { ...DE, revision: "" }, {} as typeof DE,
   ]) {
     await assert.rejects(() => cliente.cambiar("baches", de, { a: 1 }, formaFilaBache), /no se envía/);
   }
+  // Sin `revision` el cambio pisaría lo que otro escribió: ni compila ni sale.
+  await assert.rejects(
+    // @ts-expect-error: falta revision
+    () => cliente.cambiar("baches", { id: "b", breweryId: "c" }, { a: 1 }, formaFilaBache),
+    /no se envía/
+  );
   assert.equal(salidas.length, 0);
+});
+
+test("rpc no deja callar la operación (lo comprueba npm run typecheck)", () => {
+  const noCompila = (cliente: ClienteNube) => [
+    // @ts-expect-error: falta el contexto
+    cliente.rpc("registrar_bache", {}, formaRegistrarBache),
+    // @ts-expect-error: falta la operación
+    cliente.rpc("registrar_bache", {}, formaRegistrarBache, { tieneReceta: true }),
+  ];
+  assert.equal(typeof noCompila, "function");
 });
 
 test("un nombre de tabla o de función no puede cambiar la ruta", async () => {
@@ -159,7 +176,7 @@ test("un nombre de tabla o de función no puede cambiar la ruta", async () => {
     /no válido/
   );
   await assert.rejects(() => cliente.insertar("a/b", {}, formaFilaConId), /no válido/);
-  await assert.rejects(() => cliente.rpc("../auth", {}, formaRegistrarBache), /no válido/);
+  await assert.rejects(() => cliente.rpc("../auth", {}, formaRegistrarBache, ALTA), /no válido/);
   assert.equal(salidas.length, 0);
 });
 

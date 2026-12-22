@@ -9,6 +9,7 @@ import {
   lista,
   type Contexto,
   type Forma,
+  type Operacion,
   type RespuestaCruda,
   type Resultado,
 } from "./respuestas";
@@ -30,11 +31,11 @@ export interface Consulta {
   limite?: number;
 }
 
-/** A qué fila se le aplica un cambio. Con `revision`, solo si nadie la cambió desde que se vio. */
+/** A qué fila se le aplica un cambio: solo si nadie la cambió desde que se vio su `revision`. */
 export interface FilaACambiar {
   id: string;
   breweryId: string;
-  revision?: string;
+  revision: string;
 }
 
 export type DatosContexto = Partial<Omit<Contexto<unknown>, "forma">>;
@@ -144,17 +145,28 @@ export function crearClienteNube({ config, fetch: pedirConFetch, obtenerLlaveDeS
       fila: Forma<T>,
       datos: DatosContexto = {}
     ): Promise<Resultado<T[]>> {
-      if (!de.id || !de.breweryId || de.revision === "") {
-        throw new Error("un cambio sin id y brewery_id no se envía");
+      if (!de.id || !de.breweryId || !de.revision) {
+        throw new Error("un cambio sin id, brewery_id y revision no se envía");
       }
-      const parametros = new URLSearchParams({ id: `eq.${de.id}`, brewery_id: `eq.${de.breweryId}` });
-      if (de.revision !== undefined) parametros.set("revision", `eq.${de.revision}`);
+      const parametros = new URLSearchParams({
+        id: `eq.${de.id}`,
+        brewery_id: `eq.${de.breweryId}`,
+        revision: `eq.${de.revision}`,
+      });
       return pedir("PATCH", `${ruta(tabla)}?${parametros}`, valores, contextoDe("cambio", lista(fila), datos));
     },
 
-    /** Una RPC que crea algo (`registrar_bache`, `crear_cerveceria`) pasa `operacion: "alta"`. */
-    async rpc<T>(nombre: string, argumentos: object, forma: Forma<T>, datos: DatosContexto = {}) {
-      return pedir("POST", `rpc/${ruta(nombre)}`, argumentos, contextoDe("rpc", forma, datos));
+    /**
+     * La operación se dice siempre: una RPC que crea (`registrar_bache`, `crear_cerveceria`) es un
+     * `alta`, y clasificada como otra cosa daría por rechazado lo que solo había que repetir.
+     */
+    async rpc<T>(
+      nombre: string,
+      argumentos: object,
+      forma: Forma<T>,
+      datos: DatosContexto & { operacion: Operacion }
+    ) {
+      return pedir("POST", `rpc/${ruta(nombre)}`, argumentos, contextoDe(datos.operacion, forma, datos));
     },
   };
 }
