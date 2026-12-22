@@ -676,6 +676,7 @@ BEGIN
     DELETE FROM public.bache_consecutivos          WHERE brewery_id = v_id;
     DELETE FROM public.recetas                     WHERE brewery_id = v_id;
     DELETE FROM public.insumos_propios             WHERE brewery_id = v_id;
+    DELETE FROM public.cerveceria_cambios          WHERE brewery_id = v_id;
     DELETE FROM public.cervecerias                 WHERE id = v_id;
     v_n := v_n + 1;
   END LOOP;

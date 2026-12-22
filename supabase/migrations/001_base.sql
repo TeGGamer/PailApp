@@ -185,6 +185,17 @@ $$;
 GRANT EXECUTE ON FUNCTION interno.nombre_autor(uuid) TO authenticated, service_role;
 
 -- -------------------------------------------------------------------------------------
+-- cerveceria_cambios: para bajar sin perder ningún cambio (contrato ola2 §4). `ultimo` es el
+-- número del último cambio de la cervecería; la fila queda tomada hasta confirmar, así que el
+-- orden de los números es el orden de confirmación. `epoca` se cambia a mano al restaurar.
+-- -------------------------------------------------------------------------------------
+CREATE TABLE public.cerveceria_cambios (
+  brewery_id uuid PRIMARY KEY REFERENCES public.cervecerias (id) ON DELETE CASCADE,
+  ultimo     bigint NOT NULL CHECK (ultimo >= 1),
+  epoca      uuid NOT NULL DEFAULT gen_random_uuid()
+);
+
+-- -------------------------------------------------------------------------------------
 -- insumos_propios  (contrato: InsumoPropioGuardado)
 -- -------------------------------------------------------------------------------------
 CREATE TABLE public.insumos_propios (
@@ -207,6 +218,8 @@ CREATE TABLE public.insumos_propios (
   updated_at          timestamptz NOT NULL DEFAULT now(),
   deleted_at          timestamptz NULL,
   ultima_operacion_id uuid NULL,
+  cambio              bigint NOT NULL,                    -- lo pone el servidor (marcar_cambio)
+  revision            uuid NOT NULL,                      -- nueva en cada escritura
   CONSTRAINT insumos_propios_alergenos_ok
     CHECK (interno.alergenos_ok(alergenos_estado, alergenos, alergenos_detalle)),
   UNIQUE (brewery_id, local_id),
@@ -215,6 +228,7 @@ CREATE TABLE public.insumos_propios (
 -- Índice NO único: dos dispositivos sin conexión pueden crear «Cacao» (E-023 C).
 CREATE INDEX insumos_propios_nombre_idx
   ON public.insumos_propios (brewery_id, tipo, nombre_normalizado);
+CREATE INDEX insumos_propios_cambio_idx ON public.insumos_propios (brewery_id, cambio);
 
 -- -------------------------------------------------------------------------------------
 -- recetas  (contrato: RecetaNube)
@@ -235,6 +249,8 @@ CREATE TABLE public.recetas (
   updated_at           timestamptz NOT NULL DEFAULT now(),
   deleted_at           timestamptz NULL,
   ultima_operacion_id  uuid NULL,
+  cambio               bigint NOT NULL,
+  revision             uuid NOT NULL,
   -- Un estilo propio nunca usa `sin-estilo` como base (respuesta b de Deivis).
   CONSTRAINT recetas_estilo_propio_base
     CHECK (estilo_propio_nombre IS NULL OR estilo_id <> 'sin-estilo'),
@@ -242,6 +258,7 @@ CREATE TABLE public.recetas (
   UNIQUE (id, brewery_id)
 );
 CREATE INDEX recetas_actualizadas_idx ON public.recetas (brewery_id, updated_at DESC);
+CREATE INDEX recetas_cambio_idx ON public.recetas (brewery_id, cambio);
 
 -- -------------------------------------------------------------------------------------
 -- bache_consecutivos: número anual asignado por el servidor en orden de llegada (1a).
@@ -323,6 +340,8 @@ CREATE TABLE public.baches (
   updated_at                  timestamptz NOT NULL DEFAULT now(),
   deleted_at                  timestamptz NULL,
   ultima_operacion_id         uuid NULL,
+  cambio                      bigint NOT NULL,
+  revision                    uuid NOT NULL,
   CONSTRAINT baches_receta_fk FOREIGN KEY (recipe_id, brewery_id)
     REFERENCES public.recetas (id, brewery_id) ON DELETE SET NULL (recipe_id),
   CONSTRAINT baches_estilo_propio_base
@@ -339,6 +358,7 @@ CREATE TABLE public.baches (
 );
 CREATE INDEX baches_fecha_idx  ON public.baches (brewery_id, fecha_coccion);
 CREATE INDEX baches_receta_idx ON public.baches (brewery_id, recipe_id);
+CREATE INDEX baches_cambio_idx ON public.baches (brewery_id, cambio);
 
 -- -------------------------------------------------------------------------------------
 -- bache_insumos  (contrato: InsumoDeBache). Foto: copia nombre, unidad, costo y alérgenos.
@@ -396,7 +416,7 @@ CREATE INDEX bache_insumos_catalogo_idx ON public.bache_insumos (brewery_id, ins
 -- Triggers
 -- =====================================================================================
 
--- R1 y decisión 2: el servidor pone id, version y updated_at. El cliente no los elige.
+-- R1 y decisión 2: el servidor pone id, version, updated_at y revision. El cliente no los elige.
 CREATE FUNCTION interno.sync_al_insertar()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -406,6 +426,7 @@ BEGIN
   NEW.id := gen_random_uuid();
   NEW.version := 1;
   NEW.updated_at := now();
+  NEW.revision := gen_random_uuid();
   RETURN NEW;
 END;
 $$;
@@ -421,6 +442,7 @@ BEGIN
   END IF;
   NEW.version := OLD.version + 1;
   NEW.updated_at := now();
+  NEW.revision := gen_random_uuid();
   RETURN NEW;
 END;
 $$;
@@ -506,6 +528,80 @@ END;
 $$;
 CREATE TRIGGER bache_consecutivos_solo_sube BEFORE UPDATE ON public.bache_consecutivos
   FOR EACH ROW EXECUTE FUNCTION interno.consecutivo_solo_sube();
+
+-- El contador solo sube, de uno en uno, y nace en 1. La época se cambia sin moverlo; a
+-- authenticated no se le concede esa columna.
+CREATE FUNCTION interno.cambios_guarda()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.ultimo <> 1 THEN
+      RAISE EXCEPTION 'el contador nace en 1' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.brewery_id IS DISTINCT FROM OLD.brewery_id
+     OR NEW.ultimo NOT IN (OLD.ultimo, OLD.ultimo + 1)
+     OR (NEW.epoca IS DISTINCT FROM OLD.epoca AND NEW.ultimo <> OLD.ultimo) THEN
+    RAISE EXCEPTION 'el contador solo sube, de uno en uno' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER cerveceria_cambios_guarda BEFORE INSERT OR UPDATE ON public.cerveceria_cambios
+  FOR EACH ROW EXECUTE FUNCTION interno.cambios_guarda();
+
+-- Cada alta y cada cambio toman el siguiente número, igual que el consecutivo. Por nombre (zz)
+-- corre después de baches_al_actualizar, que en un cerrado compara la fila entera, y de
+-- baches_al_insertar: el orden de los candados es consecutivo y después contador.
+-- Corre antes que la RLS de la tabla. A quien no puede escribir no se le toca el contador: se
+-- marca con 0 y habla la RLS de siempre.
+CREATE FUNCTION interno.marcar_cambio()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF row_security_active('public.cerveceria_cambios') AND NOT interno.puede_escribir(NEW.brewery_id) THEN
+    NEW.cambio := 0;
+    RETURN NEW;
+  END IF;
+  INSERT INTO public.cerveceria_cambios AS c (brewery_id, ultimo)
+  VALUES (NEW.brewery_id, 1)
+  ON CONFLICT (brewery_id) DO UPDATE SET ultimo = c.ultimo + 1
+  RETURNING c.ultimo INTO NEW.cambio;
+  RETURN NEW;
+END;
+$$;
+
+-- El 0 que la RLS dejó pasar es de quien perdió el permiso a mitad: su foto de la sentencia
+-- todavía lo tenía. Sin número nuevo nadie bajaría ese cambio, así que no se guarda.
+CREATE FUNCTION interno.cambio_sin_permiso()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  RAISE EXCEPTION 'quien escribe ya no puede escribir en la cervecería: no se guarda'
+    USING ERRCODE = '42501';
+END;
+$$;
+
+CREATE TRIGGER insumos_propios_zz_cambio BEFORE INSERT OR UPDATE ON public.insumos_propios
+  FOR EACH ROW EXECUTE FUNCTION interno.marcar_cambio();
+CREATE TRIGGER recetas_zz_cambio BEFORE INSERT OR UPDATE ON public.recetas
+  FOR EACH ROW EXECUTE FUNCTION interno.marcar_cambio();
+CREATE TRIGGER baches_zz_cambio BEFORE INSERT OR UPDATE ON public.baches
+  FOR EACH ROW EXECUTE FUNCTION interno.marcar_cambio();
+CREATE TRIGGER insumos_propios_zz_sin_permiso AFTER INSERT OR UPDATE ON public.insumos_propios
+  FOR EACH ROW WHEN (NEW.cambio = 0) EXECUTE FUNCTION interno.cambio_sin_permiso();
+CREATE TRIGGER recetas_zz_sin_permiso AFTER INSERT OR UPDATE ON public.recetas
+  FOR EACH ROW WHEN (NEW.cambio = 0) EXECUTE FUNCTION interno.cambio_sin_permiso();
+CREATE TRIGGER baches_zz_sin_permiso AFTER INSERT OR UPDATE ON public.baches
+  FOR EACH ROW WHEN (NEW.cambio = 0) EXECUTE FUNCTION interno.cambio_sin_permiso();
 
 -- Bache: reglas al actualizar.
 --  * Lo que pone el servidor no lo cambia el cliente (número, año, autoría).
@@ -928,9 +1024,11 @@ ALTER TABLE public.recetas             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bache_consecutivos  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.baches              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bache_insumos       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cerveceria_cambios  ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.cervecerias, public.cerveceria_miembros, public.insumos_propios,
-              public.recetas, public.bache_consecutivos, public.baches, public.bache_insumos
+              public.recetas, public.bache_consecutivos, public.baches, public.bache_insumos,
+              public.cerveceria_cambios
   FROM PUBLIC, anon, authenticated;
 
 -- cervecerias -----------------------------------------------------------------------
@@ -1028,6 +1126,11 @@ GRANT DELETE ON public.bache_insumos TO authenticated;     -- antes de cerrar se
 GRANT INSERT (brewery_id, anio, ultimo_numero) ON public.bache_consecutivos TO authenticated;
 GRANT UPDATE (ultimo_numero) ON public.bache_consecutivos TO authenticated;
 
+-- El contador: `epoca` no se concede.
+GRANT SELECT ON public.cerveceria_cambios TO authenticated;
+GRANT INSERT (brewery_id, ultimo) ON public.cerveceria_cambios TO authenticated;
+GRANT UPDATE (ultimo) ON public.cerveceria_cambios TO authenticated;
+
 -- Políticas: leer = miembro; escribir = owner o cervecero de una cervecería no archivada.
 CREATE POLICY insumos_propios_select ON public.insumos_propios FOR SELECT TO authenticated
   USING (public.es_miembro(brewery_id));
@@ -1064,6 +1167,13 @@ CREATE POLICY consecutivos_select ON public.bache_consecutivos FOR SELECT TO aut
 CREATE POLICY consecutivos_insert ON public.bache_consecutivos FOR INSERT TO authenticated
   WITH CHECK (interno.puede_escribir(brewery_id));
 CREATE POLICY consecutivos_update ON public.bache_consecutivos FOR UPDATE TO authenticated
+  USING (interno.puede_escribir(brewery_id)) WITH CHECK (interno.puede_escribir(brewery_id));
+
+CREATE POLICY cambios_select ON public.cerveceria_cambios FOR SELECT TO authenticated
+  USING (public.es_miembro(brewery_id));
+CREATE POLICY cambios_insert ON public.cerveceria_cambios FOR INSERT TO authenticated
+  WITH CHECK (interno.puede_escribir(brewery_id));
+CREATE POLICY cambios_update ON public.cerveceria_cambios FOR UPDATE TO authenticated
   USING (interno.puede_escribir(brewery_id)) WITH CHECK (interno.puede_escribir(brewery_id));
 
 -- Permisos de `interno` (acuerdo con Cerebro, 21-dic): nada para PUBLIC ni anon. authenticated

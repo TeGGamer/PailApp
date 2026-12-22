@@ -94,12 +94,12 @@ SELECT pruebas.igual('vistas security_invoker',
       AND c.relname IN ('bache_envases_neto', 'bache_alergenos_efectivos')
       AND c.reloptions @> ARRAY['security_invoker=true']), 2::bigint);
 
--- 11. RLS activa en las 11 tablas de TABLAS_OLA_1.
+-- 11. RLS activa en las 11 tablas de TABLAS_OLA_1 y en la del contador.
 SELECT pruebas.igual('RLS en todas las tablas',
   (SELECT count(*) FROM pg_class c
     WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relrowsecurity
       AND c.relname IN ('cervecerias', 'cerveceria_miembros', 'alergenos', 'insumos_propios',
                         'recetas', 'baches', 'bache_insumos', 'bache_envases',
-                        'bache_consecutivos', 'envios_hola', 'bache_alergeno_correcciones')), 11::bigint);
+                        'bache_consecutivos', 'envios_hola', 'bache_alergeno_correcciones', 'cerveceria_cambios')), 12::bigint);
 
 ROLLBACK;
