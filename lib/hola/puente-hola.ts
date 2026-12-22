@@ -16,7 +16,8 @@ export const FORMATO_PAILA_HOLA = "paila.produccion.hola.v1.1";
 export const CLAVE_CONEXION_HOLA = "taphaus_bitacora_conexion_hola_v1";
 export const CLAVE_LOTES_HOLA = "taphaus_bitacora_lotes_hola_v1";
 export const CLAVE_LOTES_HOLA_DANADOS = `${CLAVE_LOTES_HOLA}_danados`;
-export const URL_API_HOLA_DEFECTO = "https://api.holatienda.co";
+/** Vacía a propósito: ninguna versión publicada debe salir apuntando a un Hola de desarrollo. */
+export const URL_API_HOLA_DEFECTO = "";
 
 export type ClavePresentacionHola =
   | "keg-20l"
@@ -189,6 +190,18 @@ export const URL_HOLA_NO_VALIDA =
 
 export function urlHolaValida(url: string): boolean {
   return baseApiHola(normalizarApiUrlHola(url)) !== null;
+}
+
+export const ENVIO_HOLA_NO_DISPONIBLE = "El envío a Hola todavía no está disponible";
+
+/**
+ * El envío directo no puede funcionar contra Hola (no responde CORS). Solo se ofrece en
+ * `next dev` contra un servidor de este equipo (scripts/hola-simulado.ts). El envío real irá
+ * desde el servidor.
+ */
+export function envioHolaDisponible(apiUrl: string, entorno: string | undefined = process.env.NODE_ENV): boolean {
+  const base = baseApiHola(normalizarApiUrlHola(apiUrl));
+  return entorno === "development" && !!base && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
 }
 
 function nuevoIdHola(): string {
@@ -426,6 +439,8 @@ export async function enviarPaqueteAHola(
   fetchImpl: typeof fetch = fetch
 ): Promise<ResultadoEnvioHola> {
   if (typeof window === "undefined") return { ok: false, enviados: 0, errores: [FALLO_LOCAL] };
+  // La pantalla ya apaga los botones; esto impide que la app compilada envíe por otro camino.
+  if (process.env.NODE_ENV === "production") return { ok: false, enviados: 0, errores: [ENVIO_HOLA_NO_DISPONIBLE] };
 
   const errores: string[] = [];
   const apiUrl = normalizarApiUrlHola(conexion.apiUrl);
@@ -537,14 +552,21 @@ async function enviarOperacion(
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
       signal: controlador.signal,
+      redirect: "error",
     });
     if (resp.ok) {
       const datos = await resp.json().catch(() => null);
-      op.estado = "exito";
-      op.confirmadoEn = new Date().toISOString();
       const id = datos?.movement?.id;
       const stock = datos?.currentStock;
-      op.holaMovimientoId = typeof id === "string" && !id.includes(token) ? id : null;
+      // Hola siempre devuelve el movimiento con su id: sin él, no se sabe si llegó.
+      if (typeof id !== "string" || !id.trim() || id.includes(token)) {
+        op.estado = "dudosa";
+        op.ultimoError = "Hola respondió sin el movimiento. Verifica en Hola si llegó.";
+        return false;
+      }
+      op.estado = "exito";
+      op.confirmadoEn = new Date().toISOString();
+      op.holaMovimientoId = id;
       op.currentStock = typeof stock === "number" || (typeof stock === "string" && milesimasHola(stock) !== null)
         ? stock : null;
     } else if (resp.status === 401) {
@@ -606,8 +628,8 @@ export function leerConexionHola(): ConexionHola {
 export function guardarConexionHola(conexion: ConexionHola): boolean {
   if (typeof window === "undefined") return false;
   try {
-    // Con una URL a medias no se pierde el resto: se conserva la última guardada.
-    const valida = urlHolaValida(conexion.apiUrl);
+    // Con una URL a medias no se pierde el resto: se conserva la última guardada. Vacía sí se guarda.
+    const valida = !conexion.apiUrl.trim() || urlHolaValida(conexion.apiUrl);
     const limpia: ConexionHola = {
       apiUrl: valida ? normalizarApiUrlHola(conexion.apiUrl) : leerConexionHola().apiUrl,
       businessId: conexion.businessId.trim(),

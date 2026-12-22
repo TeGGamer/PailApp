@@ -11,6 +11,8 @@ import {
   borrarCierreHola,
   CONEXION_HOLA_DEFECTO,
   construirPaqueteHola,
+  ENVIO_HOLA_NO_DISPONIBLE,
+  envioHolaDisponible,
   enviarPaqueteAHola,
   cierreCongelado,
   confirmarOperacionHola,
@@ -252,6 +254,7 @@ export function CierreLoteHola({
   }
 
   const bloqueado = enviando || apartando || danados > 0;
+  const envioDisponible = envioHolaDisponible(conexion.apiUrl);
 
   const descargarCopia = () => ejecutar(async () => {
     descargarTexto(leerTextoCierresHola(), "paila-hola-historial-original.json");
@@ -647,7 +650,7 @@ export function CierreLoteHola({
         )}
 
         <details className="th-plegable mt-3">
-          <summary>Conexión directa a Hola Negocios API ({conexion.apiUrl})</summary>
+          <summary>Conexión directa a Hola Negocios API{conexion.apiUrl && ` (${conexion.apiUrl})`}</summary>
           <div className="mt-3 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -660,9 +663,9 @@ export function CierreLoteHola({
                   className="th-input"
                   value={conexion.apiUrl}
                   onChange={(e) => guardarConexionStore({ ...conexion, apiUrl: e.target.value })}
-                  placeholder="https://api.holatienda.co"
+                  placeholder="https://"
                 />
-                {!urlHolaValida(conexion.apiUrl) && (
+                {conexion.apiUrl.trim() && !urlHolaValida(conexion.apiUrl) && (
                   <p className="th-ayuda" role="alert">{URL_HOLA_NO_VALIDA} Se conserva la última URL válida.</p>
                 )}
               </div>
@@ -730,13 +733,15 @@ export function CierreLoteHola({
             <button
               type="button"
               className="th-btn-primario"
-              disabled={bloqueado || (congelado && !activo.operaciones.some((o) => o.estado === "pendiente"))}
+              disabled={!envioDisponible || bloqueado ||
+                (congelado && !activo.operaciones.some((o) => o.estado === "pendiente"))}
               onClick={() => subirAHola()}
             >
               <Send className="w-4 h-4" aria-hidden />
               {enviando ? "Subiendo a Hola Negocios..." : activo?.enviadoEn ? "Producción ya enviada" :
                 congelado ? "Enviar pendientes" : "Subir producción a Hola Negocios"}
             </button>
+            {!envioDisponible && <p className="th-ayuda">{ENVIO_HOLA_NO_DISPONIBLE}.</p>}
           </div>
         </details>
 
@@ -790,10 +795,13 @@ export function CierreLoteHola({
                     ))}
                     {reg !== activo && reg.paquete.cerveza.recetaId === receta.id &&
                       reg.operaciones.some((op) => op.estado === "pendiente") && (
-                      <button type="button" className="th-btn-secundario mt-2" disabled={bloqueado}
-                        onClick={() => subirAHola(reg.paquete)}>
-                        Enviar pendientes de este cierre
-                      </button>
+                      <>
+                        <button type="button" className="th-btn-secundario mt-2"
+                          disabled={!envioDisponible || bloqueado} onClick={() => subirAHola(reg.paquete)}>
+                          Enviar pendientes de este cierre
+                        </button>
+                        {!envioDisponible && <p className="th-ayuda">{ENVIO_HOLA_NO_DISPONIBLE}.</p>}
+                      </>
                     )}
                   </div>
                   <button

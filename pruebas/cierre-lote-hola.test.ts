@@ -216,7 +216,7 @@ test("puente Hola: genera paquete paila.produccion.hola.v1, notas <= 400 y enví
   const llamadas: Array<{ url: string; method?: string; body?: string }> = [];
   const res = await enviarPaqueteAHola(paquete, conexion, "token-jwt-prueba", (async (url, init) => {
     llamadas.push({ url: String(url), method: init?.method, body: String(init?.body ?? "") });
-    return new Response(JSON.stringify({ ok: true }), { status: 201 });
+    return new Response(JSON.stringify({ movement: { id: "mov-1" } }), { status: 201 });
   }) as typeof fetch);
 
   assert.equal(res.ok, true);
