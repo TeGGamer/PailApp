@@ -95,7 +95,8 @@ dos veces el mismo respaldo repetiría el 2 y el equipo no lo notaría.
   error.
 - **Para la sincronización:** dos personas que cambian varias líneas del mismo bache en orden
   cruzado pueden recibir `40P01` (bloqueo mutuo). La base deshace una de las dos: hay que
-  reintentarla.
+  reintentarla. También pasa con **una** línea, si una transacción ya cambió el bache y otra cambia
+  esa línea. Al editar varias cosas, tomar primero el bache y repetir la transacción completa.
 - **El balance en ml es un trigger diferido.** Se comprueba al final de la transacción, así una
   operación puede escribir envases y mermas en varias sentencias.
 - **Idempotencia (R1).** `operacion_id` es único por cervecería. Las operaciones compuestas derivan
