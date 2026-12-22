@@ -48,7 +48,7 @@ export function extraerInsumos(ctx: ContextoLocal, receta: Receta): Linea[] {
     if (!nombre) throw new Error("Falta el nombre del insumo.");
     const costoUnitario = propio ? propio.costoUnitario : datos.costoUnitario ?? null;
     lineas.push({
-      tipo, nombre, cantidad, etapa, diaRelativo, unidad: tipo === "libre" ? propio!.unidadCosto : datos.unidad,
+      tipo, nombre, cantidad, etapa, diaRelativo, unidad: datos.unidad,
       uso: datos.uso ?? null, minutos: datos.minutos ?? null, nota: recortar(datos.nota ?? "", LIMITES_TEXTO.nota) || null,
       alfaAcidos: datos.alfaAcidos ?? null, lovibond: datos.lovibond ?? null,
       cultivoTipo: datos.cultivoTipo ?? null, cultivoPapel: datos.cultivoPapel ?? null,

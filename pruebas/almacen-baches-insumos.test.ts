@@ -129,7 +129,8 @@ test("registrar_bache copia la línea, sus alérgenos y los identificadores loca
   borrarInsumoPropio(ctx, propio.localId);
   const linea = leerBaches(ctx)[0].insumos.find((i) => i.tipo === "libre")!;
   assert.equal(linea.nombre, "Maní");
-  assert.equal(linea.unidad, "g");
+  assert.equal(linea.unidad, "kg");
+  assert.equal(linea.unidadCosto, "g");
   assert.equal(linea.costoUnitario, "250.50");
   assert.deepEqual(linea.alergenos, ingrediente.alergenos);
   assert.equal(linea.customIngredientLocalId, propio.localId);
@@ -344,7 +345,9 @@ test("cada línea dice en qué unidad está su costo, sin convertir cantidad ni 
   assert.deepEqual(par(linea("lupulo")), [55, "g", "165000", "kg"]);
   assert.equal(linea("fermentable").unidadCosto, "kg");
   assert.equal(linea("levadura").unidadCosto, "sobre");
-  assert.deepEqual(par(linea("libre", "Maní")), [40, "kg", "30000", "kg"]);
+  // 40 g a precio por kg siguen siendo 40 g.
+  assert.deepEqual(par(linea("libre", "Maní")), [40, "g", "30000", "kg"]);
+  assert.equal(linea("libre", "Flor").unidad, "kg");
   assert.deepEqual(par(linea("libre", "Flor")).slice(2), [null, null]);
   assert.deepEqual(par(linea("adicion")).slice(2), [null, null]);
   for (const i of bache.insumos) assert.equal(i.costoUnitario === null, i.unidadCosto === null);
