@@ -38,11 +38,14 @@ export async function extraerInsumos(ctx: ContextoLocal, receta: Receta): Promis
   return lineasDeReceta(await leerInsumosPropios(ctx), ctx.cerveceria.moneda, receta);
 }
 
+/** La base guarda 4 decimales y exige más de 0: menos que esto queda en 0 y el bache se rechaza. */
+const CANTIDAD_MINIMA = 0.00005;
+
 function lineasDeReceta(propios: InsumoPropioGuardado[], moneda: string, receta: Receta): Linea[] {
   const lineas: Linea[] = [];
   function agregar(datos: Pick<Linea, "tipo" | "nombre" | "cantidad" | "unidad" | "etapa"> & Partial<Linea>) {
     const { tipo, cantidad, etapa, diaRelativo = null } = datos;
-    if (!Number.isFinite(cantidad) || cantidad <= 0 || !ETAPAS_INSUMO.includes(etapa) ||
+    if (!Number.isFinite(cantidad) || cantidad < CANTIDAD_MINIMA || !ETAPAS_INSUMO.includes(etapa) ||
         !UNIDADES_LINEA.includes(datos.unidad) || (diaRelativo !== null &&
           (!Number.isInteger(diaRelativo) || diaRelativo < 0 || diaRelativo > DIA_RELATIVO_MAX))) {
       throw new Error("Cantidad, unidad, etapa o día inválido.");

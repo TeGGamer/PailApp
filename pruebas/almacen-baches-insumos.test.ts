@@ -460,3 +460,27 @@ test("cultivos, libres y adiciones copian solo sus campos: un costo de más no l
     assert.deepEqual([a.cantidad, a.unidad, a.etapa, a.minutos], [3, "g", "hervor", 15]);
   }
 });
+
+test("una cantidad que a 4 decimales da 0 se rechaza; 0,00005 pasa y el 0 se sigue saltando", async () => {
+  const propio = contexto();
+  const insumo = await guardarInsumoPropio(propio, ingrediente, "i");
+  // Cada tipo de línea, con su cantidad.
+  const casos: Record<string, (n: number) => object> = {
+    fermentable: (n) => ({ fermentables: [{ ...base.receta.fermentables[0], kg: n }] }),
+    lupulo: (n) => ({ lupulos: [{ ...base.receta.lupulos[0], gramos: n }] }),
+    libre: (n) => ({ ingredientesLibres: [{ ...libre, insumoPropioLocalId: insumo.localId, cantidad: n }] }),
+    adicion: (n) => ({ adicionesHervor: [{ id: "a", nombre: "Irlandés", cantidad: n, unidad: "g", minutos: 10 }] }),
+    sal: (n) => ({ planta: { ...base.receta.planta, sales: { caso4: n } } }),
+  };
+  const registrar = (ctx: Contexto, cambios: object, id: string) =>
+    registrarBache(ctx, { ...base, receta: { ...base.receta, ...cambios }, confirmadoDistinto: true }, id);
+  for (const [tipo, con] of Object.entries(casos)) {
+    await assert.rejects(registrar(propio, con(0.00004), `no-${tipo}`), /Cantidad, unidad/, tipo);
+    const si = await registrar(propio, con(0.00005), `si-${tipo}`);
+    assert.equal(si.insumos.find((l) => l.tipo === tipo)?.cantidad, 0.00005, tipo);
+    if (tipo === "libre") continue;
+    const cero = await registrar(propio, con(0), `cero-${tipo}`);
+    assert.ok(!cero.insumos.some((l) => l.tipo === tipo && l.cantidad === 0), tipo);
+  }
+  assert.ok(!(await leerCola(propio)).some((o) => o.operacionId.startsWith("no-")));
+});
