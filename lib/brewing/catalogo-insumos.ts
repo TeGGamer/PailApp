@@ -7,6 +7,15 @@ import {
   type LevaduraPropia,
   type RecetaCervecera,
 } from "./types";
+import { ALERGENOS_SIN_REVISAR, type AlergenosDeInsumo } from "../db/tipos-bd";
+
+/** El grano y el extracto de malta llevan gluten y la lactosa, leche. El resto no declara ninguno. */
+const alergenos = (...codigos: string[]): AlergenosDeInsumo => Object.freeze({
+  estado: codigos.length ? "con_alergenos" : "sin_alergenos", codigos: Object.freeze(codigos), detalleOtros: null,
+});
+const CON_GLUTEN = alergenos("gluten");
+const CON_LECHE = alergenos("leche");
+const SIN_ALERGENOS = alergenos();
 
 /**
  * Precios de referencia por kilo al detal; cada receta puede sobrescribirlos. Los que vende Distrines
@@ -17,6 +26,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   // ── Bases ──
   {
     id: "pale-ale-2row",
+    alergenos: CON_GLUTEN,
     nombre: "Pale Ale · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -28,6 +38,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "pilsner-alemana",
+    alergenos: CON_GLUTEN,
     nombre: "Pilsen · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -39,6 +50,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "fuglsang-pilsen",
+    alergenos: CON_GLUTEN,
     nombre: "Pilsen · Fuglsang (Dinamarca)",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -50,6 +62,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "fuglsang-pale",
+    alergenos: CON_GLUTEN,
     nombre: "Pale Ale · Fuglsang (Dinamarca)",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -61,6 +74,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "vienna",
+    alergenos: CON_GLUTEN,
     nombre: "Vienna · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -72,6 +86,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "munich-i",
+    alergenos: CON_GLUTEN,
     nombre: "Munich · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -83,6 +98,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "munich-oscura",
+    alergenos: CON_GLUTEN,
     nombre: "Munich Oscura · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -94,6 +110,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "red-x",
+    alergenos: CON_GLUTEN,
     nombre: "Red X · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -105,6 +122,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "trigo-malteado",
+    alergenos: CON_GLUTEN,
     nombre: "Trigo · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -116,6 +134,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "trigo-oscuro",
+    alergenos: CON_GLUTEN,
     nombre: "Trigo Oscuro · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -127,6 +146,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "centeno",
+    alergenos: CON_GLUTEN,
     nombre: "Centeno · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -138,6 +158,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "ahumada",
+    alergenos: CON_GLUTEN,
     nombre: "Ahumada · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -149,6 +170,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "acidulada",
+    alergenos: CON_GLUTEN,
     nombre: "Ácida · Bestmalz (Sauermalz)",
     proveedor: "Distrines · Medellín",
     categoria: "base",
@@ -161,6 +183,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   // ── Adjuntos de macerado ──
   {
     id: "avena-hojuelas",
+    alergenos: CON_GLUTEN,
     nombre: "Avena en Hojuelas (Flaked Oats)",
     proveedor: "Nacional Colombia",
     categoria: "adjunto",
@@ -171,6 +194,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "avena-malteada",
+    alergenos: CON_GLUTEN,
     nombre: "Avena Malteada · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "adjunto",
@@ -183,6 +207,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   // ── Caramelo ──
   {
     id: "carapils",
+    alergenos: CON_GLUTEN,
     nombre: "Caramel Pils · Bestmalz (Carapils)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -194,6 +219,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "carahell-c15",
+    alergenos: CON_GLUTEN,
     nombre: "Caramel Hell · Bestmalz (Crystal 12L)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -205,6 +231,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "caramel-aromatic",
+    alergenos: CON_GLUTEN,
     nombre: "Caramel Aromatic · Bestmalz (Crystal 20L)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -216,6 +243,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "melanoidin",
+    alergenos: CON_GLUTEN,
     nombre: "Melano · Bestmalz (Melanoidina)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -227,6 +255,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "caramel-amber",
+    alergenos: CON_GLUTEN,
     nombre: "Caramel Amber · Bestmalz (Crystal 27L)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -238,6 +267,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "caramel-munich-i",
+    alergenos: CON_GLUTEN,
     nombre: "Caramel Munich I · Bestmalz (Crystal 35L)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -249,6 +279,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "caramunich-ii",
+    alergenos: CON_GLUTEN,
     nombre: "Caramel Munich II · Bestmalz (Crystal 45L)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -260,6 +291,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "caramelo-60",
+    alergenos: CON_GLUTEN,
     nombre: "Caramel Munich III · Bestmalz (Crystal 60L)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -271,6 +303,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "caraaroma-c120",
+    alergenos: CON_GLUTEN,
     nombre: "Special X · Bestmalz (tipo Special B, 130L)",
     proveedor: "Distrines · Medellín",
     categoria: "caramelo",
@@ -283,6 +316,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   // ── Tostadas ──
   {
     id: "biscuit",
+    alergenos: CON_GLUTEN,
     nombre: "Biscuit · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "tostada",
@@ -294,6 +328,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "chocolate-malt",
+    alergenos: CON_GLUTEN,
     nombre: "Chocolate · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "tostada",
@@ -305,6 +340,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "cebada-tostada",
+    alergenos: CON_GLUTEN,
     nombre: "Cebada Tostada · Bestmalz",
     proveedor: "Distrines · Medellín",
     categoria: "tostada",
@@ -316,6 +352,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "negra-extra",
+    alergenos: CON_GLUTEN,
     nombre: "Negra Extra · Bestmalz (Black Malt)",
     proveedor: "Distrines · Medellín",
     categoria: "tostada",
@@ -327,6 +364,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "carafa-special-iii",
+    alergenos: CON_GLUTEN,
     nombre: "Carafa Special III (Descascarillada)",
     proveedor: "Weyermann · Medellín",
     categoria: "tostada",
@@ -339,6 +377,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   // ── Azúcares y extracto (van a la olla) ──
   {
     id: "extracto-seco",
+    alergenos: CON_GLUTEN,
     nombre: "Extracto Seco de Malta (DME claro)",
     proveedor: "Importado",
     categoria: "azucar",
@@ -350,6 +389,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "panela-antioquena",
+    alergenos: SIN_ALERGENOS,
     nombre: "Panela Orgánica Pulverizada (Antioquia)",
     proveedor: "Trapiche Yolombó / San Roque",
     categoria: "azucar",
@@ -360,6 +400,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "dextrosa",
+    alergenos: SIN_ALERGENOS,
     nombre: "Dextrosa (Cerelose)",
     proveedor: "Distrines · Medellín",
     categoria: "azucar",
@@ -371,6 +412,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "candi-clara",
+    alergenos: SIN_ALERGENOS,
     nombre: "Azúcar Candi Clara",
     proveedor: "Distrines · Medellín",
     categoria: "azucar",
@@ -382,6 +424,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "candi-oscura",
+    alergenos: SIN_ALERGENOS,
     nombre: "Azúcar Candi Oscura",
     proveedor: "Distrines · Medellín",
     categoria: "azucar",
@@ -393,6 +436,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "maltodextrina",
+    alergenos: SIN_ALERGENOS,
     nombre: "Maltodextrina",
     proveedor: "Distrines · Medellín",
     categoria: "azucar",
@@ -405,6 +449,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
   },
   {
     id: "lactosa",
+    alergenos: CON_LECHE,
     nombre: "Lactosa (azúcar de leche)",
     proveedor: "Precio aproximado (Distrines no la trae)",
     categoria: "azucar",
@@ -420,6 +465,7 @@ export const CATALOGO_FERMENTABLES: readonly InsumoFermentableCatalogo[] = [
 export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   {
     id: "citra",
+    alergenos: SIN_ALERGENOS,
     nombre: "Citra (Pellets T-90)",
     alfaAcidos: 12.8,
     origen: "EE. UU. · Yakima",
@@ -429,6 +475,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "mosaic",
+    alergenos: SIN_ALERGENOS,
     nombre: "Mosaic (Pellets T-90)",
     alfaAcidos: 11.8,
     origen: "EE. UU. · Yakima",
@@ -438,6 +485,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "cascade",
+    alergenos: SIN_ALERGENOS,
     nombre: "Cascade (Pellets T-90)",
     alfaAcidos: 6.2,
     origen: "EE. UU. / Patagonia",
@@ -447,6 +495,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "centennial",
+    alergenos: SIN_ALERGENOS,
     nombre: "Centennial (Pellets T-90)",
     alfaAcidos: 10.0,
     origen: "EE. UU.",
@@ -456,6 +505,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "el-dorado",
+    alergenos: SIN_ALERGENOS,
     nombre: "El Dorado (Pellets T-90)",
     alfaAcidos: 14.5,
     origen: "EE. UU.",
@@ -465,6 +515,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "amarillo",
+    alergenos: SIN_ALERGENOS,
     nombre: "Amarillo (Pellets T-90)",
     alfaAcidos: 9.0,
     origen: "EE. UU.",
@@ -474,6 +525,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "simcoe",
+    alergenos: SIN_ALERGENOS,
     nombre: "Simcoe (Pellets T-90)",
     alfaAcidos: 13.0,
     origen: "EE. UU.",
@@ -483,6 +535,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "idaho-7",
+    alergenos: SIN_ALERGENOS,
     nombre: "Idaho 7 (Pellets T-90)",
     alfaAcidos: 13.0,
     origen: "EE. UU.",
@@ -492,6 +545,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "sabro",
+    alergenos: SIN_ALERGENOS,
     nombre: "Sabro (Pellets T-90)",
     alfaAcidos: 14.0,
     origen: "EE. UU.",
@@ -501,6 +555,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "elani",
+    alergenos: SIN_ALERGENOS,
     nombre: "Elani (Pellets T-90)",
     alfaAcidos: 12.5,
     origen: "EE. UU.",
@@ -510,6 +565,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "chinook",
+    alergenos: SIN_ALERGENOS,
     nombre: "Chinook (Pellets T-90)",
     alfaAcidos: 13.0,
     origen: "EE. UU.",
@@ -519,6 +575,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "willamette",
+    alergenos: SIN_ALERGENOS,
     nombre: "Willamette (Pellets T-90)",
     alfaAcidos: 5.0,
     origen: "EE. UU.",
@@ -528,6 +585,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "ctz",
+    alergenos: SIN_ALERGENOS,
     nombre: "CTZ · Columbus (Pellets T-90)",
     alfaAcidos: 15.5,
     origen: "EE. UU.",
@@ -538,6 +596,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "summit",
+    alergenos: SIN_ALERGENOS,
     nombre: "Summit (Pellets T-90)",
     alfaAcidos: 16.5,
     origen: "EE. UU.",
@@ -547,6 +606,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "warrior",
+    alergenos: SIN_ALERGENOS,
     nombre: "Warrior (Pellets T-90)",
     alfaAcidos: 16.0,
     origen: "EE. UU.",
@@ -556,6 +616,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "bravo",
+    alergenos: SIN_ALERGENOS,
     nombre: "Bravo (Pellets T-90)",
     alfaAcidos: 15.5,
     origen: "EE. UU.",
@@ -565,6 +626,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "nugget",
+    alergenos: SIN_ALERGENOS,
     nombre: "Nugget (Pellets T-90)",
     alfaAcidos: 13.0,
     origen: "EE. UU.",
@@ -574,6 +636,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "magnum",
+    alergenos: SIN_ALERGENOS,
     nombre: "Magnum (Pellets T-90)",
     alfaAcidos: 13.5,
     origen: "Alemania · Hallertau",
@@ -583,6 +646,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "herkules",
+    alergenos: SIN_ALERGENOS,
     nombre: "Herkules (Pellets T-90)",
     alfaAcidos: 15.5,
     origen: "Alemania",
@@ -592,6 +656,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "hallertau-tradition",
+    alergenos: SIN_ALERGENOS,
     nombre: "Hallertau Tradition (Pellets T-90)",
     alfaAcidos: 6.0,
     origen: "Alemania",
@@ -602,6 +667,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "perle",
+    alergenos: SIN_ALERGENOS,
     nombre: "Perle (Pellets T-90)",
     alfaAcidos: 7.5,
     origen: "Alemania",
@@ -611,6 +677,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "northern-brewer",
+    alergenos: SIN_ALERGENOS,
     nombre: "Northern Brewer (Pellets T-90)",
     alfaAcidos: 8.5,
     origen: "Alemania",
@@ -620,6 +687,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "mandarina-bavaria",
+    alergenos: SIN_ALERGENOS,
     nombre: "Mandarina Bavaria (Pellets T-90)",
     alfaAcidos: 8.5,
     origen: "Alemania",
@@ -629,6 +697,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "saaz",
+    alergenos: SIN_ALERGENOS,
     nombre: "Saaz (Pellets T-90)",
     alfaAcidos: 3.6,
     origen: "República Checa",
@@ -639,6 +708,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "east-kent-goldings",
+    alergenos: SIN_ALERGENOS,
     nombre: "East Kent Goldings (EKG)",
     alfaAcidos: 5.2,
     origen: "Reino Unido",
@@ -649,6 +719,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "fuggle",
+    alergenos: SIN_ALERGENOS,
     nombre: "Fuggle (Pellets T-90)",
     alfaAcidos: 4.5,
     origen: "Reino Unido",
@@ -658,6 +729,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "galaxy",
+    alergenos: SIN_ALERGENOS,
     nombre: "Galaxy (Pellets T-90)",
     alfaAcidos: 14.0,
     origen: "Australia",
@@ -667,6 +739,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "nelson-sauvin",
+    alergenos: SIN_ALERGENOS,
     nombre: "Nelson Sauvin (Pellets T-90)",
     alfaAcidos: 12.0,
     origen: "Nueva Zelanda",
@@ -676,6 +749,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "motueka",
+    alergenos: SIN_ALERGENOS,
     nombre: "Motueka (Pellets T-90)",
     alfaAcidos: 7.0,
     origen: "Nueva Zelanda",
@@ -685,6 +759,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
   },
   {
     id: "rakau",
+    alergenos: SIN_ALERGENOS,
     nombre: "Rakau (Pellets T-90)",
     alfaAcidos: 10.5,
     origen: "Nueva Zelanda",
@@ -703,6 +778,7 @@ export const CATALOGO_LUPULOS: readonly InsumoLupuloCatalogo[] = [
 export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   {
     id: "us-05",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle US-05 · American Ale",
     laboratorio: "Fermentis",
     atenuacionPct: 81,
@@ -714,6 +790,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "s-04",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle S-04 · English Ale",
     laboratorio: "Fermentis",
     atenuacionPct: 75,
@@ -725,6 +802,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "verdant-ipa",
+    alergenos: SIN_ALERGENOS,
     nombre: "LalBrew Verdant IPA",
     laboratorio: "Lallemand",
     atenuacionPct: 78,
@@ -736,6 +814,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "w-34-70",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafLager W-34/70 · Weihenstephan",
     laboratorio: "Fermentis",
     atenuacionPct: 82,
@@ -747,6 +826,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "voss-kveik",
+    alergenos: SIN_ALERGENOS,
     nombre: "LalBrew Voss Kveik",
     laboratorio: "Lallemand",
     atenuacionPct: 79,
@@ -758,6 +838,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "be-256",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle BE-256 · Abbey",
     laboratorio: "Fermentis",
     atenuacionPct: 83,
@@ -769,6 +850,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "k-97",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle K-97 · German Ale (Kölsch, Altbier)",
     laboratorio: "Fermentis",
     atenuacionPct: 82,
@@ -780,6 +862,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "s-33",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle S-33 · Belgian / English Ale",
     laboratorio: "Fermentis",
     atenuacionPct: 70,
@@ -791,6 +874,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "t-58",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle T-58 · Belgian Ale especiada",
     laboratorio: "Fermentis",
     atenuacionPct: 75,
@@ -802,6 +886,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "wb-06",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle WB-06 · Weizen (trigo alemana)",
     laboratorio: "Fermentis",
     atenuacionPct: 88,
@@ -813,6 +898,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "bw-20",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle BW-20 · Belgian Wit",
     laboratorio: "Fermentis",
     atenuacionPct: 80,
@@ -824,6 +910,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "w-68",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle W-68 · Weihenstephan Weizen",
     laboratorio: "Fermentis",
     atenuacionPct: 81,
@@ -835,6 +922,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "be-134",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafAle BE-134 · Saison (diastaticus)",
     laboratorio: "Fermentis",
     atenuacionPct: 91,
@@ -846,6 +934,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "s-189",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafLager S-189 · Lager suiza",
     laboratorio: "Fermentis",
     atenuacionPct: 82,
@@ -857,6 +946,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "s-23",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafLager S-23 · Lager frutal",
     laboratorio: "Fermentis",
     atenuacionPct: 82,
@@ -868,6 +958,7 @@ export const CATALOGO_LEVADURAS: readonly InsumoLevaduraCatalogo[] = [
   },
   {
     id: "sh-45",
+    alergenos: SIN_ALERGENOS,
     nombre: "SafLager SH-45 · Lager lupulada",
     laboratorio: "Fermentis",
     atenuacionPct: 80,
@@ -919,6 +1010,8 @@ export function levaduraEfectivaDe(
       floculacion: "Media",
       perfil: "Cepa ingresada por el cervecero",
       costoSobreCop: 0,
+      // La cepa la trae el cervecero: nadie la ha revisado.
+      alergenos: ALERGENOS_SIN_REVISAR,
     };
   }
   return CATALOGO_LEVADURAS.find((l) => l.id === receta.levaduraId) ?? CATALOGO_LEVADURAS[0];
