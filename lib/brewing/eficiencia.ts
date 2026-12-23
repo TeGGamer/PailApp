@@ -50,8 +50,10 @@ export type PuntoMedicion = "prehervor" | "apagar" | "fermentador";
 
 /** Una cocción: lo que se midió ese día. Se crea con la primera medición y se puede corregir o borrar. */
 export interface CoccionRegistrada {
-  /** `${recetaId}|${fecha}`: una por receta y día. */
+  /** Propio de cada cocción. Las guardadas antes son `${recetaId}|${fecha}` y siguen valiendo. */
   id: string;
+  /** Cuándo se empezó (ms): la actual es la última de hoy. Las guardadas antes no lo tienen. */
+  empezada?: number;
   /** YYYY-MM-DD */
   fecha: string;
   recetaId: string;
