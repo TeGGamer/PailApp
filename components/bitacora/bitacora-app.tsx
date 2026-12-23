@@ -653,9 +653,12 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
     setRecetas(lista);
     const extra: string[] = [];
     if (!lista.some((r) => r.id === activaRef.current)) {
-      extra.push("La receta que tenías abierta se borró en otra pestaña.");
-      activaRef.current = lista[0].id;
-      setRecetaActivaId(lista[0].id);
+      // Si allá solo le dieron un id propio, la guardada como activa es la misma.
+      const guardada = leer(almacen(), CLAVE_STORAGE_ACTIVA);
+      const sigue = lista.find((r) => r.id === guardada);
+      if (!sigue || f.borradas.length) extra.push("La receta que tenías abierta se borró en otra pestaña.");
+      activaRef.current = (sigue ?? lista[0]).id;
+      setRecetaActivaId(activaRef.current);
     }
     const a = textoFusion(f);
     if (a || extra.length) {

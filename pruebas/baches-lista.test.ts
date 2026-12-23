@@ -6,9 +6,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cambiarBache, type BacheLocal } from "../lib/almacen-baches";
 import {
-  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, bacheDe, borrarDetalle, cambiosDe, conDato, contextoLocal, datosDe,
+  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, bacheDe, borrarDetalle, cambiosDe, contextoLocal, datosDe,
   excesos, filtrarBaches, FRASE_DOS_COCCIONES, guardarBache, guardarDetalle, leerBachesVisibles, ordenarBaches,
-  ordenarInsumos, rebasar, sinGuardar, textoInsumo,
+  escribirDato, ordenarInsumos, rebasar, salirDeDensidad, sinGuardar, textoInsumo, trasGuardar, type Borrador,
+  type DatosDetalle,
 } from "../lib/baches-pantalla";
 import { alcoholBallingHall, calcularFisicaAltitud, calcularMetricasReceta, calcularTermodinamicaYAgua } from "../lib/brewing/calculos";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
@@ -46,19 +47,64 @@ test("filtro por año y buscador sin tildes ni mayúsculas", () => {
   assert.deepEqual(ids("2027", "stout"), ["b"]);
 });
 
-test("el ABV se recalcula al cambiar OG o FG; con una vacía no se toca", () => {
-  const inicial = { ...datosDe(bache({})), abvReal: 4.2 };
-  const abv = (og: number, fg: number) => Number(alcoholBallingHall(og, fg).abv.toFixed(2));
+const abv = (og: number, fg: number) => Number(alcoholBallingHall(og, fg).abv.toFixed(2));
+const abierto = (mas: Partial<BacheLocal> = {}) => abrirBorrador(bache(mas), "op");
+/** Entrar a un campo, escribir lo que sea y salir. */
+const teclear = (br: Borrador, ...pasos: Partial<DatosDetalle>[]) => {
+  const alEntrar = { ogReal: br.datos.ogReal, fgReal: br.datos.fgReal };
+  return salirDeDensidad(pasos.reduce(escribirDato, br), alEntrar);
+};
+
+test("el ABV se calcula al salir de OG o FG, no con cada tecla", () => {
+  const inicial = abierto({ abvReal: 4.2 });
   // Falta la FG: el que había se queda.
-  assert.equal(conDato(inicial, { ogReal: 1.06 }).abvReal, 4.2);
-  const conFg = conDato(inicial, { fgReal: 1.012 });
-  assert.equal(conFg.abvReal, abv(1.052, 1.012));
-  assert.equal(conDato(conFg, { ogReal: 1.06 }).abvReal, abv(1.06, 1.012));
-  assert.equal(conDato(conFg, { ogReal: null }).abvReal, conFg.abvReal);
-  // Corregido a mano se queda hasta que cambie OG o FG; el mismo número no cuenta como cambio.
-  const amano = conDato(conFg, { abvReal: 5 });
-  assert.equal(conDato(amano, { notasCata: "x" }).abvReal, 5);
-  assert.equal(conDato(amano, { fgReal: 1.012 }).abvReal, 5);
+  assert.equal(teclear(inicial, { ogReal: 1.06 }).datos.abvReal, 4.2);
+  assert.equal(escribirDato(inicial, { fgReal: 1.012 }).datos.abvReal, 4.2, "con la tecla todavía no");
+  const conFg = teclear(inicial, { fgReal: 1.012 });
+  assert.equal(conFg.datos.abvReal, abv(1.052, 1.012));
+  // «1052» sin punto deja la OG vacía a medio camino: el ABV no se toca.
+  const amano = escribirDato(conFg, { abvReal: 5 });
+  assert.equal(teclear(amano, { ogReal: null }).datos.abvReal, 5);
+  // La FG borrada tecla por tecla tampoco deja un ABV de números a medias.
+  assert.equal(teclear(amano, { fgReal: 1 }, { fgReal: null }).datos.abvReal, 5);
+  // Corregido a mano se queda hasta que cambie OG o FG; entrar y salir sin cambiar no cuenta.
+  assert.equal(teclear(amano, { notasCata: "x" }).datos.abvReal, 5);
+  assert.equal(teclear(amano, { fgReal: null }, { fgReal: 1.012 }).datos.abvReal, 5);
+  assert.equal(teclear(amano, { ogReal: 1.06 }).datos.abvReal, abv(1.06, 1.012));
+});
+
+test("si otra pestaña cambia la OG, el ABV que no se puso a mano es el de la pareja que queda", () => {
+  const escrito = teclear(abierto(), { fgReal: 1.01 });
+  const ajena = { ogReal: 1.07 };
+  assert.equal(rebasar(escrito, [bache(ajena)])!.datos.abvReal, abv(1.07, 1.01));
+  // Recalculado aquí después de ponerlo a mano, ya no cuenta como puesto a mano.
+  const recalculado = teclear(escribirDato(escrito, { abvReal: 5 }), { fgReal: 1.012 });
+  assert.equal(rebasar(recalculado, [bache(ajena)])!.datos.abvReal, abv(1.07, 1.012));
+  // Puesto a mano, se respeta.
+  assert.equal(rebasar(escribirDato(escrito, { abvReal: 5 }), [bache(ajena)])!.datos.abvReal, 5);
+  // Si allá quedaron las dos y el ABV, y aquí no se había escrito otra cosa, vale el de allá.
+  const deAlla = { ogReal: 1.07, fgReal: 1.01, abvReal: 7.7 };
+  assert.equal(rebasar(escrito, [bache(deAlla)])!.datos.abvReal, 7.7);
+  // Sin nada nuevo de allá, el calculado aquí sigue.
+  assert.equal(rebasar(escrito, [bache({})])!.datos.abvReal, abv(1.052, 1.01));
+});
+
+test("tras guardar se estrena el id y lo escrito mientras guardaba sigue sin guardar", () => {
+  const enviado = escribirDato(abierto(), { notasCata: "uno" });
+  const despues = escribirDato(enviado, { notasCata: "uno y dos" });
+  const guardado = bache({ notasCata: "uno" });
+  const br = trasGuardar(despues, enviado, guardado, "op-2")!;
+  assert.deepEqual([br.operacionId, br.datos.notasCata, br.original.notasCata], ["op-2", "uno y dos", "uno"]);
+  assert.equal(sinGuardar(br), true);
+  // Volver a lo de antes mientras guardaba también es un cambio.
+  const vuelta = trasGuardar(escribirDato(enviado, { notasCata: "" }), enviado, guardado, "op-2")!;
+  assert.equal(vuelta.datos.notasCata, "");
+  assert.equal(sinGuardar(vuelta), true);
+  assert.equal(sinGuardar(trasGuardar(enviado, enviado, guardado, "op-2")), false);
+  // Ya hay otro abierto, o ninguno: no se toca.
+  const otro = abrirBorrador(bache({ localId: "otro" }), "op-9");
+  assert.equal(trasGuardar(otro, enviado, guardado, "op-2"), otro);
+  assert.equal(trasGuardar(null, enviado, guardado, "op-2"), null);
 });
 
 test("a guardar solo va lo que la persona cambió, y vacío es «sin medir»", () => {
@@ -100,7 +146,7 @@ test("lo cambiado en el detalle se guarda en el bache de verdad", async () => {
   const r = await guardarBache(base, "COP", { operacionId: "a", receta, metricas, fecha: "2026-12-22", notas: "", vistos: [] });
   const guardado = (r as { bache: BacheLocal }).bache;
   const original = datosDe(guardado);
-  const actual = conDato(conDato(original, { ogReal: 1.05 }), { fgReal: 1.01 });
+  const actual = teclear(teclear(abrirBorrador(guardado, "op"), { ogReal: 1.05 }), { fgReal: 1.01 }).datos;
   const nuevo = await cambiarBache(await contextoLocal(base, "COP"), guardado.localId, cambiosDe(original, actual));
   assert.deepEqual([nuevo.ogReal, nuevo.fgReal, nuevo.abvReal], [1.05, 1.01, actual.abvReal]);
   assert.deepEqual(cambiosDe(datosDe(nuevo), actual), {});
@@ -188,6 +234,12 @@ test("el detalle de algo «sin cuenta» sigue al bache cuando pasa a la cuenta, 
   assert.equal(despues.breweryId, "ana");
   assert.equal(despues.datos.notasCata, "rica");
   assert.equal(bacheDe(despues, [bache({ breweryId: "beto" })]), undefined);
+});
+
+test("tras guardar en una cuenta no se toca el detalle que se abrió en otra con el mismo localId", () => {
+  const enviado = escribirDato(abrirBorrador(bache({ breweryId: "ana" }), "op"), { notasCata: "de Ana" });
+  const deBeto = escribirDato(abrirBorrador(bache({ breweryId: "beto" }), "op-b"), { notasCata: "de Beto" });
+  assert.equal(trasGuardar(deBeto, enviado, bache({ breweryId: "ana", notasCata: "de Ana" }), "op-2"), deBeto);
 });
 
 test("guardar o borrar un detalle de otra cuenta no toca nada", async () => {

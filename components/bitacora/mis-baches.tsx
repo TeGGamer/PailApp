@@ -1,21 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Archive, ArrowLeft } from "lucide-react";
 import type { BacheLocal } from "@/lib/almacen-baches";
 import { nuevoIdLocal } from "@/lib/almacen-insumos-propios";
 import {
-  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, bacheDe, borrarDetalle, comoFallo, conDato, DECIMALES,
-  editable, excesos, fechaCorta, filtrarBaches, guardarDetalle, leerBachesVisibles, nombreBache, ordenarBaches,
-  ordenarInsumos, rebasar, sinGuardar, TEXTO_ESTADO, textoInsumo, textoLitros,
-  type Borrador, type DatosDetalle, type Fallo,
+  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, bacheDe, borrarDetalle, comoFallo, DECIMALES, editable,
+  escribirDato, excesos, fechaCorta, filtrarBaches, guardarDetalle, leerBachesVisibles, nombreBache, ordenarBaches,
+  ordenarInsumos, rebasar, salirDeDensidad, sinGuardar, TEXTO_ESTADO, textoInsumo, textoLitros, trasGuardar,
+  type Borrador, type DatosDetalle, type Densidades, type Fallo,
 } from "@/lib/baches-pantalla";
 import type { BaseLocal } from "@/lib/db/base-local";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 import { useRegion } from "./region";
 
-/** Lo escrito en el detalle sigue aunque se cambie de pestaña (el componente se desmonta). */
+/**
+ * Lo escrito en el detalle sigue aunque se cambie de pestaña (el componente se desmonta). Un guardado que
+ * termina con la pantalla cerrada escribe aquí igual.
+ */
 let borradorEnEspera: Borrador | null = null;
+let guardandoDetalle = false;
+const oyentesBorrador = new Set<() => void>();
+const suscribirBorrador = (f: () => void) => {
+  oyentesBorrador.add(f);
+  return () => { oyentesBorrador.delete(f); };
+};
+function setBorrador(cambio: Borrador | null | ((br: Borrador | null) => Borrador | null)) {
+  borradorEnEspera = typeof cambio === "function" ? cambio(borradorEnEspera) : cambio;
+  oyentesBorrador.forEach((f) => f());
+}
+function setGuardando(valor: boolean) {
+  guardandoDetalle = valor;
+  oyentesBorrador.forEach((f) => f());
+}
 
 interface Pedido {
   localId: string;
@@ -47,7 +64,10 @@ export function MisBaches({ base }: { base: BaseLocal }) {
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const [anio, setAnio] = useState("");
   const [busca, setBusca] = useState("");
-  const [borrador, setBorrador] = useState<Borrador | null>(() => borradorEnEspera);
+  const borrador = useSyncExternalStore(suscribirBorrador, () => borradorEnEspera, () => null);
+  const guardando = useSyncExternalStore(suscribirBorrador, () => guardandoDetalle, () => false);
+  /** La OG y la FG que había al entrar a uno de esos dos campos. */
+  const alEntrar = useRef<Densidades | null>(null);
   /** Con algo sin guardar, antes de salir se pregunta: a dónde se quería ir. */
   const [saliendo, setSaliendo] = useState<Pedido | "lista" | null>(null);
   const [porBorrar, setPorBorrar] = useState(false);
@@ -55,10 +75,6 @@ export function MisBaches({ base }: { base: BaseLocal }) {
   const [aviso, setAviso] = useState<string | null>(null);
 
   const sinGuardarAun = sinGuardar(borrador);
-
-  useEffect(() => {
-    borradorEnEspera = borrador;
-  }, [borrador]);
 
   useEffect(() => {
     let vivo = true;
@@ -123,18 +139,29 @@ export function MisBaches({ base }: { base: BaseLocal }) {
 
   const escribir = (cambio: Partial<DatosDetalle>) => {
     setAviso(null);
-    setBorrador((br) => br && { ...br, datos: conDato(br.datos, cambio) });
+    setBorrador((br) => br && escribirDato(br, cambio));
+  };
+
+  const salirDeCampo = () => {
+    const antes = alEntrar.current;
+    if (!antes) return;
+    alEntrar.current = null;
+    setBorrador((br) => br && salirDeDensidad(br, antes));
   };
 
   const guardar = async () => {
-    if (!borrador) return;
-    setOcupado(true);
-    const r = await guardarDetalle(base, region.moneda, borrador);
-    setOcupado(false);
+    // En algunos teléfonos tocar el botón no saca el foco del campo.
+    salirDeCampo();
+    const enviado = borradorEnEspera;
+    if (!enviado || guardandoDetalle) return;
+    setGuardando(true);
+    const r = await guardarDetalle(base, region.moneda, enviado);
+    setGuardando(false);
     if (r.que === "error") return setFallo(r);
     setFallo(null);
     setAviso("Cambios guardados.");
-    setBorrador(abrirBorrador(r.bache, nuevoIdLocal()));
+    const operacionId = nuevoIdLocal();
+    setBorrador((br) => trasGuardar(br, enviado, r.bache, operacionId));
   };
 
   const borrar = async () => {
@@ -148,11 +175,21 @@ export function MisBaches({ base }: { base: BaseLocal }) {
   };
 
   const bache = borrador && baches ? bacheDe(borrador, baches) : undefined;
+  // Un año que ya no existe (se borró su último bache) no filtra.
+  const anioVigente = baches && aniosDe(baches).includes(anio) ? anio : "";
   const excedido = borrador ? excesos(borrador.datos) : [];
   const fijo = !borrador || !editable(borrador.original.estado);
 
   const numero = (campo: keyof typeof DECIMALES, etiqueta: string, min: number, max: number, unidad?: string) => (
     <CampoConEtiqueta etiqueta={etiqueta}>
+      {/* El foco y la salida del campo suben hasta aquí. */}
+      <div
+        onFocus={() => {
+          if (campo !== "ogReal" && campo !== "fgReal") return;
+          alEntrar.current = { ogReal: borrador!.datos.ogReal, fgReal: borrador!.datos.fgReal };
+        }}
+        onBlur={salirDeCampo}
+      >
       <CampoNumero
         admiteVacio
         etiqueta={etiqueta}
@@ -164,6 +201,7 @@ export function MisBaches({ base }: { base: BaseLocal }) {
         unidad={unidad}
         deshabilitado={fijo}
       />
+      </div>
     </CampoConEtiqueta>
   );
 
@@ -222,7 +260,7 @@ export function MisBaches({ base }: { base: BaseLocal }) {
           ) : (
             <>
               <div className="mt-2 flex flex-wrap gap-2">
-                <select aria-label="Año" className="th-input w-auto" value={anio} onChange={(e) => setAnio(e.target.value)}>
+                <select aria-label="Año" className="th-input w-auto" value={anioVigente} onChange={(e) => setAnio(e.target.value)}>
                   <option value="">Todos los años</option>
                   {aniosDe(baches).map((a) => (
                     <option key={a} value={a}>{a}</option>
@@ -237,9 +275,9 @@ export function MisBaches({ base }: { base: BaseLocal }) {
                   onChange={(e) => setBusca(e.target.value)}
                 />
               </div>
-              {filtrarBaches(baches, anio, busca).length === 0 && <p className="th-ayuda mt-2">Ningún bache con ese filtro.</p>}
+              {filtrarBaches(baches, anioVigente, busca).length === 0 && <p className="th-ayuda mt-2">Ningún bache con ese filtro.</p>}
               <ul className="mt-2 space-y-2">
-                {ordenarBaches(filtrarBaches(baches, anio, busca)).map((b) => (
+                {ordenarBaches(filtrarBaches(baches, anioVigente, busca)).map((b) => (
                   <li key={b.localId}>
                     <button
                       type="button"
@@ -316,7 +354,7 @@ export function MisBaches({ base }: { base: BaseLocal }) {
             <button
               type="button"
               className="th-btn-primario"
-              disabled={ocupado || !sinGuardarAun || excedido.length > 0}
+              disabled={ocupado || guardando || !sinGuardarAun || excedido.length > 0}
               onClick={() => void guardar()}
             >
               Guardar cambios
@@ -334,7 +372,7 @@ export function MisBaches({ base }: { base: BaseLocal }) {
 
           {!fijo && bache && (
             <div>
-              <button type="button" className="th-btn-secundario" disabled={ocupado} onClick={() => void borrar()}>
+              <button type="button" className="th-btn-secundario" disabled={ocupado || guardando} onClick={() => void borrar()}>
                 {porBorrar ? "Toca otra vez para borrar" : "Borrar bache"}
               </button>
               {porBorrar && <p className="th-ayuda">Se borra el bache. La cocción sigue en tu historial.</p>}

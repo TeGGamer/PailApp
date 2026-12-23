@@ -229,3 +229,35 @@ test("el sincronizador toma lo escrito como su base, sin fusionar ni duplicar", 
   assert.equal(guardado.fusion, null);
   assert.deepEqual(guardado.recetas.map((r) => r.id), [NUEVO, "otra"]);
 });
+
+test("la lista de recetas se escribe la última: la otra pestaña la recibe con lo demás ya cambiado", () => {
+  const orden: string[] = [];
+  const escribir = almacen.setItem;
+  almacen.setItem = (k, v) => { orden.push(k); escribir(k, v); };
+  try {
+    assert.equal(dar(), true);
+  } finally {
+    almacen.setItem = escribir;
+  }
+  assert.ok(orden.length > 2);
+  assert.equal(orden.at(-1), "taphaus_bitacora_recetas_v1");
+});
+
+test("en la otra pestaña un cambio de id no se cuenta como una receta borrada y otra nueva", () => {
+  const inicial = cargarRecetasIniciales(almacen, []);
+  const otraPestana = new SincronizadorRecetas(almacen, inicial);
+  assert.equal(dar(), true);
+  const f = otraPestana.recibir(inicial.recetas, almacen.getItem("taphaus_bitacora_recetas_v1"))!;
+  assert.deepEqual([f.borradas, f.actualizadas, f.conflictos], [[], [], []]);
+  // En su sitio, no al principio.
+  assert.deepEqual(f.recetas.map((r) => r.id), [NUEVO, "otra"]);
+});
+
+test("una receta borrada en la otra pestaña se sigue diciendo, aunque llegue otra con el mismo nombre", () => {
+  const inicial = cargarRecetasIniciales(almacen, []);
+  const otraPestana = new SincronizadorRecetas(almacen, inicial);
+  const [primera, segunda] = JSON.parse(almacen.getItem("taphaus_bitacora_recetas_v1")!);
+  const nueva = { ...primera, id: "lote-nuevo", notasCervecero: "no es la misma" };
+  const f = otraPestana.recibir(inicial.recetas, JSON.stringify([nueva, segunda]))!;
+  assert.deepEqual([f.borradas, f.actualizadas], [[primera.nombre], [primera.nombre]]);
+});
