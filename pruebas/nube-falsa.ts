@@ -51,7 +51,7 @@ export function nubeFalsa() {
   const llaves = new Map<string, string>();       // llave de acceso → correo
   const renovaciones = new Map<string, string>(); // llave de renovación → correo
   let n = 0;
-  const tablas = tablasFalsas(cervecerias);
+  const tablas = tablasFalsas(cervecerias, epocas);
 
   function sesionPara(correo: string) {
     const acceso = `acceso-${++n}`, renovar = `renovar-${n}`;
@@ -93,11 +93,6 @@ export function nubeFalsa() {
     const mias = cervecerias.filter((c) => c.creado_por === usuarioDe(correo));
     const deTablas = tablas.responder(p, usuarioDe(correo));
     if (deTablas) return deTablas;
-    if (p.ruta === "/rest/v1/cerveceria_cambios") {
-      const clave = p.consulta.get("brewery_id")?.replace("eq.", "") ?? "";
-      const epoca = epocas.get(clave);
-      return json(epoca && mias.some((c) => c.id === clave) ? [{ brewery_id: clave, ultimo: 1, epoca }] : []);
-    }
     if (p.ruta === "/rest/v1/rpc/crear_cerveceria") {
       const previa = mias.find((c) => c.local_id === p.cuerpo?.p_local_id);
       return previa

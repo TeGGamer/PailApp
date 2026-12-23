@@ -50,7 +50,7 @@ interface Peticion {
   cuerpo: Record<string, unknown> | null;
 }
 
-export function tablasFalsas(cervecerias: FilaFalsa[]) {
+export function tablasFalsas(cervecerias: FilaFalsa[], epocas: Map<string, string>) {
   const recetas: FilaFalsa[] = [];
   const baches: FilaFalsa[] = [];
   const lineas: FilaFalsa[] = [];
@@ -60,6 +60,8 @@ export function tablasFalsas(cervecerias: FilaFalsa[]) {
   /** `cervecería usuario` → rol; null: lo sacaron. Sin entrada, quien la creó es `owner`. */
   const roles = new Map<string, "owner" | "cervecero" | "lectura" | null>();
   let n = 0;
+  /** Lo más que se entrega de una vez, también de líneas: el `max_rows` del servidor. */
+  const limites = { maximo: 1000 };
 
   const rol = (cerveceria: unknown, usuario: string) => {
     const clave = `${cerveceria} ${usuario}`;
@@ -97,12 +99,45 @@ export function tablasFalsas(cervecerias: FilaFalsa[]) {
       ? rol(f.id, usuario) !== null || (f.creado_por === usuario && f.fundada_en === null)
       : rol(f.brewery_id, usuario) !== null);
     for (const [columna, valor] of p.consulta) {
-      if (!["select", "order", "limit"].includes(columna)) {
-        visibles = visibles.filter((f) => String(f[columna]) === valor.replace(/^eq\./, ""));
-      }
+      if (["select", "order", "limit"].includes(columna)) continue;
+      const [operador, ...resto] = valor.split(".");
+      const con = resto.join(".");
+      visibles = visibles.filter((f) => (operador === "gt" ? Number(f[columna]) > Number(con) : String(f[columna]) === con));
     }
-    const conLineas = p.consulta.get("select")?.includes("bache_insumos");
-    return json(visibles.map((f) => (conLineas ? { ...f, bache_insumos: lineas.filter((l) => l.batch_id === f.id) } : f)));
+    const orden = p.consulta.get("order")?.replace(".asc", "");
+    if (orden) visibles = [...visibles].sort((a, b) => Number(a[orden]) - Number(b[orden]));
+    visibles = visibles.slice(0, Math.min(Number(p.consulta.get("limit") ?? Infinity), limites.maximo));
+    return json(visibles.map((f) => conLoPedido(f, p.consulta.get("select") ?? "*")));
+  }
+
+  /** Lo que se pide junto a cada fila: sus líneas y los ids locales, que la fila no guarda. */
+  function conLoPedido(f: FilaFalsa, select: string) {
+    const fila = { ...f };
+    if (select.includes("bache_insumos(")) {
+      fila.bache_insumos = lineas.filter((l) => l.batch_id === f.id).slice(0, limites.maximo).map((l) => {
+        if (!select.includes("insumos_propios(local_id)")) return l;
+        const propio = insumos.find((i) => i.id === l.custom_ingredient_id);
+        return { ...l, insumos_propios: propio ? { local_id: propio.local_id } : null };
+      });
+    }
+    if (select.includes("total:bache_insumos(count)")) {
+      // La cuenta no la recorta el máximo de filas.
+      fila.total = [{ count: lineas.filter((l) => l.batch_id === f.id).length }];
+    }
+    if (select.includes("recetas(local_id)")) {
+      const receta = recetas.find((r) => r.id === f.recipe_id);
+      fila.recetas = receta ? { local_id: receta.local_id } : null;
+    }
+    return fila;
+  }
+
+  /** La fila del contador aparece con el primer cambio. `epoca` solo la cambia quien restaura. */
+  function cambios(p: Peticion, usuario: string) {
+    const clave = p.consulta.get("brewery_id")?.replace("eq.", "") ?? "";
+    const existe = epocas.has(clave) || contadores.has(clave);
+    return json(existe && rol(clave, usuario) !== null
+      ? [{ brewery_id: clave, ultimo: contadores.get(clave) ?? 1, epoca: epocas.get(clave) ?? "epoca-0" }]
+      : []);
   }
 
   function altaReceta(valores: FilaFalsa, usuario: string) {
@@ -207,6 +242,21 @@ export function tablasFalsas(cervecerias: FilaFalsa[]) {
     lineas,
     insumos,
     roles,
+    limites,
+    /** El respaldo de la base: restaurarlo devuelve las filas y el contador, no la época. */
+    respaldo() {
+      return structuredClone({ recetas, baches, lineas, contadores, consecutivos });
+    },
+    restaurar(de: { recetas: FilaFalsa[]; baches: FilaFalsa[]; lineas: FilaFalsa[];
+      contadores: Map<string, number>; consecutivos: Map<string, number> }) {
+      for (const [tabla, filas] of [[recetas, de.recetas], [baches, de.baches], [lineas, de.lineas]] as const) {
+        tabla.splice(0, tabla.length, ...structuredClone(filas));
+      }
+      for (const [mapa, valores] of [[contadores, de.contadores], [consecutivos, de.consecutivos]] as const) {
+        mapa.clear();
+        for (const [k, v] of valores) mapa.set(k, v);
+      }
+    },
     /** Un cambio hecho por otro equipo, o a mano en la base: los triggers corren igual. */
     tocar(id: unknown, cambios: FilaFalsa) {
       const fila = baches.find((b) => b.id === id)!;
@@ -216,6 +266,7 @@ export function tablasFalsas(cervecerias: FilaFalsa[]) {
     responder(p: Peticion, usuario: string): Response | null {
       const camino = p.ruta.replace("/rest/v1/", "");
       if (p.metodo === "GET" && ["baches", "recetas", "cervecerias"].includes(camino)) return leer(camino, p, usuario);
+      if (p.metodo === "GET" && camino === "cerveceria_cambios") return cambios(p, usuario);
       if (p.metodo === "POST" && camino === "recetas") return altaReceta(p.cuerpo!, usuario);
       if (p.metodo === "PATCH" && camino === "baches") return cambioBache(p, p.cuerpo!, usuario);
       if (p.metodo === "POST" && camino === "rpc/registrar_bache") return registrar(p.cuerpo!, usuario);
