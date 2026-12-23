@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  borrarBache, cambiarBache, confirmarBacheDistinto, enlazarBacheExistente, registrarBache, type EntradaBache,
+  borrarBache, cambiarBache, confirmarBacheDistinto, registrarBache, type EntradaBache,
 } from "../lib/almacen-baches";
 import { asegurarSinCuenta, CambioDeCuenta, nuevaSinCuenta } from "../lib/almacen-cerveceria";
 import {
@@ -127,6 +127,5 @@ test("las dos respuestas a un posible duplicado también lo comprueban", async (
   await activar(base, "c-2");
   const antes = foto(base);
   await assert.rejects(() => confirmarBacheDistinto(ctx, "alta"), CambioDeCuenta);
-  await assert.rejects(() => enlazarBacheExistente(ctx, "alta", "s-1"), CambioDeCuenta);
   assert.equal(foto(base), antes);
 });

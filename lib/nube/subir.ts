@@ -48,6 +48,7 @@ export function crearSubida({ base, ...dependencias }: DependenciasSubida) {
 
   function guardado(que: Guardado, resultado: ResultadoEnvio): ResultadoEnvio {
     if (que === "guardada") return resultado;
+    if (que === "iguales") return { que: "subida" };
     return que === "cambio" ? { que: "parar", motivo: "cambio_cuenta" } : { que: "nada" };
   }
 

@@ -3,7 +3,9 @@ import { test } from "node:test";
 import { borrarBache, cambiarBache, leerBaches, registrarBache, type BacheLocal } from "../lib/almacen-baches";
 import { salirLocal } from "../lib/cuenta-local";
 import { CLAVE_AJUSTES, type AjustesLocales, type CerveceriaLocal } from "../lib/db/tipos-bd";
-import { porReleer, yaNoEsta } from "../lib/sync-local";
+import { copiaLocal, restaurarLocal } from "../lib/respaldo-local";
+import { porReleer, resolver, yaNoEsta } from "../lib/sync-local";
+import { baseEnMemoria } from "./base-en-memoria";
 import { leerCola } from "../lib/almacen-insumos-propios";
 import { ALTA, BAJA, BETO, C1, CLAVE, entrada, equipo, es, OTRA, uuid, type Equipo } from "./equipo-sync";
 import { json, nubeFalsa, type Peticion } from "./nube-falsa";
@@ -541,4 +543,48 @@ test("con la primera época se vuelve a pedir todo antes de decir que algo ya no
   assert.deepEqual([a.cuenta().epoca, a.cuenta().completa], ["epoca-0", false]);
   assert.equal(yaNoEsta(misBaches(a)[0], a.cuenta(), await leerCola(a.ctx)), false);
   assert.equal(nube.baches.length, 1);
+});
+
+test("si otro equipo volvió a subirlo con otro id, el que tiene cambios toma el nuevo y no los pierde", async () => {
+  const { a, b, nube, ids } = await alDia();
+  await cambiarBache(b.ctx, ids[0], { notasCata: "mía" }, C1);
+  const viejo = String(nube.baches[0].id);
+  for (const linea of nube.lineas) linea.batch_id = "s-nuevo";
+  nube.baches[0].id = "s-nuevo";
+  nube.tocar("s-nuevo", {});
+  nube.epocas.set(a.cerveceria, "e2");
+
+  assert.deepEqual(await b.bajada.bajar(), COMPLETA);
+  const [bache] = misBaches(b);
+  assert.deepEqual([bache.id, bache.notasCata, bache.releer], ["s-nuevo", "mía", true]);
+  assert.notEqual(bache.id, viejo);
+  assert.equal(((await leerCola(b.ctx))[0].payload as { id: string }).id, "s-nuevo");
+  // La copia de seguridad no lo da por dañado.
+  const copia = JSON.parse(JSON.stringify((await copiaLocal(b.base)).copia));
+  const restaurado = await restaurarLocal(baseEnMemoria(), copia);
+  assert.deepEqual([restaurado.descartados, restaurado.entraron.baches], [[], 1]);
+  assert.deepEqual(await b.subida.subir(C1), { que: "anotada", estado: "conflicto" });
+  // Y lo elegido después sale sobre la fila nueva.
+  const [op] = await leerCola(b.ctx);
+  const estado = op.sincronizacion as unknown as { nube: BacheLocal };
+  b.base.retocar<{ sincronizacion: { nube: BacheLocal } }>("cola", (f) => {
+    f[0].sincronizacion.nube = { ...estado.nube, id: viejo };
+  });
+  await resolver(b.base, { localId: ids[0], operaciones: [C1], revision: estado.nube.origen!.revision }, "equipo", OTRA);
+  assert.deepEqual(await b.subida.subir(OTRA), { que: "subida" });
+  assert.equal(nube.baches[0].notas_cata, "mía");
+});
+
+test("las páginas descartadas se cuentan seguidas, no en total", async () => {
+  const { b, nube } = await dosEquipos(5);
+  let n = 0;
+  b.nube.interceptar = (p) => {
+    if (!porPagina(p)) return undefined;
+    // Una de cada dos: otra pestaña movió la marca sin saltarse nada.
+    if (++n % 2) b.base.retocar<CerveceriaLocal>("cervecerias", (f) => { f[0].marca += 0.5; });
+    p.consulta.set("limit", "1");
+    return nube.normal(p);
+  };
+  assert.deepEqual(await b.bajada.bajar(), COMPLETA);
+  assert.equal(misBaches(b).length, 5);
 });

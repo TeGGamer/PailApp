@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  borrarBache, cambiarBache, confirmarBacheDistinto, enlazarBacheExistente, leerBaches, PosibleDuplicado,
+  borrarBache, cambiarBache, confirmarBacheDistinto, leerBaches, PosibleDuplicado,
   registrarBache, type EntradaBache,
 } from "../lib/almacen-baches";
 import {
@@ -47,7 +47,6 @@ const rechazo = { estado: "rechazada", motivo: "sin_permiso", mensaje: "sin acce
 
 const op = async (ctx: Contexto, id: string) => (await leerCola(ctx)).find((o) => o.operacionId === id)!;
 const ids = async (ctx: Contexto) => (await leerCola(ctx)).map((o) => o.operacionId);
-const idDe = (o: OperacionCola) => (o.payload as { id: string }).id;
 
 async function trabar(ctx: Contexto, operacionId: string) {
   const bache = await registrarBache(ctx, base, operacionId);
@@ -76,36 +75,6 @@ test("dos pestañas: dos altas a la vez no repiten número ni se saltan el aviso
   assert.deepEqual(dobles.map((r) => r.status), ["fulfilled", "rejected"]);
   assert.ok((dobles[1] as PromiseRejectedResult).reason instanceof PosibleDuplicado);
   assert.equal((await leerBaches(otro)).length, 1);
-});
-
-test("dos pestañas: un rechazo no se reactiva mientras la otra enlaza", async () => {
-  for (const rechazoPrimero of [false, true]) {
-    const ctx = contexto();
-    const bache = await trabar(ctx, "a");
-    await cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "c");
-    const enlazar = () => enlazarBacheExistente(ctx, "a", "s1");
-    const rechazar = () => registrarResultado({ ...ctx }, "c", rechazo);
-    await Promise.all(rechazoPrimero ? [rechazar(), enlazar()] : [enlazar(), rechazar()]);
-    const c = await op(ctx, "c");
-    assert.equal(c.sincronizacion.estado, "rechazada", `rechazo primero: ${rechazoPrimero}`);
-    assert.equal(idDe(c), "s1");
-    assert.deepEqual(await operacionesPendientes(ctx), []);
-  }
-});
-
-test("dos pestañas: de dos decisiones sobre el mismo duplicado vale una sola", async () => {
-  for (const enlazarPrimero of [false, true]) {
-    const ctx = contexto();
-    const bache = await trabar(ctx, "a");
-    const confirmar = () => confirmarBacheDistinto(ctx, "a");
-    const enlazar = () => enlazarBacheExistente({ ...ctx }, "a", "s1");
-    const hechas = await Promise.allSettled(enlazarPrimero ? [enlazar(), confirmar()] : [confirmar(), enlazar()]);
-    assert.deepEqual(hechas.map((r) => r.status), ["fulfilled", "rejected"]);
-    await borrarBache(ctx, bache.localId, "baja");
-    // Si el alta sigue viva, la baja no puede apuntar al bache de otra persona.
-    assert.equal(idDe(await op(ctx, "baja")), enlazarPrimero ? "s1" : "");
-    assert.equal((await op(ctx, "a")).sincronizacion.estado, enlazarPrimero ? "sincronizado" : "pendiente");
-  }
 });
 
 test("dos pestañas: dos ediciones a la vez del mismo bache quedan las dos", async () => {
@@ -316,18 +285,6 @@ test("reintentar una edición absorbida y ya sincronizada no la aplica otra vez"
   await registrarResultado(ctx, "c2", { estado: "sincronizado" });
   assert.equal((await cambiarBache(ctx, bache.localId, { notasCata: "1" }, "c1")).notasCata, "2");
   assert.deepEqual(await ids(ctx), ["alta", "c2"]);
-});
-
-test("«es este» funciona con operaciones posteriores sin payload y limpia el alta", async () => {
-  const ctx = contexto();
-  const bache = await trabar(ctx, "alta");
-  await cambiarBache(ctx, bache.localId, { notasCata: "1" }, "c1");
-  await registrarResultado(ctx, "c1", { estado: "sincronizado" });
-  await cambiarBache(ctx, bache.localId, { notasCata: "2" }, "c2");
-  await enlazarBacheExistente(ctx, "alta", "s1");
-  assert.equal((await op(ctx, "alta")).payload, null);
-  assert.equal((await op(ctx, "c1")).payload, null);
-  assert.equal(idDe(await op(ctx, "c2")), "s1");
 });
 
 /* ───────── La transacción, los errores y el navegador ───────── */

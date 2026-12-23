@@ -178,7 +178,7 @@ export interface EntradaBache {
   trazasNota?: string;
 }
 
-function resumen(b: Pick<BacheRegistrado, "nombreReceta" | "fechaCoccion" | "litrosPlanMl" | "estado">) {
+export function resumen(b: Pick<BacheRegistrado, "nombreReceta" | "fechaCoccion" | "litrosPlanMl" | "estado">) {
   return `${b.fechaCoccion} · ${b.nombreReceta} · ${b.litrosPlanMl} ml · ${b.estado}`;
 }
 
@@ -276,30 +276,6 @@ export function confirmarBacheDistinto(ctx: ContextoLocal, operacionId: string):
     };
     op.sincronizacion = { estado: "pendiente" };
     const registro = { ...previo, confirmadoDistintoDe: sumar(previo.confirmadoDistintoDe) };
-    lista[lista.indexOf(previo)] = registro;
-    return registro;
-  });
-}
-
-/** «Es este»: el registro local pasa a apuntar al bache del servidor y el alta no se envía más. */
-export function enlazarBacheExistente(ctx: ContextoLocal, operacionId: string, batchId: string): Promise<BacheLocal> {
-  return transaccion(ctx.base, ["baches", "cola", "cervecerias", "ajustes"], "readwrite", (filas) => {
-    exigirVisible(filas, ctx.cerveceria);
-    const { cola, op, lista, previo, candidatos } = operacionTrabada(ctx, filas, operacionId);
-    if (!candidatos.some((c) => c.batchId === batchId)) throw new Error("Ese bache no está entre los candidatos.");
-    // La baja que quedó en cola llevaría este id y borraría en el servidor el bache de otra persona.
-    if (previo.deletedAt) throw new Error("El bache local está dado de baja: no se puede enlazar.");
-    if (lista.some((b) => b !== previo && pertenece(ctx, b.breweryId) && b.id === batchId)) {
-      throw new Error("Ese bache del servidor ya lo tiene otro bache local.");
-    }
-    for (const posterior of cola.slice(cola.indexOf(op) + 1)) {
-      if (!pertenece(ctx, posterior.breweryId) || posterior.entidad !== "bache" || posterior.localId !== op.localId) continue;
-      const payload = posterior.payload as { id?: string } | null;   // null: ya sincronizada
-      if (payload?.id === "") posterior.payload = { ...payload, id: batchId };
-    }
-    op.sincronizacion = { estado: "sincronizado" };
-    op.payload = null;
-    const registro = { ...previo, id: batchId };
     lista[lista.indexOf(previo)] = registro;
     return registro;
   });
