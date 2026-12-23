@@ -5,7 +5,7 @@
  */
 import { cerveceriaVisible, nuevaSinCuenta } from "./almacen-cerveceria";
 import { PREFIJO_STORAGE } from "./almacen-recetas";
-import type { BacheLocal } from "./almacen-baches";
+import { CANTIDAD_MINIMA, type BacheLocal } from "./almacen-baches";
 import type { FilaCola } from "./almacen-insumos-propios";
 import { ErrorAlmacenLocal, NOMBRE_BASE, transaccion, type BaseLocal, type Filas } from "./db/base-local";
 import {
@@ -156,7 +156,7 @@ function insumoValido(r: Obj) {
 function lineaValida(l: unknown) {
   return obj(l) && uno(l.tipo, TIPOS_LINEA_BACHE) && oNulo(l.insumoCatalogoId, (v) => texto(v, 200)) &&
     oNulo(l.customIngredientLocalId, (v) => texto(v, 100)) && lleno(l.nombre, LIMITES_TEXTO.nombreInsumo) &&
-    typeof l.esPropio === "boolean" && numero(l.cantidad) && (l.cantidad as number) > 0 &&
+    typeof l.esPropio === "boolean" && numero(l.cantidad) && (l.cantidad as number) >= CANTIDAD_MINIMA &&
     uno(l.unidad, UNIDADES_LINEA) && oNulo(l.uso, (v) => uno(v, USOS_LINEA)) && uno(l.etapa, ETAPAS_INSUMO) &&
     oNulo(l.diaRelativo, (v) => entero(v) && (v as number) <= DIA_RELATIVO_MAX) && oNulo(l.minutos, numero) &&
     oNulo(l.alfaAcidos, numero) && oNulo(l.lovibond, numero) && oNulo(l.atenuacionPct, numero) &&
@@ -170,12 +170,14 @@ const lineas = (x: unknown) => Array.isArray(x) && x.length <= 500 && x.every(li
 function bacheValido(r: Obj) {
   const opcionales = ["litrosFermentadorRealesMl", "ogReal", "fgReal", "abvReal", "phMaceradoReal",
     "eficienciaRealPct", "litrosLoteMl", "mermaFermentadorMl", "mermaEnvasadoMl"];
-  const textosOpcionales = ["recipeId", "codigo", "estiloNombre", "fechaEmpaque", "coccionLocalId",
-    "mermaConfirmadaPor", "mermaConfirmadaPorNombre", "mermaConfirmadaEn", "creadoPor", "recipeLocalId"];
+  const textosOpcionales = ["recipeId", "codigo", "fechaEmpaque",
+    "mermaConfirmadaPor", "mermaConfirmadaPorNombre", "mermaConfirmadaEn", "creadoPor"];
   return sincronizable(r) && opcionales.every((k) => oNulo(r[k], numero)) &&
     textosOpcionales.every((k) => oNulo(r[k], (v) => texto(v, 200))) &&
     oNulo(r.numeroBache, entero) && oNulo(r.anio, entero) && texto(r.numeroProvisional, 60) &&
-    lleno(r.nombreReceta, 2000) && texto(r.estiloId, 200) &&
+    // Los topes de la base, como al registrar (`almacen-baches.ts`): con más, no subiría nunca.
+    lleno(r.nombreReceta, 200) && texto(r.estiloId, 80) && oNulo(r.estiloNombre, (v) => texto(v, 120)) &&
+    oNulo(r.recipeLocalId, (v) => texto(v, 100)) && oNulo(r.coccionLocalId, (v) => texto(v, 100)) &&
     oNulo(r.estiloPropioNombre, (v) => texto(v, LIMITES_TEXTO.estiloPropioNombre)) && uno(r.estado, ESTADOS_BACHE) &&
     fecha(r.fechaCoccion) && textos(r.confirmadoDistintoDe) && entero(r.litrosPlanMl) && (r.litrosPlanMl as number) > 0 &&
     numero(r.ogPlan) && numero(r.fgPlan) && numero(r.ibuReal) && numero(r.srm) && esCodigoMoneda(r.moneda) &&
