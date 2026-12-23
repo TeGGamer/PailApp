@@ -32,6 +32,8 @@ export type ResultadoBajada =
     que: "parar";
     motivo: "sin_sesion" | "otro_usuario" | "sin_red" | "cambio_cuenta" | "sin_acceso" | "lineas_cortadas" | "nube";
     codigo?: string;
+    /** Se arregla solo: la próxima vuelta lo intenta. */
+    pasajero?: true;
   };
 
 type Parada = Extract<ResultadoBajada, { que: "parar" }>;
@@ -47,8 +49,8 @@ class Alto extends Error {
   }
 }
 
-const parar = (motivo: Parada["motivo"], codigo?: string) =>
-  new Alto({ que: "parar", motivo, ...(codigo && { codigo }) });
+const parar = (motivo: Parada["motivo"], codigo?: string, pasajero?: boolean) =>
+  new Alto({ que: "parar", motivo, ...(codigo && { codigo }), ...(pasajero && { pasajero: true as const }) });
 
 type BacheBajado = FilaBache & { total: [{ count: number }] };
 
@@ -67,17 +69,22 @@ const formaMembresia: Forma<{ id: string; archivada_en: string | null }> = (c) =
   return fila && (fila.archivada_en === null || typeof fila.archivada_en === "string") ? fila : null;
 };
 
-export function crearBajada({ base, ...dependencias }: DependenciasPedir & { base: BaseLocal }) {
+export function crearBajada({ base, seguir = () => true, ...dependencias }: DependenciasPedir & {
+  base: BaseLocal;
+  /** Se pregunta antes de cada petición: con false la bajada se para. */
+  seguir?: () => boolean;
+}) {
   const pedirComo = crearPedirComo(dependencias);
 
   /** Cada petición: la cuenta sigue abierta, y va con la llave de su usuario. */
   async function leer<T>(cuenta: Bajada, consulta: (cliente: ClienteNube, datos: DatosContexto) => Promise<Resultado<T>>) {
-    if ((await estadoBajada(base))?.activa !== cuenta.activa) throw parar("cambio_cuenta");
+    if (!seguir() || (await estadoBajada(base))?.activa !== cuenta.activa) throw parar("cambio_cuenta");
     const r = await pedirComo(cuenta.usuarioId, consulta);
     if (r.clase === "ok") return r.datos;
     const f = r as Fallo;
     if (f.codigo === "sin_red") throw parar("sin_red");
-    throw parar(f.codigo === "PGRST301" || f.sigue === "renovar_sesion" ? "sin_sesion" : "nube", f.codigo);
+    if (f.codigo === "PGRST301" || f.sigue === "renovar_sesion") throw parar("sin_sesion", f.codigo);
+    throw parar("nube", f.codigo, f.sigue === "reintentar");
   }
 
   /**
@@ -151,7 +158,7 @@ export function crearBajada({ base, ...dependencias }: DependenciasPedir & { bas
       else if (!filas.length) return { que: "completa" };
       else descartadas = 0;                    // solo cuentan las seguidas
     }
-    throw parar("nube", "no_se_asienta");
+    throw parar("nube", "no_se_asienta", true);
   }
 
   async function releerTodo(inicio: Bajada): Promise<ResultadoBajada> {
@@ -183,7 +190,7 @@ export function crearBajada({ base, ...dependencias }: DependenciasPedir & { bas
       if (que === "cambio") throw parar("cambio_cuenta");
       if (que !== "movida") return { que };
     }
-    throw parar("nube", "no_se_asienta");
+    throw parar("nube", "no_se_asienta", true);
   }
 
   async function correr<T>(

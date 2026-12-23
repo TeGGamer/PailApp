@@ -54,6 +54,19 @@ const abierta = (o: OperacionCola) => o.sincronizacion.estado !== "sincronizado"
 const abiertasDe = (cola: FilaCola[], clave: string, localId: string) =>
   cola.filter((o) => o.breweryId === clave && o.entidad === "bache" && o.localId === localId && abierta(o));
 
+/** La cuenta abierta y sus operaciones de baches sin cerrar; null: no hay cuenta. */
+export function colaAbierta(base: BaseLocal): Promise<{ activa: string; abiertas: OperacionCola[] } | null> {
+  return transaccion(base, ["cola", "cervecerias", "ajustes"], "readonly", (filas) => {
+    const cuenta = cerveceriaVisible(filas);
+    if (!cuenta?.usuarioId) return null;
+    return {
+      activa: cuenta.clave,
+      abiertas: (filas.cola as FilaCola[])
+        .filter((o) => o.breweryId === cuenta.clave && o.entidad === "bache" && abierta(o)),
+    };
+  });
+}
+
 /** Las operaciones de baches de la cuenta abierta que esperan salir, en el orden de la cola. */
 export function porSubir(base: BaseLocal): Promise<string[]> {
   return transaccion(base, ["cola", "cervecerias", "ajustes"], "readonly", (filas) => {
