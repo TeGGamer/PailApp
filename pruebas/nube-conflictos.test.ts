@@ -9,9 +9,11 @@ import {
 } from "../lib/almacen-baches";
 import { leerCola, type FilaCola } from "../lib/almacen-insumos-propios";
 import { opcionesDe, type Eleccion } from "../lib/conflicto";
-import { type AjustesLocales } from "../lib/db/tipos-bd";
+import { salirLocal } from "../lib/cuenta-local";
+import { type AjustesLocales, type CerveceriaLocal } from "../lib/db/tipos-bd";
+import type { FilaBache } from "../lib/nube/respuestas";
 import { copiaLocal, restaurarLocal } from "../lib/respaldo-local";
-import { descartar, enlazar, resolver } from "../lib/sync-local";
+import { descartar, enlazar, resolver, yaNoEsta } from "../lib/sync-local";
 import { baseEnMemoria } from "./base-en-memoria";
 import { ALTA, BAJA, C1, entrada, equipo, es, OTRA, uuid, type Equipo } from "./equipo-sync";
 import { json, type Peticion } from "./nube-falsa";
@@ -550,4 +552,78 @@ test("una copia de seguridad con un conflicto de «es este» o ya resuelto se re
     const r = await restaurarLocal(otra, JSON.parse(JSON.stringify((await copiaLocal(e.base)).copia)));
     assert.deepEqual([r.descartados, r.entraron.baches], [[], 1], `resuelto: ${resuelto}`);
   }
+});
+
+/* ───────── Los de la revisión de la 6c ───────── */
+
+test("borrado en los dos con el conflicto ya abierto: elegir «lo de este equipo» no lo revive", async () => {
+  const e = await chocado({ notasCata: "mía" }, borrado);
+  await borrarBache(e.ctx, e.localId, BAJA);
+  assert.deepEqual(await elegir(e, "equipo"), RESUELTA);
+  assert.deepEqual(await abiertas(e), []);
+  assert.notEqual((await leerBaches(e.ctx, true))[0].deletedAt, null);
+  assert.equal(await e.subida.subirCola(), null);
+  assert.equal(parches(e).length, 0);
+});
+
+test("es este no enlaza con un candidato que aquí ya se bajó como borrado, aunque la lectura sea de antes", async () => {
+  const e = await duplicado();
+  await e.bajada.bajar();
+  const [fila] = e.nube.baches;
+  const vieja = structuredClone(fila) as unknown as FilaBache;
+  vieja.bache_insumos = [];
+  // Otra pestaña baja el borrado entre la lectura de la fila y el enlace.
+  e.base.retocar<BacheLocal>("baches", (f) => {
+    Object.assign(f.find((b) => b.id === e.id)!, { deletedAt: borrado.deleted_at, version: vieja.version + 1 });
+  });
+  const antes = misBaches(e).length;
+  const sello = { activa: e.cerveceria, epoca: e.cuenta().epoca };
+  assert.equal(await enlazar(e.base, sello, OTRA, e.id, vieja, NUEVA), "ya_no_esta");
+  assert.equal(misBaches(e).length, antes);
+  assert.equal((await e.sinc(OTRA)).estado, "pendiente");
+});
+
+test("descartado y la nube restaurada sin él antes de releer: avisa que ya no está y no se quita", async () => {
+  const e = await rechazado();
+  await descartar(e.base, await visto(e));
+  e.nube.baches.length = 0;
+  e.nube.epocas.set(e.cerveceria, "e2");
+  assert.deepEqual(await e.bajada.bajar(), { que: "completa" });
+  assert.equal(yaNoEsta(misBaches(e)[0], e.cuenta(), await leerCola(e.ctx)), true);
+});
+
+test("descartado y sin releer: salir no lo quita y la copia de seguridad lo admite", async () => {
+  const e = await rechazado();
+  await descartar(e.base, await visto(e));
+  const copia = JSON.parse(JSON.stringify((await copiaLocal(e.base)).copia));
+  const restaurado = await restaurarLocal(baseEnMemoria(), copia);
+  assert.deepEqual([restaurado.descartados, restaurado.entraron.baches], [[], 1]);
+  assert.deepEqual(await salirLocal(e.base, e.cerveceria, e.cuenta().epoca), { quitados: 0, ocultos: 1 });
+});
+
+test("descartado, la bajada pisa el registro aunque la versión sea la misma", async () => {
+  const e = await rechazado();
+  await descartar(e.base, await visto(e));
+  e.base.retocar<CerveceriaLocal>("cervecerias", (f) => { f[0].marca = 0; });
+  await e.bajada.bajar();
+  assert.equal((await e.bache()).notasCata, "");
+});
+
+test("si cambió una operación y no la cantidad, se vuelve a mostrar", async () => {
+  const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+  await cambiarBache(e.ctx, e.localId, { notasProceso: "uno" }, C2);
+  const mostrado = await visto(e);
+  await cambiarBache(e.ctx, e.localId, { notasProceso: "dos" }, uuid(7));
+  assert.equal((await visto(e)).operaciones.length, mostrado.operaciones.length);
+  const antes = foto(e);
+  assert.deepEqual(await resolver(e.base, mostrado, "nube"), VOLVER);
+  assert.equal(foto(e), antes);
+});
+
+test("es este con los datos iguales cierra también lo que venía detrás", async () => {
+  const e = await duplicado();
+  await cambiarBache(e.ctx, e.localId, { notasCata: "" }, C1);
+  assert.equal((await abiertas(e)).length, 2);
+  assert.deepEqual(await e.bajada.esEste(OTRA, e.id), { que: "enlazado" });
+  assert.deepEqual(await abiertas(e), []);
 });

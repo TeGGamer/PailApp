@@ -183,3 +183,13 @@ test("se cierra solo borrado en los dos, o activo en los dos con los 8 iguales",
   assert.equal(await caso({ deletedAt: ya }, {}), false);
   assert.equal(await caso({}, { deletedAt: ya }), false);
 });
+
+test("borrado en los dos lados no deja nada que elegir, y sigue borrado", async () => {
+  const b = await registrado;
+  const local = { ...b, ...todos, deletedAt: "2026-12-11T00:00:00+00:00" } as BacheLocal;
+  const nube = { ...b, deletedAt: "2026-12-12T00:00:00+00:00" };
+  assert.deepEqual(opcionesDe(local, nube), { borrado: null, datos: [] });
+  const queda = resultado(local, nube, "equipo");
+  assert.ok("datos" in queda);
+  assert.deepEqual([queda.deletedAt, queda.datos.notasCata], [nube.deletedAt, nube.notasCata]);
+});

@@ -270,7 +270,7 @@ const sinCerrar = (cola: FilaCola[], clave: string, localId: string) => abiertas
 /** Cómo queda un registro sin nada en cola al llegar su fila: una vieja nunca pisa una nueva. */
 function comoBajada(previo: BacheLocal | undefined, fila: FilaBache, epoca: string | null): BacheLocal {
   // Tras restaurar, la versión de la nube puede ser menor.
-  return !previo || previo.origen?.epoca !== epoca || fila.version > previo.version
+  return !previo || previo.origen?.epoca !== epoca || !previo.origen.revision || fila.version > previo.version
     ? deFilaBache(fila, { epoca, previo })
     : previo;
 }
@@ -343,7 +343,7 @@ export function guardarRelectura(base: BaseLocal, sello: Sello, localId: string,
     if (!previo || previo.id !== fila.id || sinCerrar(filas.cola as FilaCola[], cuenta.clave, localId)) {
       return "guardada";
     }
-    const nueva = previo.origen?.epoca !== sello.epoca || fila.version > previo.version;
+    const nueva = previo.origen?.epoca !== sello.epoca || !previo.origen.revision || fila.version > previo.version;
     if (!nueva && previo.origen?.revision !== fila.revision) return "guardada";
     const registro = nueva ? deFilaBache(fila, { epoca: sello.epoca, previo }) : previo;
     delete registro.releer;
@@ -467,8 +467,10 @@ export function descartar(base: BaseLocal, visto: Mostrado): Promise<Exclude<Res
     if (abiertas[0].sincronizacion.estado !== "rechazada") return { que: "volver_a_mostrar" as const };
     abiertas.forEach(cerrar);
     baches[posicion].releer = true;
-    // Sin base, la relectura o la bajada pisan el registro aunque la versión de la nube sea la misma.
-    delete baches[posicion].origen;
+    // Sin revisión, la relectura o la bajada pisan el registro aunque la versión de la nube sea la misma.
+    // La época se queda: con ella se sabe si la nube ya no lo tiene.
+    const { origen } = baches[posicion];
+    if (origen) baches[posicion].origen = { epoca: origen.epoca, revision: "" };
     return { que: "resuelta" as const };
   });
 }
@@ -515,6 +517,11 @@ export function enlazar(
       ?? baches.find((b) => b !== local && suyos(b) && b.localId === fila.local_id);
     if (bajado && sinCerrar(cola, cuenta.clave, bajado.localId)) return "cambios_sin_subir";
     const nube = comoBajada(bajado, fila, sello.epoca);
+    // Aquí ya se bajó que lo borraron, después de leer la fila.
+    if (nube.deletedAt !== null) {
+      alta.sincronizacion = { estado: "pendiente" };
+      return "ya_no_esta";
+    }
     const mias = abiertasDe(cola, cuenta.clave, local.localId);
     let registro = nube;
     if (mismosOcho(local, nube)) {
