@@ -874,22 +874,33 @@ test("una lectura que llega tarde no pisa a una más nueva", async () => {
   assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
 });
 
-test("si otra pestaña cambia de cuenta justo al final, no se dice «sincronizado» de la nueva", async () => {
-  const lecturas = async (antesDe: number) => {
+/** Una vuelta en la que `hacer` pasa justo antes de la lectura de las cuentas número `antesDe`. */
+async function conCambioEnLectura(hacer: (c: Equipo) => void) {
+  const vuelta = async (antesDe: number) => {
     const c = conCiclo();
     await c.ciclo.alAbrir();
     const ejecutar = c.base.ejecutar;
     let n = 0;
     c.base.ejecutar = (tablas, modo, trabajo) => {
-      if (tablas.includes("baches") && tablas.includes("cola") && ++n === antesDe) entrarAOtra(c);
+      if (tablas.includes("baches") && tablas.includes("cola") && ++n === antesDe) hacer(c);
       return ejecutar(tablas, modo, trabajo);
     };
     await c.ciclo.cadaMinuto();
     return { n, estado: c.ciclo.estado().que };
   };
   // La última lectura de una vuelta es la que publica cómo terminó.
-  const { n } = await lecturas(0);
-  assert.equal((await lecturas(n)).estado, "subiendo");
+  const { n } = await vuelta(0);
+  return (await vuelta(n)).estado;
+}
+
+test("si otra pestaña cambia de cuenta justo al final, no se dice «sincronizado» de la nueva", async () => {
+  assert.equal(await conCambioEnLectura(entrarAOtra), "subiendo");
+});
+
+test("si al final la bajada ya no está completa, tampoco se dice «sincronizado»", async () => {
+  // Otra pestaña salió y volvió a entrar a la misma cuenta entre la bajada y la última lectura.
+  const aMedias = (c: Equipo) => c.base.retocar<CerveceriaLocal>("cervecerias", (f) => { f[0].completa = false; });
+  assert.equal(await conCambioEnLectura(aMedias), "subiendo");
 });
 
 /* ───────── Disparadores, reloj y esperas ───────── */

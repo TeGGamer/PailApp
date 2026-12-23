@@ -169,7 +169,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
       .map((o) => desconocidas.get(o.operacionId)).find((c) => c !== undefined);
     if (codigo !== undefined) return publicar({ que: "fallo", codigo, ...cuentas });
     if (cuentas.porDecidir) return publicar({ que: "decidir", ...cuentas });
-    publicar({ que: cuentas.porSubir ? "subiendo" : "sincronizado", ...cuentas });
+    publicar({ que: cuentas.porSubir || !cola.completa ? "subiendo" : "sincronizado", ...cuentas });
   });
 
   /**
