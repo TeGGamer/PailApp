@@ -31,7 +31,7 @@ import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 
 const NOMBRE_METODO = { lavado: "con lavado", "sin-lavado": "sin lavado" } as const;
 
-const NO_GUARDO = "El navegador no pudo guardar la medición.";
+const NO_GUARDO = "El navegador no pudo guardar el cambio.";
 
 /** Un aviso de `NO_GUARDO`: se olvida con el siguiente guardado que salga bien, no vuelve después. */
 function useAvisoGuardar() {
@@ -157,13 +157,13 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
   const aprendida = eficienciaAprendida(historial, metodo);
   const deHoy = coccion ? eficienciaValida(coccion) : null;
   const notas = coccion ? diagnosticoCoccion(coccion) : [];
-  /** `falloEn`: se intentó deshacer y el navegador no lo guardó (cuántos guardados iban). */
+  /** `falloEn`: el borrado o el «Deshacer» no se guardó (cuántos guardados iban). */
   const [borrada, setBorrada] = useState<{ coccion: CoccionRegistrada; falloEn: number | null } | null>(null);
   const guardados = useVecesGuardado();
   // «Empezar otra» con la memoria llena: se ve en pantalla, pero al recargar no está.
   const [falloOtra, anotarOtra] = useAvisoGuardar();
 
-  // «Deshacer» dura 10 segundos; si no se pudo guardar, espera a que se reintente.
+  // «Deshacer» dura 10 segundos; si algo no se pudo guardar, espera a que se reintente.
   useEffect(() => {
     if (!borrada || borrada.falloEn !== null) return;
     const id = window.setTimeout(() => setBorrada(null), 10_000);
@@ -297,7 +297,7 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
                       className="th-btn-icono shrink-0"
                       aria-label={`Borrar la cocción${numero === null ? "" : ` ${numero}`} del ${c.fecha} (${c.recetaNombre})`}
                       onClick={() => {
-                        if (borrarCoccion(c.id)) setBorrada({ coccion: c, falloEn: null });
+                        setBorrada({ coccion: c, falloEn: borrarCoccion(c.id) ? null : vecesGuardado() });
                       }}
                     >
                       <Trash2 className="w-5 h-5" />
