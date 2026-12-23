@@ -90,7 +90,8 @@ export function tablasFalsas(cervecerias: FilaFalsa[], epocas: Map<string, strin
     return !texto(b.nombre_receta, 200) || !texto(b.estilo_id, 80) || largo(b.notas_proceso) > 20_000 ||
       largo(b.notas_cata) > 20_000 || largo(b.resumen_agente) > 20_000 || largo(b.trazas_nota) > 300 ||
       fuera(b.abv_real, 0, 100) || fuera(b.og_real, 0.0001, 99) || fuera(b.fg_real, 0.0001, 99) ||
-      fuera(b.litros_fermentador_reales_ml, 0, 1e12) || !(Number(b.litros_plan_ml) > 0) || propioSinBase(b);
+      fuera(b.litros_fermentador_reales_ml, 0, 1e12) ||
+      fuera(b.eficiencia_real_pct ?? null, 0, 100) || !(Number(b.litros_plan_ml) > 0) || propioSinBase(b);
   }
 
   function leer(tabla: string, p: Peticion, usuario: string) {

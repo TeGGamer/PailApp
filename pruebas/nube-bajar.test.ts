@@ -528,3 +528,17 @@ test("un corte en cualquier petición no pierde ni repite: la vuelta siguiente t
   // Membresía, época, y por cada página (dos con filas y la vacía) las filas y la época.
   assert.equal(cortes, 8);
 });
+
+test("con la primera época se vuelve a pedir todo antes de decir que algo ya no está", async () => {
+  const { a, nube } = await dosEquipos(0);
+  await a.bajada.bajar();                        // cervecería nueva: vacía, sin época
+  assert.deepEqual([a.cuenta().epoca, a.cuenta().completa], [null, true]);
+  await registrarBache(a.ctx, entrada, ALTA);
+  await a.subida.subir(ALTA);
+
+  a.nube.interceptar = (p) => { if (porPagina(p)) throw new TypeError("fetch failed"); return undefined; };
+  assert.equal((await a.bajada.bajar()).que, "parar");
+  assert.deepEqual([a.cuenta().epoca, a.cuenta().completa], ["epoca-0", false]);
+  assert.equal(yaNoEsta(misBaches(a)[0], a.cuenta(), await leerCola(a.ctx)), false);
+  assert.equal(nube.baches.length, 1);
+});

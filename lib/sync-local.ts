@@ -217,14 +217,16 @@ export function anotarArchivada(base: BaseLocal, activa: string, archivadaEn: st
 }
 
 /**
- * La época que se ve en la nube. La primera vez solo se anota; si el equipo tenía otra (restauraron la
- * nube), la marca vuelve a 0 y se baja todo. Ningún registro se toca.
+ * La época que se ve en la nube. Al cambiar, lo bajado deja de estar completo hasta la próxima página
+ * vacía; si además el equipo tenía otra (restauraron la nube), la marca vuelve a 0 y se baja todo.
+ * Ningún registro se toca.
  */
 export function ponerEpoca(base: BaseLocal, sello: Sello, epoca: string | null): Promise<Paso> {
   return transaccion(base, ["cervecerias", "ajustes"], "readwrite", (filas): Paso => {
     const cuenta = cuentaDe(filas, sello);
     if (typeof cuenta === "string") return cuenta;
-    if (cuenta.epoca !== null) Object.assign(cuenta, { marca: 0, completa: false });
+    if (cuenta.epoca !== null) cuenta.marca = 0;
+    cuenta.completa = false;
     cuenta.epoca = epoca;
     return "guardada";
   });

@@ -491,3 +491,28 @@ test("la receta en blanco y las de ejemplo no registran bache: su id se repite e
   }
   assert.deepEqual([await leerBaches(ctx), await leerCola(ctx)], [[], []]);
 });
+
+const cocida = (litros: number, id = base.receta.id) => ({
+  id: `${id}|${base.fechaCoccion}`, recetaId: id, recetaNombre: "", fecha: base.fechaCoccion, potencial: 4500,
+  eficienciaPlanPct: 72, fermentador: { densidad: 1.05, litros, caliente: false },
+});
+
+test("una eficiencia medida fuera de 0 a 100 queda vacía en el bache: la base no la recibe", async () => {
+  const dentro = await registrarBache(contexto(), { ...base, coccion: cocida(60) as never });
+  assert.ok(dentro.eficienciaRealPct! > 0 && dentro.eficienciaRealPct! <= 100);
+  const fuera = await registrarBache(contexto(), { ...base, coccion: cocida(100) as never });
+  assert.equal(fuera.eficienciaRealPct, null);
+});
+
+test("el id de la receta tiene el tope de la base: 100, y 89 si hay cocción", async () => {
+  const con = (largo: number, conCoccion: boolean) => {
+    const id = "r".repeat(largo);
+    return registrarBache(contexto(), {
+      ...base, receta: { ...base.receta, id }, ...(conCoccion && { coccion: cocida(60, id) as never }),
+    });
+  };
+  await con(100, false);
+  await con(89, true);
+  await assert.rejects(() => con(101, false), /identificador de la receta/);
+  await assert.rejects(() => con(90, true), /identificador de la receta/);
+});

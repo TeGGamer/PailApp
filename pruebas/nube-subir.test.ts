@@ -508,3 +508,24 @@ test("un bache que venía de «sin cuenta» sube a la cervecería activa", async
   assert.deepEqual(await e.subida.subir(ALTA), { que: "subida" });
   assert.equal(e.nube.baches[0].brewery_id, e.cerveceria);
 });
+
+test("un número con más decimales que la base y la respuesta perdida no da conflicto", async () => {
+  const e = await subido();
+  await cambiarBache(e.ctx, e.localId, { ogReal: 1.01115 }, C1);
+  perder(e, es("PATCH", "baches"));
+  assert.deepEqual(await e.subida.subir(C1), { que: "anotada", estado: "error" });
+  assert.deepEqual(await e.subida.subir(C1), { que: "subida" });
+  assert.equal(e.nube.baches[0].og_real, 1.0112);
+});
+
+test("un bache con la eficiencia mal medida sube: la base solo admite de 0 a 100", async () => {
+  const e = equipo();
+  const coccion = {
+    id: `${entrada.receta.id}|${entrada.fechaCoccion}`, recetaId: entrada.receta.id, recetaNombre: "",
+    fecha: entrada.fechaCoccion, potencial: 4500, eficienciaPlanPct: 72,
+    fermentador: { densidad: 1.05, litros: 100, caliente: false },
+  };
+  await registrarBache(e.ctx, { ...entrada, coccion: coccion as never }, ALTA);
+  assert.deepEqual(await e.subida.subir(ALTA), { que: "subida" });
+  assert.equal(e.nube.baches[0].eficiencia_real_pct, null);
+});
