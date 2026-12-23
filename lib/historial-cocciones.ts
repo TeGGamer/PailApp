@@ -140,6 +140,32 @@ export function turnoDeCampos(previo: { id: string | undefined; turno: number },
   return { id, turno: previo.id === undefined ? previo.turno : previo.turno + 1 };
 }
 
+/** Lo que muestran los campos de un punto, y de qué medición guardada salió. */
+export interface CamposPunto {
+  guardada: MedicionPunto | undefined;
+  litros: number | null;
+  densidad: number | null;
+  caliente: boolean;
+}
+
+/** Vacíos hasta que alguien mida: lo esperado va al lado y nunca se anota solo. */
+export function camposDe(guardada: MedicionPunto | undefined, caliente: boolean): CamposPunto {
+  return {
+    guardada,
+    litros: guardada?.litros ?? null,
+    densidad: guardada?.densidad ?? null,
+    caliente: guardada?.caliente ?? caliente,
+  };
+}
+
+/**
+ * Se vuelven a leer cuando cambia lo guardado de ese punto (anotar, quitar, «Deshacer»). Lo escrito
+ * en un punto que sigue igual no se toca.
+ */
+export function releerCampos(campos: CamposPunto, guardada: MedicionPunto | undefined, caliente: boolean): CamposPunto {
+  return campos.guardada === guardada ? campos : camposDe(guardada, caliente);
+}
+
 export function borrarCoccion(id: string): boolean {
   return fijar(obtenerCocciones().filter((c) => c.id !== id));
 }

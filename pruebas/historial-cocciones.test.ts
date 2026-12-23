@@ -171,3 +171,25 @@ test("cambiar de cocción deja los campos en blanco; crear la primera no", () =>
   assert.equal(h.turnoDeCampos({ id: "a", turno: 3 }, undefined).turno, 4);
   assert.deepEqual(h.turnoDeCampos({ id: "a", turno: 3 }, "a"), { id: "a", turno: 3 });
 });
+
+test("«Deshacer» vuelve a traer a los campos lo guardado, y crear la primera no borra lo escrito", () => {
+  const sola: RecetaCervecera = { ...doble, id: "sola" };
+  const guardada = () => h.coccionesDeHoy(h.obtenerCocciones(), "sola").at(-1);
+  // «Al apagar» se mide en caliente por defecto; el fermentador, en frío.
+  const leer = (campos: ReturnType<typeof h.camposDe>, punto: "apagar" | "fermentador") =>
+    h.releerCampos(campos, guardada()?.[punto], punto === "apagar");
+  let fermentador = h.camposDe(undefined, false);
+  // Escrito en «Al apagar», todavía sin anotar.
+  const apagar = { ...h.camposDe(undefined, true), litros: 22 };
+  h.anotarMedicion(sola, 1.05, "fermentador", medida(20));
+  fermentador = leer(fermentador, "fermentador");
+  assert.deepEqual([fermentador.litros, fermentador.densidad], [20, 1.05]);
+  assert.equal(leer(apagar, "apagar"), apagar);
+  const borrada = guardada()!;
+  h.borrarCoccion(borrada.id);
+  fermentador = leer(fermentador, "fermentador");
+  assert.deepEqual([fermentador.litros, fermentador.densidad, fermentador.caliente], [null, null, false]);
+  h.restaurarCoccion(borrada);
+  fermentador = leer(fermentador, "fermentador");
+  assert.deepEqual([fermentador.litros, fermentador.densidad], [20, 1.05]);
+});

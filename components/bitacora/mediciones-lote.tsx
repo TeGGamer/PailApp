@@ -16,8 +16,10 @@ import type { RecetaCervecera } from "@/lib/brewing/types";
 import {
   anotarMedicion,
   borrarCoccion,
+  camposDe,
   coccionesDeHoy,
   empezarCoccion,
+  releerCampos,
   restaurarCoccion,
   turnoDeCampos,
   useCocciones,
@@ -57,10 +59,11 @@ function FormPunto({
   coccion: CoccionRegistrada | undefined;
 }) {
   const previa = coccion?.[punto];
-  // Vacíos hasta que alguien mida: lo esperado va al lado y nunca se anota solo.
-  const [litros, setLitros] = useState<number | null>(previa?.litros ?? null);
-  const [densidad, setDensidad] = useState<number | null>(previa?.densidad ?? null);
-  const [caliente, setCaliente] = useState(previa?.caliente ?? calienteDefecto);
+  const [campos, setCampos] = useState(() => camposDe(previa, calienteDefecto));
+  const alDia = releerCampos(campos, previa, calienteDefecto);
+  if (alDia !== campos) setCampos(alDia);
+  const { litros, densidad, caliente } = alDia;
+  const escribir = (cambio: Partial<typeof campos>) => setCampos((c) => ({ ...c, ...cambio }));
   const [error, setError] = useState(false);
   const eficiencia = coccion ? eficienciaDe(coccion, punto) : null;
   const falta = litros === null && densidad === null ? "los litros y la densidad"
@@ -69,14 +72,7 @@ function FormPunto({
     if (litros === null || densidad === null) return;
     setError(!anotarMedicion(receta, ogPlan, punto, { litros, densidad, caliente }, coccion?.id));
   };
-  const quitar = () => {
-    const ok = anotarMedicion(receta, ogPlan, punto, null, coccion?.id);
-    setError(!ok);
-    if (ok) {
-      setLitros(null);
-      setDensidad(null);
-    }
-  };
+  const quitar = () => setError(!anotarMedicion(receta, ogPlan, punto, null, coccion?.id));
   return (
     <div className="th-dato space-y-2" role="group" aria-label={titulo}>
       <div className="flex items-baseline justify-between gap-2">
@@ -92,10 +88,10 @@ function FormPunto({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <CampoConEtiqueta etiqueta="Litros" ayuda={`Esperado: ${litrosEsperados.toFixed(1).replace(".", ",")} L`}>
-          <CampoNumero admiteVacio etiqueta={`Litros ${titulo.toLowerCase()}`} valor={litros} alCambiar={setLitros} min={1} max={5000} pasoBoton={0.5} decimales={1} unidad="L" />
+          <CampoNumero admiteVacio etiqueta={`Litros ${titulo.toLowerCase()}`} valor={litros} alCambiar={(v) => escribir({ litros: v })} min={1} max={5000} pasoBoton={0.5} decimales={1} unidad="L" />
         </CampoConEtiqueta>
         <CampoConEtiqueta etiqueta="Densidad" ayuda={`Esperado: ${densidadEsperada.toFixed(3)}`}>
-          <CampoNumero admiteVacio etiqueta={`Densidad ${titulo.toLowerCase()}`} valor={densidad} alCambiar={setDensidad} min={1} max={1.2} pasoBoton={0.001} decimales={3} />
+          <CampoNumero admiteVacio etiqueta={`Densidad ${titulo.toLowerCase()}`} valor={densidad} alCambiar={(v) => escribir({ densidad: v })} min={1} max={1.2} pasoBoton={0.001} decimales={3} />
         </CampoConEtiqueta>
       </div>
       {punto !== "fermentador" && (
@@ -104,7 +100,7 @@ function FormPunto({
             type="checkbox"
             className="w-5 h-5 shrink-0 accent-[color:var(--th-texto-papel)]"
             checked={caliente}
-            onChange={(e) => setCaliente(e.target.checked)}
+            onChange={(e) => escribir({ caliente: e.target.checked })}
           />
           Medí los litros en caliente (la app descuenta el 4 % que se encoge al enfriar)
         </label>

@@ -1309,7 +1309,7 @@ export function CronometroHervor({ receta, alIrAReceta }: PropsCronometroHervor)
 
   const aplicar = (nuevo: EstadoHervor) => fijarHervor(conAlarmasNativas(nuevo, eventos));
 
-  /** Cuándo se atendió el último toque de arrancar, pausar o seguir. */
+  /** Cuándo se atendió el último toque de arrancar, pausar, seguir, reiniciar o cerrar. */
   const ultimoToque = useRef<number | null>(null);
   const toqueValido = () => {
     const ahora = ahoraReal();
@@ -1338,6 +1338,7 @@ export function CronometroHervor({ receta, alIrAReceta }: PropsCronometroHervor)
   const ajustarMinuto = (delta: number) => aplicar(ajustarHervor(estado, eventos, delta, ahoraReal(), totalSeg));
 
   const reiniciar = () => {
+    if (!toqueValido()) return;
     if (!confirmarReinicio && estado.inicioMs !== null && !(terminado && pend.length === 0)) {
       setConfirmarReinicio(true);
       return;

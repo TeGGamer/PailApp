@@ -90,7 +90,7 @@ export interface EficienciaAprendida {
 
 /**
  * Tu eficiencia: promedio de las últimas 5 cocciones del mismo método, pesando más las recientes
- * (5, 4, 3, 2, 1). Con 3 o más, se descarta la que se aleje más de 10 puntos de la mediana: una
+ * (5, 4, 3, 2, 1); en una misma fecha, la que se empezó después. Con 3 o más, se descarta la que se aleje más de 10 puntos de la mediana: una
  * medida mal tomada no daña el promedio. Confiable desde 3 cocciones.
  */
 export function eficienciaAprendida(historial: CoccionRegistrada[], metodo: ModoMacerado): EficienciaAprendida | null {
@@ -98,7 +98,7 @@ export function eficienciaAprendida(historial: CoccionRegistrada[], metodo: Modo
     .filter((c) => c.metodo === metodo)
     .map((c) => ({ c, e: eficienciaValida(c) }))
     .filter((x): x is { c: CoccionRegistrada; e: number } => x.e !== null)
-    .sort((a, b) => (a.c.fecha < b.c.fecha ? 1 : a.c.fecha > b.c.fecha ? -1 : 0))
+    .sort((a, b) => (a.c.fecha < b.c.fecha ? 1 : a.c.fecha > b.c.fecha ? -1 : (b.c.empezada ?? 0) - (a.c.empezada ?? 0)))
     .slice(0, COCCIONES_PROMEDIO);
   if (validas.length === 0) return null;
   let usadas = validas;

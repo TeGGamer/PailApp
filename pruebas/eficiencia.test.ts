@@ -93,3 +93,15 @@ test("cambiar de método mueve la eficiencia solo si seguía en la base", () => 
     eficienciaBrewhousePct: 72,
   });
 });
+
+test("aprendida: dos del mismo día pesan por cuándo se empezaron, no por su lugar en la lista", () => {
+  const primera = coccion("2026-11-01", 60, { id: "a", empezada: 1 });
+  const segunda = coccion("2026-11-01", 70, { id: "b", empezada: 2 });
+  // Corregir la primera la pasa al principio de la lista.
+  for (const historial of [[segunda, primera], [primera, segunda]]) {
+    assert.equal(eficienciaAprendida(historial, "lavado")!.pct, 66);
+  }
+  // Una guardada antes no tiene hora de inicio: cuenta como la más vieja de su día.
+  const vieja = coccion("2026-11-01", 60);
+  assert.equal(eficienciaAprendida([vieja, segunda], "lavado")!.pct, 66);
+});
