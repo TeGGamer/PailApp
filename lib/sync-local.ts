@@ -263,6 +263,18 @@ function comoBajada(previo: BacheLocal | undefined, fila: FilaBache, epoca: stri
 }
 
 /**
+ * Tras restaurar, otro equipo pudo volver a subir el bache: la fila es otra, y con el id viejo no se
+ * encontraría nunca. También cambia en lo que está en cola, que es lo que la copia de seguridad compara.
+ */
+function tomarId(registro: BacheLocal, abiertas: FilaCola[], id: string) {
+  Object.assign(registro, { id });
+  for (const o of abiertas) {
+    const payload = o.payload as { id?: string } | null;
+    if (o.accion !== "rpc" && payload?.id) payload.id = id;
+  }
+}
+
+/**
  * Una página de baches, con su marca, en una sola transacción. La página vacía dice que ya está todo.
  * Con operaciones sin cerrar los datos no se tocan: solo se enciende `releer`.
  */
@@ -279,8 +291,13 @@ export function guardarPagina(base: BaseLocal, sello: Sello, marca: number, nube
       const previo = baches.find((b) => suyos(b) && b.id === fila.id)
         ?? baches.find((b) => suyos(b) && b.localId === fila.local_id);
       if (!previo) baches.push(comoBajada(undefined, fila, sello.epoca));
-      else if (sinCerrar(cola, cuenta.clave, previo.localId)) previo.releer = true;
-      else baches[baches.indexOf(previo)] = comoBajada(previo, fila, sello.epoca);
+      else if (sinCerrar(cola, cuenta.clave, previo.localId)) {
+        previo.releer = true;
+        // Un alta sin `id` no se toca: al subir dirá que ya estaba.
+        if (previo.id !== "" && previo.id !== fila.id) {
+          tomarId(previo, abiertasDe(cola, cuenta.clave, previo.localId), fila.id);
+        }
+      } else baches[baches.indexOf(previo)] = comoBajada(previo, fila, sello.epoca);
     }
     if (nube.length) cuenta.marca = nube[nube.length - 1].cambio;
     else cuenta.completa = true;
@@ -409,7 +426,8 @@ export function resolver(
     const previo = baches[posicion];
     const queda = resultado(previo, nube, eleccion);
     if ("motivo" in queda) return { que: "no_se_puede", motivo: queda.motivo };
-    const registro: BacheLocal = { ...nube, ...queda.datos, deletedAt: queda.deletedAt };
+    // El `id`, el que el registro tiene ahora: la fila mostrada pudo quedar con uno viejo.
+    const registro: BacheLocal = { ...nube, ...queda.datos, id: previo.id, deletedAt: queda.deletedAt };
     // Si la bajada se saltó una versión mientras tanto, se sigue debiendo leer.
     if (previo.releer) registro.releer = true;
     else delete registro.releer;

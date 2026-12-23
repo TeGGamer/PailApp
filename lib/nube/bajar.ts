@@ -149,6 +149,7 @@ export function crearBajada({ base, ...dependencias }: DependenciasPedir & { bas
       if (paso === "cambio") throw parar("cambio_cuenta");
       if (paso === "movida") descartadas++;
       else if (!filas.length) return { que: "completa" };
+      else descartadas = 0;                    // solo cuentan las seguidas
     }
     throw parar("nube", "no_se_asienta");
   }
