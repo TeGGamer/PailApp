@@ -111,6 +111,8 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
   /** La última vuelta llegó hasta el final: las esperas que ya vencieron siguen debiéndose. */
   let entera = false;
+  /** La última vuelta pidió volver a entrar: reintentar solo no sirve de nada. */
+  let sinSesion = false;
 
   /** Se olvidan las de operaciones que ya no están en error: otra pestaña pudo resolverlas. */
   async function olvidarResueltas() {
@@ -139,6 +141,8 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
       if (falta > 0 && falta <= ESPERAS_MS.at(-1)!) continue;
       desconocidas.delete(operacionId);
       const r = await subida.subir(operacionId);
+      // Sin sesión no llegó a probarse: su espera no se toca y al volver a entrar le toca.
+      if (r.que === "parar" && (r.motivo === "sin_sesion" || r.motivo === "otro_usuario")) return { que: "sin_sesion" };
       const op = (await colaAbierta(base))?.abiertas.find((o) => o.operacionId === operacionId);
       const error = op?.sincronizacion.estado === "error" ? op.sincronizacion.mensaje : null;
       if (error === null) esperas.delete(operacionId);
@@ -146,7 +150,6 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
       if (r.que === "parar") {
         if (r.motivo === "cambio_cuenta") return { que: "cortada" };
         if (r.motivo === "sin_red") return { que: "sin_red" };
-        if (r.motivo !== "cola") return { que: "sin_sesion" };
         desconocidas.set(operacionId, r.codigo!);
         return { que: "frenada" };
       }
@@ -200,6 +203,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     if (fin.que === "bien") fin = deBajada(await bajada.bajar());
     if (fin.que === "bien") fin = deBajada(await bajada.releer());
     if (fin.que === "cortada") return;
+    sinSesion = fin.que === "sin_sesion";
     await publicarFin(fin, cola.activa);
     await olvidarResueltas();
     entera = true;
@@ -220,7 +224,8 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
   function programarReintento() {
     sinReintento();
-    if (!puede()) return;
+    // Volver a entrar dispara (`sinVueltas`), y siguen el minuto y volver a la ventana.
+    if (!puede() || sinSesion) return;
     const ahora = reloj.ahora();
     // La que venció durante la vuelta se prueba en un rato, no al instante, para no girar sin parar.
     const horas = [...esperas.values()].flatMap((hasta) =>
@@ -236,6 +241,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
       while (otra && puede()) {
         otra = false;
         entera = false;
+        sinSesion = false;
         await conCandado(async () => {
           if (olvidar) {
             olvidar = false;

@@ -1053,3 +1053,67 @@ test("si después se rompe el candado, la espera vencida no deja un reintento ca
   await c.pasar(5_000);
   assert.deepEqual(c.reloj.faltan(), []);
 });
+
+/* ───────── Sin sesión no se reintenta solo (6e, punto 6) ───────── */
+
+/** El alta da 503, se pierde la sesión y vence la espera. */
+async function fallaYSePierdeLaSesion() {
+  const c = conCiclo();
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.nube.interceptar = (p) => (p.ruta.endsWith("/registrar_bache") ? json({}, 503) : undefined);
+  await c.ciclo.alGuardar();
+  assert.deepEqual(c.reloj.faltan(), [5_000]);
+  const llave = c.almacen.getItem(CLAVE)!;
+  c.almacen.removeItem(CLAVE);
+  c.nube.interceptar = null;
+  await c.pasar(5_000);
+  const entrar = async () => {
+    c.almacen.setItem(CLAVE, llave);
+    await c.ciclo.sinVueltas(async () => {});
+    await c.ciclo.quieto();
+  };
+  return { ...c, entrar };
+}
+
+test("sin sesión no queda ningún temporizador ni se pide nada en diez minutos", async () => {
+  const c = await fallaYSePierdeLaSesion();
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "vuelve_a_entrar" });
+  assert.deepEqual(c.reloj.faltan(), []);
+  const antes = c.nube.peticiones.length;
+  await c.pasar(600_000);
+  assert.equal(c.nube.peticiones.length, antes);
+  await c.entrar();
+  assert.equal(c.nube.baches.length, 1);
+});
+
+test("al volver a entrar enseguida, la que falló se prueba sin esperar", async () => {
+  const c = await fallaYSePierdeLaSesion();
+  await c.entrar();
+  assert.equal(c.nube.baches.length, 1);
+});
+
+test("sin red sigue reintentando", async () => {
+  const c = conCiclo();
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.nube.interceptar = (p) => (p.ruta.endsWith("/registrar_bache") ? json({}, 503) : undefined);
+  await c.ciclo.alGuardar();
+  c.nube.interceptar = null;
+  c.nube.caida = true;
+  await c.pasar(5_000);
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_red" });
+  assert.equal(c.reloj.faltan().length, 1);
+});
+
+test("una vuelta que falla después de una sin sesión conserva el disparador que llegó", async () => {
+  let roto = false;
+  const c = conCiclo(equipo(), { request: (_n, f) => (roto ? Promise.reject(new Error("x")) : f()) });
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.almacen.removeItem(CLAVE);
+  await c.ciclo.alGuardar();
+  assert.deepEqual(c.reloj.faltan(), []);
+  roto = true;
+  const primera = c.ciclo.alGuardar();
+  void c.ciclo.cadaMinuto();
+  await primera;
+  assert.deepEqual(c.reloj.faltan(), [5_000]);
+});
