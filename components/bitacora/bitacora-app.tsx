@@ -1818,7 +1818,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
         )}
 
         {/* En Planta, su pestaña; en Olla, al final. */}
-        {(esPlanta(modo) ? pestana === "baches" && !imprimiendo : true) && <MisBaches base={baseLocal} />}
+        {(esPlanta(modo) ? pestana === "baches" && !imprimiendo : true) && <MisBaches base={baseLocal} alBajarCopia={() => void bajarRespaldo()} />}
 
         {esPlanta(modo) && pestana === "zona" && !imprimiendo && (
           <SelectorZona key={recetaActiva.id} receta={recetaActiva} fisica={fisica} alCambiarReceta={actualizarRecetaActiva} />

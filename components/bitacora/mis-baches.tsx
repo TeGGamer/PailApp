@@ -11,7 +11,11 @@ import {
   type Borrador, type DatosDetalle, type Densidades, type Fallo,
 } from "@/lib/baches-pantalla";
 import type { BaseLocal } from "@/lib/db/base-local";
+import { leerPendientes, SIN_PENDIENTES } from "@/lib/decisiones-pantalla";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
+import { useCuentaActual } from "./cuenta";
+import { DecidirBache } from "./decidir-bache";
+import { EstadoNube } from "./estado-nube";
 import { useRegion } from "./region";
 
 /**
@@ -57,8 +61,14 @@ const resumenDe = (b: BacheLocal) =>
     b.ogReal === null ? null : `OG ${b.ogReal.toFixed(3)}`].filter(Boolean).join(" · ");
 
 /** «Mis baches»: la lista de este equipo y el detalle de cada uno. */
-export function MisBaches({ base }: { base: BaseLocal }) {
+export function MisBaches({ base, alBajarCopia }: { base: BaseLocal; alBajarCopia: () => void }) {
   const { region } = useRegion();
+  /** Sin nube no hay línea, marcas ni decisiones. */
+  const app = useCuentaActual();
+  const [pendientes, setPendientes] = useState(SIN_PENDIENTES);
+  /** El `localId` cuya decisión está abierta. */
+  const [decidiendo, setDecidiendo] = useState<string | null>(null);
+  const [notaNube, setNotaNube] = useState<string | null>(null);
   /** null: todavía no se han leído. */
   const [baches, setBaches] = useState<BacheLocal[] | null>(null);
   const [fallo, setFallo] = useState<Fallo | null>(null);
@@ -81,7 +91,9 @@ export function MisBaches({ base }: { base: BaseLocal }) {
     const cargar = async () => {
       try {
         const lista = await leerBachesVisibles(base);
+        const nube = app ? await leerPendientes(base) : SIN_PENDIENTES;
         if (!vivo) return;
+        setPendientes(nube);
         setBaches(lista);
         setFallo(null);
         const pide = pedido;
@@ -104,6 +116,7 @@ export function MisBaches({ base }: { base: BaseLocal }) {
     };
     const dejar = alCambiarBaches(releer);
     oyentesPedido.add(releer);
+    const dejarEstado = app?.sincronizacion.alCambiar(releer);
     window.addEventListener("focus", releer);
     document.addEventListener("visibilitychange", alVolver);
     releer();
@@ -111,10 +124,11 @@ export function MisBaches({ base }: { base: BaseLocal }) {
       vivo = false;
       dejar();
       oyentesPedido.delete(releer);
+      dejarEstado?.();
       window.removeEventListener("focus", releer);
       document.removeEventListener("visibilitychange", alVolver);
     };
-  }, [base]);
+  }, [base, app]);
 
   useEffect(() => {
     if (!sinGuardarAun) return;
@@ -177,6 +191,15 @@ export function MisBaches({ base }: { base: BaseLocal }) {
   const bache = borrador && baches ? bacheDe(borrador, baches) : undefined;
   // Un año que ya no existe (se borró su último bache) no filtra.
   const anioVigente = baches && aniosDe(baches).includes(anio) ? anio : "";
+  // Si ya no pide nada, se vuelve a lo de antes.
+  const decision = decidiendo ? pendientes.decisiones.find((d) => d.bache.localId === decidiendo) : undefined;
+  const decidir = (localId: string) => {
+    setNotaNube(null);
+    setDecidiendo(localId);
+  };
+  const porDecidir = new Set(pendientes.decisiones.map((d) => d.bache.localId));
+  const marcaNube = (localId: string) =>
+    porDecidir.has(localId) ? " · Espera tu decisión" : pendientes.porSubir.has(localId) ? " · Por subir" : "";
   const excedido = borrador ? excesos(borrador.datos) : [];
   const fijo = !borrador || !editable(borrador.original.estado);
 
@@ -237,6 +260,24 @@ export function MisBaches({ base }: { base: BaseLocal }) {
 
       {!baches && !fallo && <p className="th-ayuda">Leyendo tus baches…</p>}
 
+      {app && baches && (
+        <EstadoNube app={app} porDecidir={pendientes.decisiones.length}
+          alDecidir={() => decidir(pendientes.decisiones[0].bache.localId)} />
+      )}
+      {notaNube && <p role="status" className="mt-2 font-bold">{notaNube}</p>}
+      {app && decision && (
+        <DecidirBache
+          key={`${decision.bache.localId} ${JSON.stringify(decision.caso)}`}
+          decision={decision} base={base} app={app} moneda={region.moneda}
+          alSalir={() => setDecidiendo(null)}
+          alResultado={(texto) => {
+            setDecidiendo(null);
+            setNotaNube(texto);
+          }}
+          alBajarCopia={alBajarCopia}
+        />
+      )}
+
       {saliendo && (
         <div role="alert" className="th-aviso mt-2">
           <p className="font-bold">Hay cambios sin guardar.</p>
@@ -251,7 +292,7 @@ export function MisBaches({ base }: { base: BaseLocal }) {
         </div>
       )}
 
-      {baches && !borrador && (
+      {baches && !borrador && !decision && (
         <>
           {baches.length === 0 ? (
             <p className="th-ayuda mt-2">
@@ -285,7 +326,7 @@ export function MisBaches({ base }: { base: BaseLocal }) {
                       onClick={() => irA({ localId: b.localId, conFrase: false })}
                     >
                       <span className="font-bold">{nombreBache(b)} · {b.nombreReceta}</span>
-                      <span className="th-ayuda">{resumenDe(b)}</span>
+                      <span className="th-ayuda">{resumenDe(b)}{marcaNube(b.localId)}</span>
                     </button>
                   </li>
                 ))}
@@ -295,7 +336,7 @@ export function MisBaches({ base }: { base: BaseLocal }) {
         </>
       )}
 
-      {borrador && baches && (
+      {borrador && baches && !decision && (
         <div className="mt-2 space-y-3">
           <button
             type="button"
@@ -316,6 +357,12 @@ export function MisBaches({ base }: { base: BaseLocal }) {
               <h3 className="text-lg font-extrabold">{nombreBache(bache)} · {bache.nombreReceta}</h3>
               <p className="th-ayuda">{fechaCorta(bache.fechaCoccion)} · {textoLitros(bache.litrosPlanMl)}</p>
             </div>
+          )}
+
+          {porDecidir.has(borrador.localId) && (
+            <button type="button" className="th-btn-primario" onClick={() => decidir(borrador.localId)}>
+              Espera tu decisión
+            </button>
           )}
 
           {fijo ? (

@@ -18,6 +18,25 @@ const cargarNube = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBL
 
 /** La de esta pestaña. Se guarda detenida: «Borrar todos los datos» aún tiene que esperar su vuelta. */
 let ultima: AppCuenta | null = null;
+/** La que está en marcha, para «Mis baches». */
+let enMarcha: AppCuenta | null = null;
+const oyentesApp = new Set<() => void>();
+const suscribirApp = (f: () => void) => {
+  oyentesApp.add(f);
+  return () => { oyentesApp.delete(f); };
+};
+function fijarApp(app: AppCuenta | null) {
+  enMarcha = app;
+  if (app) ultima = app;
+  oyentesApp.forEach((f) => f());
+}
+
+/** La cuenta de esta pestaña; null sin nube, o mientras carga. */
+export const useCuentaActual = () => useSyncExternalStore(suscribirApp, () => enMarcha, () => null);
+
+const oyentesAbrir = new Set<() => void>();
+/** Abre el panel de «Cuenta» desde otra parte de la pantalla. */
+export const abrirCuenta = () => oyentesAbrir.forEach((f) => f());
 
 /** Sin ninguna vuelta de sincronizar en medio, si hay nube. */
 export const sinVueltasSiHayNube = <T,>(f: () => Promise<T>): Promise<T> => ultima ? ultima.sinVueltas(f) : f();
@@ -26,7 +45,6 @@ const CADA_MINUTO_MS = 60_000;
 
 /** Crea la cuenta al montar, le pone los disparadores y la detiene al desmontar. */
 function useAppCuenta(base: BaseLocal): AppCuenta | null {
-  const [app, setApp] = useState<AppCuenta | null>(null);
   useEffect(() => {
     if (!cargarNube) return;
     let vivo = true;
@@ -35,7 +53,6 @@ function useAppCuenta(base: BaseLocal): AppCuenta | null {
       if (!vivo) return;
       const nueva = nube.crearAppDeNavegador(base, () => avisarCambioBaches(true));
       if (!nueva) return;
-      ultima = nueva;
       const aLaVista = () => document.visibilityState === "visible";
       const volvioLaRed = () => void nueva.alVolverLaRed();
       const volvio = () => {
@@ -57,8 +74,9 @@ function useAppCuenta(base: BaseLocal): AppCuenta | null {
         document.removeEventListener("visibilitychange", volvio);
         window.clearInterval(reloj);
         void nueva.detener();
+        fijarApp(null);
       };
-      setApp(nueva);
+      fijarApp(nueva);
       void nueva.abrir();
     }).catch(() => {
       // Sin el código de la nube la app sigue como sin cuenta.
@@ -68,7 +86,7 @@ function useAppCuenta(base: BaseLocal): AppCuenta | null {
       quitar();
     };
   }, [base]);
-  return app;
+  return useCuentaActual();
 }
 
 const SIN_NUBE: EstadoCuenta = { vista: { que: "cargando" }, ocupado: false, aviso: null };
@@ -79,6 +97,11 @@ export function Cuenta({ base }: { base: BaseLocal }) {
   const app = useAppCuenta(base);
   const estado = useSyncExternalStore(app?.alCambiar ?? nada, app?.estado ?? (() => SIN_NUBE), () => SIN_NUBE);
   const [abierto, setAbierto] = useState(false);
+  useEffect(() => {
+    const abrir = () => setAbierto(true);
+    oyentesAbrir.add(abrir);
+    return () => { oyentesAbrir.delete(abrir); };
+  }, []);
   if (!app) return null;
   const { que } = estado.vista;
   const falta = que === "falta" || que === "a_medias" || que === "perdida";
