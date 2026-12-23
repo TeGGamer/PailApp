@@ -48,9 +48,23 @@ function cargar(): CoccionRegistrada[] {
 let cache: CoccionRegistrada[] | null = null;
 const oyentes = new Set<() => void>();
 
+/** Desde la primera lectura se escucha a las otras pestañas: cada escritura guarda la lista entera. */
+let escuchando = false;
+
 export function obtenerCocciones(): CoccionRegistrada[] {
-  if (cache === null) cache = cargar();
+  if (cache === null) {
+    cache = cargar();
+    if (!escuchando && typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("storage", alGuardarOtra);
+      escuchando = true;
+    }
+  }
   return cache;
+}
+
+/** Lo leído aquí ya no vale, salvo que haya algo sin guardar: eso es lo último. */
+function alGuardarOtra(e: Pick<StorageEvent, "key">) {
+  if ((e.key === null || e.key === CLAVE) && !sinEscribir) memoriaCocciones.recargar();
 }
 
 /**

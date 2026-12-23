@@ -24,7 +24,12 @@ const almacen = {
   key: (i: number) => [...datos.keys()][i] ?? null,
   get length() { return datos.size; },
 };
-(globalThis as unknown as { window: unknown }).window = { localStorage: almacen };
+/** Lo que el navegador avisa cuando otra pestaña escribe. */
+const alGuardarOtra: ((e: { key: string | null }) => void)[] = [];
+(globalThis as unknown as { window: unknown }).window = {
+  localStorage: almacen,
+  addEventListener: (tipo: string, f: (e: { key: string | null }) => void) => { if (tipo === "storage") alGuardarOtra.push(f); },
+};
 
 let h: typeof import("../lib/historial-cocciones");
 let hervor: typeof import("../components/bitacora/cronometro-hervor");
@@ -183,6 +188,33 @@ test("lo guardado manda solo si es otro reloj en marcha y aquí no queda nada si
   assert.equal(mandaLoGuardado(VIEJO, null, false), false);
   // La memoria es más nueva que el disco.
   assert.equal(mandaLoGuardado(VIEJO, NUEVO, true), false);
+});
+
+test("la otra pestaña relee las cocciones antes de anotar: no repone el id viejo", () => {
+  for (const key of [CLAVE.cocciones, null]) {
+    sembrar();
+    h.memoriaCocciones.recargar();
+    h.obtenerCocciones(); // ya las tenía leídas
+    darIdPropio(almacen, VIEJO, NUEVO); // lo hizo la primera: aquí no se enteró ninguna memoria
+    alGuardarOtra.forEach((f) => f({ key }));
+    h.borrarCoccion("c-3");
+    assert.deepEqual(json(CLAVE.cocciones).map((c: { recetaId: string }) => c.recetaId), [NUEVO, NUEVO], String(key));
+  }
+});
+
+test("si otra pestaña escribe otra clave, o aquí queda algo sin guardar, la memoria no se toca", () => {
+  sembrar();
+  h.memoriaCocciones.recargar();
+  const leidas = h.obtenerCocciones();
+  alGuardarOtra.forEach((f) => f({ key: CLAVE.hervor }));
+  assert.equal(h.obtenerCocciones(), leidas);
+  lleno = true;
+  assert.equal(h.borrarCoccion("c-3"), false);
+  lleno = false;
+  alGuardarOtra.forEach((f) => f({ key: CLAVE.cocciones }));
+  assert.equal(h.obtenerCocciones().length, 2, "lo de aquí es lo último");
+  assert.equal(h.memoriaCocciones.asentar(), true);
+  assert.equal(alGuardarOtra.length, 1, "se escucha una sola vez");
 });
 
 /* ───────── La lista de recetas en memoria ───────── */
