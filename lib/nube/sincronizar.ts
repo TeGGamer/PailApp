@@ -109,6 +109,16 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     oyentes.forEach((avisar) => avisar(nuevo));
   }
 
+  /** La última vuelta llegó hasta el final: las esperas que ya vencieron siguen debiéndose. */
+  let entera = false;
+
+  /** Se olvidan las de operaciones que ya no están en error: otra pestaña pudo resolverlas. */
+  async function olvidarResueltas() {
+    const enError = new Set((await colaAbierta(base))?.abiertas
+      .filter((o) => o.sincronizacion.estado === "error").map((o) => o.operacionId));
+    for (const operacionId of esperas.keys()) if (!enError.has(operacionId)) esperas.delete(operacionId);
+  }
+
   /** Lee la cola y la publica, salvo que ya se haya publicado una pedida después: esta llega tarde. */
   async function leer(publicarla: (cola: Cola) => void): Promise<Cola> {
     const mia = ++pedidas;
@@ -189,7 +199,10 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     let fin = await subirTodo(cola.activa);
     if (fin.que === "bien") fin = deBajada(await bajada.bajar());
     if (fin.que === "bien") fin = deBajada(await bajada.releer());
-    if (fin.que !== "cortada") await publicarFin(fin, cola.activa);
+    if (fin.que === "cortada") return;
+    await publicarFin(fin, cola.activa);
+    await olvidarResueltas();
+    entera = true;
   }
 
   // `async`: si el candado lanza al pedirlo, que llegue como promesa rechazada.
@@ -209,7 +222,9 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     sinReintento();
     if (!puede()) return;
     const ahora = reloj.ahora();
-    const horas = [...esperas.values()].filter((hasta) => hasta > ahora);
+    // La que venció durante la vuelta se prueba en un rato, no al instante, para no girar sin parar.
+    const horas = [...esperas.values()].flatMap((hasta) =>
+      hasta > ahora ? [hasta] : entera ? [ahora + ESPERAS_MS[0]] : []);
     // Un disparador que llegó en una vuelta que falló no se pierde. Se espera, para no girar sin parar.
     if (otra) horas.push(ahora + ESPERAS_MS[0]);
     const proxima = Math.min(...horas);
@@ -220,6 +235,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     try {
       while (otra && puede()) {
         otra = false;
+        entera = false;
         await conCandado(async () => {
           if (olvidar) {
             olvidar = false;

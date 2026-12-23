@@ -274,7 +274,7 @@ test("si la cuenta cambia entre un envío y el siguiente, no se sigue con la otr
   assert.equal(c.nube.peticiones.filter(es("GET", "/cervecerias")).length, 0);
 });
 
-test("solo se programa un reintento que todavía no llegó", async () => {
+test("una espera vencida que la vuelta no alcanzó se prueba a los 5 s", async () => {
   const c = conCiclo();
   c.nube.caida = true;
   await dosBaches(c);
@@ -282,10 +282,10 @@ test("solo se programa un reintento que todavía no llegó", async () => {
   await c.ciclo.cadaMinuto();
   assert.deepEqual(await c.intentos(), [1, 1]);
   c.reloj.adelantar(10_000);
-  // Falla la primera y corta; la segunda ya podía y queda para el próximo disparador.
+  // Falla la primera y corta; la segunda ya podía: no espera a otro disparador ni sale al instante.
   await c.ciclo.cadaMinuto();
   assert.deepEqual(await c.intentos(), [2, 1]);
-  assert.deepEqual(c.reloj.faltan(), [30_000]);
+  assert.deepEqual(c.reloj.faltan(), [5_000]);
 });
 
 test("una vuelta cortada no cambia lo que se ve", async () => {
@@ -990,3 +990,55 @@ for (const antes of ["avisado y después borrado", "editado y después borrado",
     assert.ok((c.nube.baches[0] as { deleted_at: string | null }).deleted_at);
   });
 }
+
+/* ───────── Una espera que vence durante la vuelta ───────── */
+
+/** El alta da 503 y la bajada tarda `demora`. */
+async function altaFallaYBajadaLenta(demora: number) {
+  const c = conCiclo();
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.nube.interceptar = (p) => {
+    if (p.ruta.endsWith("/registrar_bache")) return json({}, 503);
+    if (es("GET", "/cervecerias")(p)) c.reloj.adelantar(demora);
+    return undefined;
+  };
+  await c.ciclo.alGuardar();
+  return c;
+}
+
+for (const [demora, falta] of [[4_999, 1], [5_000, 5_000], [5_001, 5_000]] as const) {
+  test(`con una bajada de ${demora} ms queda un reintento, y sube`, async () => {
+    const c = await altaFallaYBajadaLenta(demora);
+    assert.deepEqual(c.reloj.faltan(), [falta]);
+    c.nube.interceptar = null;
+    await c.pasar(falta);
+    assert.equal(c.nube.baches.length, 1);
+    assert.deepEqual(c.reloj.faltan(), []);
+  });
+}
+
+test("si otra pestaña la subió mientras se bajaba, no queda ningún reintento", async () => {
+  const c = conCiclo();
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.nube.interceptar = (p) => {
+    if (p.ruta.endsWith("/registrar_bache")) return json({}, 503);
+    if (!es("GET", "/cervecerias")(p)) return undefined;
+    c.nube.interceptar = null;
+    c.reloj.adelantar(6_000);
+    return c.subida.subir(ALTA).then(() => c.nube.normal(p));
+  };
+  await c.ciclo.alGuardar();
+  assert.equal(c.nube.baches.length, 1);
+  assert.deepEqual(c.reloj.faltan(), []);
+});
+
+test("si después se rompe el candado, la espera vencida no deja un reintento cada 5 s", async () => {
+  let roto = false;
+  const c = conCiclo(equipo(), { request: (_n, f) => (roto ? Promise.reject(new Error("x")) : f()) });
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.nube.interceptar = (p) => (p.ruta.endsWith("/registrar_bache") ? json({}, 503) : undefined);
+  await c.ciclo.alGuardar();
+  roto = true;
+  await c.pasar(5_000);
+  assert.deepEqual(c.reloj.faltan(), []);
+});
