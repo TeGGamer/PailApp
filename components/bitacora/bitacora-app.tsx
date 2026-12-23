@@ -420,12 +420,13 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, EstadoLimit
     try {
       if (!this.state.baseIlegible) {
         const cambio = await sinVueltasSiHayNube(
-          () => borrarTodoLocal(baseLocal, window.localStorage, this.state.mostrado));
+          () => borrarTodoLocal(baseLocal, window.localStorage, this.state.mostrado, window.sessionStorage));
         if (cambio) {
           this.setState({ aviso: textoCambioAlBorrar(cambio), mostrado: cambio.mostrado });
           return;
         }
-      } else if (await borrarBaseIlegible(baseLocal, window.localStorage) === "pendiente") {
+      } else if (await borrarBaseIlegible(
+        baseLocal, window.localStorage, undefined, undefined, window.sessionStorage) === "pendiente") {
         this.setState({ aviso: AVISO_PENDIENTE });
         return;
       }

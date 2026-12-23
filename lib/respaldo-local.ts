@@ -521,13 +521,18 @@ function quitarSesion(almacen: Claves) {
   };
 }
 
+/** El correo de quien esperaba un código está en `sessionStorage`, con el mismo prefijo de la sesión. */
+function quitarEspera(pestana: Claves | undefined) {
+  if (pestana) claves(pestana, PREFIJO_SESION).forEach((k) => pestana.removeItem(k));
+}
+
 /**
  * Vacía las cinco tablas en una transacción y después quita las claves de la app. La sesión se quita
  * antes, para que un corte la deje como «perdida», y se devuelve si no se vació. Con `mostrado`, solo
  * borra si en esa misma transacción sigue igual que lo que se enseñó; si no, devuelve lo que hay ahora.
  */
 export async function borrarTodoLocal(
-  base: BaseLocal, almacen: Claves, mostrado?: string
+  base: BaseLocal, almacen: Claves, mostrado?: string, pestana?: Claves
 ): Promise<ResumenParaBorrar | null> {
   const devolverSesion = quitarSesion(almacen);
   let cambio: ResumenParaBorrar | null;
@@ -543,7 +548,10 @@ export async function borrarTodoLocal(
     throw error;
   }
   if (cambio) devolverSesion();
-  else claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
+  else {
+    claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
+    quitarEspera(pestana);
+  }
   return cambio;
 }
 
@@ -552,7 +560,8 @@ export async function borrarTodoLocal(
  * abierta, o no contesta a tiempo, queda pendiente y devuelve `pendiente`.
  */
 export async function borrarBaseIlegible(
-  base: { cerrar(): Promise<void> }, almacen: Claves, nombre = NOMBRE_BASE, ms = ESPERA_BASE_MS
+  base: { cerrar(): Promise<void> }, almacen: Claves, nombre = NOMBRE_BASE, ms = ESPERA_BASE_MS,
+  pestana?: Claves
 ): Promise<"borrada" | "pendiente"> {
   const devolverSesion = quitarSesion(almacen);
   // Cerrar espera a la apertura, y esa puede no contestar nunca.
@@ -573,6 +582,7 @@ export async function borrarBaseIlegible(
     throw error;
   }
   claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
+  quitarEspera(pestana);
   return estado;
 }
 

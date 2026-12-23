@@ -6,7 +6,9 @@
  */
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
+import { textoSalida } from "../components/bitacora/cuenta";
 import { registrarBache, type BacheLocal, type EntradaBache } from "../lib/almacen-baches";
+import { ErrorAlmacenLocal } from "../lib/db/base-local";
 import { asegurarSinCuenta, leerCerveceriaVisible } from "../lib/almacen-cerveceria";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import { salirLocal } from "../lib/cuenta-local";
@@ -404,4 +406,46 @@ test("borrar todo con una vuelta en marcha: la respuesta tardía no escribe nada
   await e.app.quieto();
   assert.equal(e.base.filas("baches").length + e.base.filas<OperacionCola>("cola").length
     + e.base.filas<CerveceriaLocal>("cervecerias").length, 0);
+});
+
+/* ───────── Lista de arreglos de la 7b (spec 7c §3, puntos 1 a 4) ───────── */
+
+test("al salir, si no se pudo contar no se dice que no hay nada por subir", () => {
+  assert.match(textoSalida("sin_contar"), /^No se pudo revisar si falta algo por subir\./);
+  assert.equal(textoSalida(0), "No hay baches por subir.");
+  assert.match(textoSalida(1), /^1 bache no ha subido\. Queda guardado/);
+  assert.match(textoSalida(2), /^2 baches no han subido\. Quedan guardados/);
+});
+
+test("si el almacén falla una vez al abrir, se reintenta al volver a la ventana y con «Reintentar»", async () => {
+  for (const como of ["alVolverALaVentana", "reintentar"] as const) {
+    const e = equipo();
+    let falla = true;
+    const ejecutar = e.base.ejecutar.bind(e.base);
+    e.base.ejecutar = (...a: Parameters<typeof ejecutar>) => {
+      if (!falla) return ejecutar(...a);
+      falla = false;
+      return Promise.reject(new ErrorAlmacenLocal("otro"));
+    };
+    await e.app.abrir();
+    es(e.vista(), "cargando");
+    assert.ok(e.aviso(), "se dice que falló");
+    await e.app[como]();
+    es(e.vista(), "fuera");
+  }
+});
+
+test("los que ya estaban en la cervecería «siguen» sin cuenta", async () => {
+  for (const [n, frase] of [[1, "1 bache ya estaba en la cervecería y sigue sin cuenta."],
+    [2, "2 baches ya estaban en la cervecería y siguen sin cuenta."]] as const) {
+    const nube = nubeFalsa();
+    const fila = nube.cerveceria(ANA);
+    const e = equipo(nube);
+    for (let i = 0; i < n; i++) await bache(e.base);
+    await entrar(e);
+    e.base.retocar<BacheLocal>("baches", (f) => { f.push(...f.map((b) => ({ ...b, breweryId: String(fila.id) }))); });
+    await e.app.responder(true);
+    await e.app.quieto();
+    assert.equal(e.aviso(), frase);
+  }
 });
