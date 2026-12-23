@@ -831,6 +831,8 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
   /** Pasa a la otra página: guarda ya lo pendiente y recuerda dónde quedó el cervecero. */
   const cambiarModo = (nuevo: ModoBitacora, datos: Record<string, string> = {}) => {
     if (nuevo === modo && Object.keys(datos).length === 0) return;
+    // SOLO en `prueba/pantallas-nube`: cambiar de página llevaría a los datos de verdad.
+    if ("PAILA_NUBE_DE_PRUEBA" in window) return;
     guardarAhora();
     escribir(almacen(), CLAVE_STORAGE_MODO, nuevo);
     window.location.assign(urlDeModo(nuevo, datos));

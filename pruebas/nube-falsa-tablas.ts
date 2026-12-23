@@ -2,11 +2,14 @@
  * Las tablas y `registrar_bache` de mentira, copiando `001_base.sql` y `004_rpc.sql`. Los permisos por
  * columna y los decimales se leen del SQL. Lo que no copia va anotado en el traspaso de la 6a.
  */
-import { readFileSync } from "node:fs";
 
 export type FilaFalsa = Record<string, unknown>;
 
-const BASE = readFileSync("supabase/migrations/001_base.sql", "utf8").replace(/\r/g, "");
+// En el navegador (/prueba-pantallas) no hay archivos: el SQL llega en `SQL_BASE_DE_PRUEBA`.
+const fs = process.getBuiltinModule?.("node:fs");
+const BASE = (fs
+  ? fs.readFileSync("supabase/migrations/001_base.sql", "utf8")
+  : (globalThis as { SQL_BASE_DE_PRUEBA?: string }).SQL_BASE_DE_PRUEBA!).replace(/\r/g, "");
 
 function concedidas(orden: "INSERT" | "UPDATE", tabla: string) {
   const hallado = new RegExp(`GRANT ${orden} \\(([^)]*)\\)\\s*ON public\\.${tabla} TO`).exec(BASE)!;

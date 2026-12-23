@@ -16,6 +16,11 @@ const cargarNube = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBL
   ? () => import("@/lib/nube/app-cuenta")
   : null;
 
+/** SOLO en `prueba/pantallas-nube`: la nube simulada que pone `/prueba-pantallas`. */
+const deMentira = () => (globalThis as {
+  PAILA_NUBE_DE_PRUEBA?: Pick<typeof import("@/lib/nube/app-cuenta"), "crearAppDeNavegador">;
+}).PAILA_NUBE_DE_PRUEBA;
+
 /** La de esta pestaña. Se guarda detenida: «Borrar todos los datos» aún tiene que esperar su vuelta. */
 let ultima: AppCuenta | null = null;
 /** La que está en marcha, para «Mis baches». */
@@ -46,10 +51,12 @@ const CADA_MINUTO_MS = 60_000;
 /** Crea la cuenta al montar, le pone los disparadores y la detiene al desmontar. */
 function useAppCuenta(base: BaseLocal): AppCuenta | null {
   useEffect(() => {
-    if (!cargarNube) return;
+    const falsa = deMentira();
+    const cargar = falsa ? () => Promise.resolve(falsa) : cargarNube;
+    if (!cargar) return;
     let vivo = true;
     let quitar = () => {};
-    void cargarNube().then((nube) => {
+    void cargar().then((nube) => {
       if (!vivo) return;
       const nueva = nube.crearAppDeNavegador(base, () => avisarCambioBaches(true));
       if (!nueva) return;
