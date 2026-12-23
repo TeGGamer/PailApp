@@ -15,6 +15,7 @@ import type {
 } from "./db/tipos-bd";
 import { deFilaBache, mismosOcho, type DatosEditables } from "./nube/convertir";
 import type { FilaBache } from "./nube/respuestas";
+import { esSuNube } from "./respaldo-local";
 
 export const YA_NO_ESTA = "Ya no está en la nube";
 
@@ -74,7 +75,7 @@ export function colaAbierta(base: BaseLocal): Promise<{ activa: string; abiertas
  */
 export function paraContar(
   base: BaseLocal
-): Promise<{ activa: string; abiertas: OperacionCola[]; perdidos: string[] } | null> {
+): Promise<{ activa: string; completa: boolean; abiertas: OperacionCola[]; perdidos: string[] } | null> {
   return transaccion(base, ["baches", "cola", "cervecerias", "ajustes"], "readonly", (filas) => {
     const cuenta = cerveceriaVisible(filas);
     if (!cuenta?.usuarioId) return null;
@@ -83,6 +84,7 @@ export function paraContar(
     const deBaja = new Set(sinNube.filter((b) => b.deletedAt).map((b) => b.localId));
     return {
       activa: cuenta.clave,
+      completa: cuenta.completa,
       abiertas: cola.filter(
         (o) => o.breweryId === cuenta.clave && o.entidad === "bache" && abierta(o) && !deBaja.has(o.localId)),
       perdidos: sinNube.filter((b) => !b.deletedAt).map((b) => b.localId),
@@ -456,14 +458,18 @@ export function resolver(
     const hallado = loMostrado(filas, visto);
     const estado = hallado?.abiertas[0].sincronizacion;
     if (!hallado || estado?.estado !== "conflicto") return { que: "volver_a_mostrar" };
-    const nube = estado.nube as BacheLocal;
-    if (nube.origen?.revision !== visto.revision) return { que: "volver_a_mostrar" };
     const { cola, baches, posicion, abiertas } = hallado;
     const previo = baches[posicion];
+    if (!esSuNube(estado.nube, previo)) {
+      return { que: "no_se_puede", motivo: "Los datos de la nube de este conflicto están dañados." };
+    }
+    const nube = estado.nube as unknown as BacheLocal;
+    if (nube.origen?.revision !== visto.revision) return { que: "volver_a_mostrar" };
     const queda = resultado(previo, nube, eleccion);
     if ("motivo" in queda) return { que: "no_se_puede", motivo: queda.motivo };
-    // El `id`, el que el registro tiene ahora: la fila mostrada pudo quedar con uno viejo.
-    const registro: BacheLocal = { ...nube, ...queda.datos, id: previo.id, deletedAt: queda.deletedAt };
+    // La identidad, la del registro. El `id` de la fila mostrada pudo quedar viejo.
+    const { breweryId, localId, id } = previo;
+    const registro: BacheLocal = { ...nube, ...queda.datos, breweryId, localId, id, deletedAt: queda.deletedAt };
     // Si la bajada se saltó una versión mientras tanto, se sigue debiendo leer.
     if (previo.releer) registro.releer = true;
     else delete registro.releer;
@@ -494,6 +500,20 @@ export function descartar(base: BaseLocal, visto: Mostrado): Promise<Exclude<Res
     // La época se queda: con ella se sabe si la nube ya no lo tiene.
     const { origen } = baches[posicion];
     if (origen) baches[posicion].origen = { epoca: origen.epoca, revision: "" };
+    return { que: "resuelta" as const };
+  });
+}
+
+/**
+ * «Volver a intentar» un alta que la nube rechazó: vuelve a la cola tal cual, con su mismo
+ * `operacionId`, así que si la nube ya la tenía no se duplica. El registro y lo de detrás no se tocan.
+ * Solo la llama la pantalla: nada la reintenta por su cuenta.
+ */
+export function volverAIntentar(base: BaseLocal, visto: Mostrado): Promise<Exclude<Resolucion, { motivo: string }>> {
+  return transaccion(base, ["baches", "cola", "cervecerias", "ajustes"], "readwrite", (filas) => {
+    const alta = loMostrado(filas, visto)?.abiertas[0];
+    if (alta?.accion !== "rpc" || alta.sincronizacion.estado !== "rechazada") return { que: "volver_a_mostrar" as const };
+    alta.sincronizacion = { estado: "pendiente" };
     return { que: "resuelta" as const };
   });
 }

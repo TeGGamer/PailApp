@@ -13,7 +13,7 @@ import { salirLocal } from "../lib/cuenta-local";
 import { type AjustesLocales, type CerveceriaLocal } from "../lib/db/tipos-bd";
 import type { FilaBache } from "../lib/nube/respuestas";
 import { copiaLocal, restaurarLocal } from "../lib/respaldo-local";
-import { descartar, enlazar, resolver, yaNoEsta } from "../lib/sync-local";
+import { descartar, enlazar, resolver, volverAIntentar, yaNoEsta } from "../lib/sync-local";
 import { baseEnMemoria } from "./base-en-memoria";
 import { ALTA, BAJA, C1, entrada, equipo, es, OTRA, uuid, type Equipo } from "./equipo-sync";
 import { json, type Peticion } from "./nube-falsa";
@@ -626,4 +626,228 @@ test("es este con los datos iguales cierra también lo que venía detrás", asyn
   assert.equal((await abiertas(e)).length, 2);
   assert.deepEqual(await e.bajada.esEste(OTRA, e.id), { que: "enlazado" });
   assert.deepEqual(await abiertas(e), []);
+});
+
+/* ───────── «Volver a intentar» un alta rechazada (spec 6e, 3) ───────── */
+
+/** En la nube y, como tras una bajada, en la cuenta del equipo. */
+function archivar(e: Equipo, fecha: string | null) {
+  e.nube.cervecerias[0].archivada_en = fecha;
+  e.base.retocar<CerveceriaLocal>("cervecerias", (f) => { f[0].archivadaEn = fecha; });
+}
+
+const ROTAS = [
+  ["archivada", (e: Equipo) => archivar(e, "2026-12-20"), (e: Equipo) => archivar(e, null)],
+  ["sin_permiso", (e: Equipo) => { e.nube.roles.set(`${e.cerveceria} u-ana`, "lectura"); },
+    (e: Equipo) => { e.nube.roles.clear(); }],
+] as const;
+
+/** Lo que la pantalla enseñaría del único bache del equipo. */
+async function suyo(e: Equipo) {
+  return { localId: (await e.bache()).localId, operaciones: (await abiertas(e)).map((o) => o.operacionId) };
+}
+
+async function rechazada(motivo: "archivada" | "sin_permiso" = "sin_permiso") {
+  const e = equipo();
+  const [, romper, arreglar] = ROTAS.find(([m]) => m === motivo)!;
+  await registrarBache(e.ctx, entrada, ALTA);
+  romper(e);
+  assert.deepEqual(await e.subida.subir(ALTA), { que: "anotada", estado: "rechazada" });
+  return { ...e, romper: () => romper(e), arreglar: () => arreglar(e) };
+}
+
+for (const [motivo] of ROTAS) {
+  test(`rechazada por ${motivo}: se arregla en la nube y el mismo envío sube`, async () => {
+    const e = await rechazada(motivo);
+    assert.equal((await e.sinc(ALTA)).motivo, motivo);
+    e.arreglar();
+    // Sola no vuelve a salir.
+    await e.subida.subirCola();
+    assert.equal(e.nube.baches.length, 0);
+    const antes = { op: (await abiertas(e))[0], baches: misBaches(e) };
+    assert.deepEqual(await volverAIntentar(e.base, await suyo(e)), RESUELTA);
+    // Mismo id, mismos datos, `enviadaEn` e `intentos`: solo cambia el estado.
+    assert.deepEqual((await abiertas(e))[0], { ...antes.op, sincronizacion: { estado: "pendiente" } });
+    assert.deepEqual(misBaches(e), antes.baches);
+    await e.subida.subirCola();
+    assert.equal(e.nube.baches.length, 1);
+    assert.equal(e.nube.baches[0].ultima_operacion_id, ALTA);
+    assert.deepEqual(await abiertas(e), []);
+  });
+}
+
+test("si la nube la rechaza otra vez, vuelve a rechazada con el motivo nuevo y el bache sigue aquí", async () => {
+  const e = await rechazada("sin_permiso");
+  e.arreglar();
+  archivar(e, "2026-12-20");
+  await volverAIntentar(e.base, await suyo(e));
+  await e.subida.subirCola();
+  assert.equal((await e.sinc(ALTA)).motivo, "archivada");
+  assert.equal(misBaches(e).length, 1);
+  assert.equal(e.nube.baches.length, 0);
+});
+
+for (const detras of ["una edición", "una baja"] as const) {
+  test(`con ${detras} detrás: no se toca, y sale después del alta`, async () => {
+    const e = await rechazada();
+    const { localId } = await e.bache();
+    if (detras === "una baja") await borrarBache(e.ctx, localId, BAJA);
+    else await cambiarBache(e.ctx, localId, { notasCata: "después" }, C1);
+    const antes = (await abiertas(e)).slice(1);
+    assert.equal(antes.length, 1);
+    e.arreglar();
+    assert.deepEqual(await volverAIntentar(e.base, await suyo(e)), RESUELTA);
+    assert.deepEqual((await abiertas(e)).slice(1), antes);
+    await e.subida.subirCola();
+    const [fila] = e.nube.baches as { notas_cata: string; deleted_at: string | null }[];
+    assert.equal(e.nube.baches.length, 1);
+    if (detras === "una baja") assert.ok(fila.deleted_at);
+    else assert.equal(fila.notas_cata, "después");
+    assert.deepEqual(await abiertas(e), []);
+  });
+}
+
+test("tras una respuesta perdida y un rechazo, sigue habiendo un solo bache en la nube", async () => {
+  const e = equipo();
+  await registrarBache(e.ctx, entrada, ALTA);
+  e.nube.interceptar = (p) => {
+    if (!es("POST", "registrar_bache")(p)) return undefined;
+    e.nube.normal(p);
+    throw new TypeError("fetch failed");
+  };
+  await e.subida.subir(ALTA);
+  e.nube.interceptar = null;
+  assert.equal(e.nube.baches.length, 1);
+  e.nube.cervecerias[0].archivada_en = "2026-12-20";
+  await e.subida.subir(ALTA);
+  assert.equal((await e.sinc(ALTA)).estado, "rechazada");
+  e.nube.cervecerias[0].archivada_en = null;
+  await volverAIntentar(e.base, await suyo(e));
+  await e.subida.subirCola();
+  assert.equal(e.nube.baches.length, 1);
+  assert.deepEqual(await abiertas(e), []);
+});
+
+test("dos toques seguidos: el segundo vuelve a mostrar", async () => {
+  const e = await rechazada();
+  const mostrado = await suyo(e);
+  assert.deepEqual(await volverAIntentar(e.base, mostrado), RESUELTA);
+  const antes = foto(e);
+  assert.deepEqual(await volverAIntentar(e.base, mostrado), VOLVER);
+  assert.equal(foto(e), antes);
+});
+
+test("solo un alta rechazada y tal como se mostró: lo demás no cambia nada", async () => {
+  // Pendiente.
+  const pendiente = equipo();
+  await registrarBache(pendiente.ctx, entrada, ALTA);
+  // Un cambio rechazado, no un alta.
+  const cambio = await subido();
+  await cambiarBache(cambio.ctx, cambio.localId, { notasCata: "x" }, C1);
+  cambio.nube.roles.set(`${cambio.cerveceria} u-ana`, "lectura");
+  await cambio.subida.subir(C1);
+  assert.equal((await cambio.sinc(C1)).estado, "rechazada");
+  // Mientras se miraba, otra pestaña guardó algo.
+  const movida = await rechazada();
+  const viejo = await suyo(movida);
+  await cambiarBache(movida.ctx, viejo.localId, { notasCata: "y" }, C1);
+  for (const [e, mostrado] of [
+    [pendiente, await suyo(pendiente)], [cambio, await visto(cambio)], [movida, viejo],
+  ] as const) {
+    const antes = foto(e);
+    assert.deepEqual(await volverAIntentar(e.base, mostrado), VOLVER);
+    assert.equal(foto(e), antes);
+  }
+});
+
+/* ───────── La `nube` de un conflicto dañada o ajena (Astra, 6e) ───────── */
+
+const DANADAS: [string, (nube: BacheLocal) => unknown][] = [
+  ["de otra cervecería", (n) => ({ ...n, breweryId: uuid(90) })],
+  ["de otro bache", (n) => ({ ...n, localId: uuid(91) })],
+  ["a medias", ({ breweryId, localId, origen }) => ({ breweryId, localId, origen })],
+  ["vacía", () => ({})],
+  // Sin revisión, resolver diría siempre «vuelve a mostrar».
+  ["sin origen", (n) => ({ ...n, origen: undefined })],
+  ["sin receta", (n) => ({ ...n, recetaCongelada: undefined })],
+  ["sin líneas", (n) => ({ ...n, insumos: undefined })],
+  ["sin revisión", (n) => ({ ...n, origen: { epoca: n.origen!.epoca, revision: "" } })],
+];
+
+/** Cambia la `nube` del conflicto abierto, como lo traería un archivo retocado. */
+const retocarNube = (e: Subido, cambio: (nube: BacheLocal) => unknown) =>
+  e.base.retocar<FilaCola>("cola", (cola) => {
+    for (const o of cola) {
+      if (o.sincronizacion.estado === "conflicto") o.sincronizacion.nube = cambio(o.sincronizacion.nube as BacheLocal) as never;
+    }
+  });
+
+const copiaDe = async (e: Subido) => JSON.parse(JSON.stringify((await copiaLocal(e.base)).copia));
+
+/** Como tras borrar los datos: queda la cuenta y ni un bache. */
+function vaciar(e: Subido) {
+  e.base.retocar("baches", (f) => { f.length = 0; });
+  e.base.retocar("cola", (f) => { f.length = 0; });
+}
+
+for (const [que, cambio] of DANADAS) {
+  test(`una copia con una nube ${que} no entra, y la base queda igual`, async () => {
+    const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+    retocarNube(e, cambio);
+    const copia = await copiaDe(e);
+    vaciar(e);
+    const antes = foto(e);
+    const r = await restaurarLocal(e.base, copia);
+    assert.deepEqual(r.descartados, ["«" + entrada.receta.nombre + "»: sus cambios están dañados"]);
+    assert.equal(foto(e), antes);
+  });
+
+  test(`una nube ${que} no se puede resolver, y la base queda igual`, async () => {
+    const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+    const mostrado = await visto(e);
+    retocarNube(e, cambio);
+    const antes = foto(e);
+    for (const eleccion of ["equipo", "nube"] as const) {
+      assert.equal((await resolver(e.base, mostrado, eleccion, NUEVA)).que, "no_se_puede");
+    }
+    assert.equal(foto(e), antes);
+  });
+}
+
+// Filas que el SQL admite (`001_base.sql`) y la copia de seguridad no: ya en el equipo, se resuelven.
+for (const [que, cambio] of [
+  ["una moneda que esta app no conoce", (n: BacheLocal) => ({ ...n, moneda: "XXX" })],
+  ["un resumen de 25.000 letras", (n: BacheLocal) => ({ ...n, resumenAgente: "x".repeat(25_000) })],
+] as const) {
+  test(`una nube con ${que} se puede resolver`, async () => {
+    const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+    retocarNube(e, cambio);
+    assert.deepEqual(await elegir(e, "equipo"), RESUELTA);
+  });
+}
+
+test("al restaurar, además, la nube tiene que ser un bache entero", async () => {
+  const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+  retocarNube(e, (n) => ({ ...n, estado: "perdido" as never }));
+  const copia = await copiaDe(e);
+  vaciar(e);
+  assert.equal((await restaurarLocal(e.base, copia)).descartados.length, 1);
+});
+
+test("el resumen de la nube puede medir lo que admite la base", async () => {
+  const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+  retocarNube(e, (n) => ({ ...n, resumenAgente: "x".repeat(5_000) }));
+  const copia = await copiaDe(e);
+  vaciar(e);
+  assert.deepEqual((await restaurarLocal(e.base, copia)).descartados, []);
+});
+
+test("una copia con un conflicto normal entra y después se resuelve", async () => {
+  const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+  const copia = await copiaDe(e);
+  vaciar(e);
+  assert.deepEqual((await restaurarLocal(e.base, copia)).descartados, []);
+  assert.deepEqual(await elegir(e, "equipo"), RESUELTA);
+  await e.subida.subirCola();
+  assert.equal(e.nube.baches[0].notas_cata, "mía");
 });
