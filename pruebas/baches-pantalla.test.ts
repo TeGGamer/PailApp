@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { borrarBache, type BacheLocal } from "../lib/almacen-baches";
 import {
-  coccionesSinBache, conFraseDosCocciones, contextoLocal, fechaCorta, fraseYaHayUno, FRASE_DOS_COCCIONES,
-  guardarBache, nombreBache, textoMedido, type Formulario,
+  coccionElegida, coccionesSinBache, conFraseDosCocciones, contextoLocal, fechaCorta, fraseYaHayUno, FRASE_DOS_COCCIONES,
+  guardarBache, nombreBache, SIN_MEDICIONES, textoMedido, type Formulario,
 } from "../lib/baches-pantalla";
 import { calcularFisicaAltitud, calcularMetricasReceta, calcularTermodinamicaYAgua } from "../lib/brewing/calculos";
 import type { CoccionRegistrada } from "../lib/brewing/eficiencia";
@@ -86,7 +86,7 @@ test("dos cocciones el mismo día: pregunta por el fermentador, y solo «Sí» c
   const otra = { ...receta, volumenFinalLitros: receta.volumenFinalLitros * 3 };
   const f = formulario({ receta: otra, coccion: coccion("c-2", HOY, 2) });
   const antes = foto(base);
-  assert.deepEqual(await guardar(base, f), { que: "fermentador", bache, vistos: [bache.localId] });
+  assert.deepEqual(await guardar(base, f), { que: "fermentador", baches: [bache], vistos: [bache.localId] });
   assert.equal(foto(base), antes, "«No» no crea nada");
   const si = await guardar(base, { ...f, vistos: [bache.localId] });
   assert.equal(si.que, "guardado");
@@ -102,6 +102,65 @@ test("con un «Sí», un candidato que no se mostró vuelve a preguntar", async 
   assert.equal(r.que, "fermentador");
   assert.equal((r as { vistos: string[] }).vistos.length, 2);
   assert.equal(foto(base), antes);
+});
+
+test("con dos baches ese día se muestran los dos, y los dos quedan vistos", async () => {
+  const { base, bache } = await conUno();
+  await guardar(base, formulario({ coccion: coccion("c-2", HOY, 2), vistos: [bache.localId] }));
+  const r = await guardar(base, formulario({ coccion: coccion("c-3", HOY, 3) }));
+  assert.equal(r.que, "fermentador");
+  const { baches: mostrados, vistos } = r as { baches: BacheLocal[]; vistos: string[] };
+  // En el orden en que se hicieron.
+  assert.deepEqual(mostrados.map((b) => b.coccionLocalId), ["c-1", "c-2"]);
+  assert.deepEqual([...vistos].sort(), mostrados.map((b) => b.localId).sort());
+});
+
+test("solo un «Sí» deja dicho que es distinto de otro", async () => {
+  const { base, bache } = await conUno();
+  await guardar(base, formulario({ coccion: coccion("c-2", HOY, 2), vistos: [bache.localId] }));
+  const enviados = base.filas<{ payload: { confirmadoDistinto?: boolean } }>("cola").map((o) => !!o.payload.confirmadoDistinto);
+  assert.deepEqual(enviados.sort(), [false, true]);
+});
+
+test("lo ya visto no se vuelve a preguntar cuando aparece otra pregunta", async () => {
+  // El de hoy, con muchos más litros: es del mismo día pero no se parece. El de ayer sí.
+  const grande = { ...receta, volumenFinalLitros: receta.volumenFinalLitros * 3 };
+  const { base, bache } = await conUno({ receta: grande, coccion: coccion("c-1") });
+  const ayer = await guardar(base,
+    formulario({ coccion: coccion("c-ayer", "2026-12-22"), fecha: "2026-12-22", vistos: [bache.localId] }));
+  const deAyer = (ayer as { bache: BacheLocal }).bache;
+  const f = formulario({ coccion: coccion("c-2", HOY, 2) });
+  const primera = await guardar(base, f) as { que: string; vistos: string[] };
+  assert.equal(primera.que, "fermentador");
+  const segunda = await guardar(base, { ...f, vistos: primera.vistos }) as { que: string; vistos: string[] };
+  assert.equal(segunda.que, "parecidos");
+  assert.deepEqual([...segunda.vistos].sort(), [bache.localId, deAyer.localId].sort());
+  assert.equal((await guardar(base, { ...f, vistos: segunda.vistos })).que, "guardado");
+});
+
+test("«Sin mediciones» se puede elegir aunque quede una cocción vieja", () => {
+  const vieja = coccion("v", "2026-10-01"), otra = coccion("o", HOY, 2);
+  assert.equal(coccionElegida([vieja, otra], null), otra);
+  assert.equal(coccionElegida([vieja, otra], "v"), vieja);
+  assert.equal(coccionElegida([vieja], SIN_MEDICIONES), undefined);
+  assert.equal(coccionElegida([], null), undefined);
+});
+
+test("el primer bache pide que el navegador no borre los datos; el segundo no", async () => {
+  let pedidos = 0;
+  const antes = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true, value: { storage: { persist: async () => { pedidos++; return true; } } },
+  });
+  try {
+    const { base } = await conUno();
+    assert.equal(pedidos, 1);
+    await guardar(base, formulario({ coccion: coccion("c-9", "2026-11-01"), fecha: "2026-11-01" }));
+    assert.equal(baches(base).length, 2);
+    assert.equal(pedidos, 1);
+  } finally {
+    if (antes) Object.defineProperty(globalThis, "navigator", antes);
+  }
 });
 
 test("uno parecido de otra fecha muestra la lista, y «Es otro» guarda", async () => {

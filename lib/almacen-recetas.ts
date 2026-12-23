@@ -222,8 +222,17 @@ export function fusionarRecetas(
   for (const l of local) {
     const r = mapaR.get(l.id);
     if (!r) {
-      if (base.has(l.id) && !cambio(l)) borradas.push(l.nombre);
-      else resto.push(l); // nueva aquí, o editada aquí aunque allá se borró
+      if (base.has(l.id) && !cambio(l)) {
+        // Allá solo le dieron id propio: es la misma, no una borrada más una nueva.
+        // Sobre el texto guardado: al leer, una receta de otra versión se completa y ya no es igual.
+        const i = primero.findIndex((n) =>
+          !base.has(n.id) && JSON.stringify({ ...JSON.parse(ser.texto(n)), id: l.id }) === base.get(l.id));
+        if (i < 0) borradas.push(l.nombre);
+        else {
+          resto.push(...primero.splice(i, 1));
+          actualizadas.splice(actualizadas.indexOf(l.nombre), 1);
+        }
+      } else resto.push(l); // nueva aquí, o editada aquí aunque allá se borró
       continue;
     }
     const cambioL = cambio(l);

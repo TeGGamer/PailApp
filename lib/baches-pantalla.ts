@@ -106,6 +106,13 @@ export function coccionesSinBache(
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.empezada ?? 0) - (b.empezada ?? 0));
 }
 
+/** La opción «Sin mediciones», junto a las cocciones: el bache de hoy aunque quede una vieja sin guardar. */
+export const SIN_MEDICIONES = "sin-mediciones";
+
+/** La que se eligió; sin elegir, la última. */
+export const coccionElegida = (opciones: CoccionRegistrada[], id: string | null) =>
+  id === SIN_MEDICIONES ? undefined : opciones.find((c) => c.id === id) ?? opciones.at(-1);
+
 export interface Formulario {
   /** Uno por formulario abierto: dos toques o un reintento dejan un solo bache. */
   operacionId: string;
@@ -123,7 +130,7 @@ export interface Formulario {
 export type Resultado =
   | { que: "guardado"; bache: BacheLocal; primero: boolean }
   | { que: "ya_es"; bache: BacheLocal }
-  | { que: "fermentador"; bache: BacheLocal; vistos: string[] }
+  | { que: "fermentador"; baches: BacheLocal[]; vistos: string[] }
   | { que: "parecidos"; candidatos: BacheLocal[]; vistos: string[] }
   | Fallo;
 
@@ -147,7 +154,8 @@ function antesDeGuardar(baches: BacheLocal[], f: Formulario, fecha: string): Res
   const conLos = (lista: BacheLocal[]) => [...new Set([...f.vistos, ...lista.map((b) => b.localId)])];
   // Por receta y fecha, aunque los litros no se parezcan.
   const delDia = vivos.filter((b) => b.fechaCoccion === fecha && mismaReceta(b, datos));
-  if (sinVer(delDia).length) return { que: "fermentador", bache: sinVer(delDia)[0], vistos: conLos(delDia) };
+  // Van todos a la pantalla: solo así se puede dar cada uno por visto.
+  if (sinVer(delDia).length) return { que: "fermentador", baches: ordenarBaches(delDia).reverse(), vistos: conLos(delDia) };
   const otros = parecidos(vivos, datos);
   if (sinVer(otros).length) return { que: "parecidos", candidatos: otros, vistos: conLos(otros) };
   return null;
@@ -220,15 +228,11 @@ export const datosDe = (b: BacheLocal): DatosDetalle => ({
   notasProceso: b.notasProceso, notasCata: b.notasCata, trazasNota: b.trazasNota ?? "",
 });
 
-/** Al cambiar OG o FG se recalcula el ABV; si falta una de las dos, no se toca. */
-export function conDato(datos: DatosDetalle, cambio: Partial<DatosDetalle>): DatosDetalle {
-  const nuevo = { ...datos, ...cambio };
-  const { ogReal, fgReal } = nuevo;
-  if ((ogReal !== datos.ogReal || fgReal !== datos.fgReal) && ogReal !== null && fgReal !== null) {
-    nuevo.abvReal = Number(alcoholBallingHall(ogReal, fgReal).abv.toFixed(2));
-  }
-  return nuevo;
-}
+export type Densidades = Pick<DatosDetalle, "ogReal" | "fgReal">;
+
+const mismasDensidades = (a: Densidades, b: Densidades) => a.ogReal === b.ogReal && a.fgReal === b.fgReal;
+
+const abvDe = (ogReal: number, fgReal: number) => Number(alcoholBallingHall(ogReal, fgReal).abv.toFixed(2));
 
 /** Decimales que muestra cada campo: redondear a ellos al salir de un campo no es cambiarlo. */
 export const DECIMALES = { ogReal: 3, fgReal: 3, abvReal: 2, litros: 3 } as const;
@@ -261,10 +265,26 @@ export interface Borrador {
   datos: DatosDetalle;
   /** El del próximo guardado; tras guardar se estrena otro. */
   operacionId: string;
+  /** El ABV que hay lo escribió la persona: no se recalcula solo. */
+  abvAMano: boolean;
 }
 
 export const abrirBorrador = (b: BacheLocal, operacionId: string): Borrador =>
-  ({ localId: b.localId, original: datosDe(b), datos: datosDe(b), operacionId });
+  ({ localId: b.localId, original: datosDe(b), datos: datosDe(b), operacionId, abvAMano: false });
+
+/** Lo que se escribe en un campo. */
+export const escribirDato = (br: Borrador, cambio: Partial<DatosDetalle>): Borrador =>
+  ({ ...br, datos: { ...br.datos, ...cambio }, abvAMano: br.abvAMano || "abvReal" in cambio });
+
+/**
+ * Al salir de OG o FG: si cambiaron desde que se entró y están las dos, se recalcula el ABV. No con cada
+ * tecla: a medio escribir son otros números.
+ */
+export function salirDeDensidad(br: Borrador, alEntrar: Densidades): Borrador {
+  const { ogReal, fgReal } = br.datos;
+  if (mismasDensidades(br.datos, alEntrar) || ogReal === null || fgReal === null) return br;
+  return { ...br, datos: { ...br.datos, abvReal: abvDe(ogReal, fgReal) }, abvAMano: false };
+}
 
 export const sinGuardar = (br: Borrador | null) => !!br && cambiados(br.original, br.datos).length > 0;
 
@@ -280,7 +300,25 @@ export function rebasar(br: Borrador | null, baches: BacheLocal[]): Borrador | n
   if (!bache) return sinGuardar(br) ? br : null;
   const fresco = datosDe(bache);
   const suyos = Object.fromEntries(cambiados(br.original, br.datos).map((k) => [k, br.datos[k]]));
-  return { ...br, original: fresco, datos: { ...fresco, ...suyos } };
+  const datos: DatosDetalle = { ...fresco, ...suyos };
+  // Llegó otra OG o FG: el ABV que no se puso a mano es el de la pareja que queda.
+  if (!br.abvAMano && !mismasDensidades(datos, br.datos)) {
+    if (mismasDensidades(datos, fresco)) datos.abvReal = fresco.abvReal;
+    else if (datos.ogReal !== null && datos.fgReal !== null) datos.abvReal = abvDe(datos.ogReal, datos.fgReal);
+  }
+  return { ...br, original: fresco, datos };
+}
+
+/**
+ * Tras guardar `enviado`: se estrena el id de operación y lo escrito mientras guardaba sigue sin guardar.
+ * Si ya se abrió otro, no se toca.
+ */
+export function trasGuardar(
+  br: Borrador | null, enviado: Borrador, bache: BacheLocal, operacionId: string
+): Borrador | null {
+  if (!br || br.localId !== enviado.localId) return br;
+  const alDia = rebasar({ ...br, original: enviado.datos }, [bache]);
+  return alDia && { ...alDia, operacionId };
 }
 
 export async function guardarDetalle(
