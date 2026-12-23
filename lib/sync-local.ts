@@ -54,6 +54,42 @@ const abierta = (o: OperacionCola) => o.sincronizacion.estado !== "sincronizado"
 const abiertasDe = (cola: FilaCola[], clave: string, localId: string) =>
   cola.filter((o) => o.breweryId === clave && o.entidad === "bache" && o.localId === localId && abierta(o));
 
+/** La cuenta abierta y sus operaciones de baches sin cerrar; null: no hay cuenta. */
+export function colaAbierta(base: BaseLocal): Promise<{ activa: string; abiertas: OperacionCola[] } | null> {
+  return transaccion(base, ["cola", "cervecerias", "ajustes"], "readonly", (filas) => {
+    const cuenta = cerveceriaVisible(filas);
+    if (!cuenta?.usuarioId) return null;
+    return {
+      activa: cuenta.clave,
+      abiertas: (filas.cola as FilaCola[])
+        .filter((o) => o.breweryId === cuenta.clave && o.entidad === "bache" && abierta(o)),
+    };
+  });
+}
+
+/**
+ * Lo que el estado de la pantalla cuenta, en una sola lectura: lo que está sin cerrar y los baches que
+ * la nube ya no tiene. Uno dado de baja que la nube no tiene no cuenta: no hay nada que decidir ni que
+ * subir. Su baja sigue en la cola, por si restauran una copia que sí lo traiga.
+ */
+export function paraContar(
+  base: BaseLocal
+): Promise<{ activa: string; abiertas: OperacionCola[]; perdidos: string[] } | null> {
+  return transaccion(base, ["baches", "cola", "cervecerias", "ajustes"], "readonly", (filas) => {
+    const cuenta = cerveceriaVisible(filas);
+    if (!cuenta?.usuarioId) return null;
+    const cola = filas.cola as FilaCola[];
+    const sinNube = (filas.baches as BacheLocal[]).filter((b) => yaNoEsta(b, cuenta, cola));
+    const deBaja = new Set(sinNube.filter((b) => b.deletedAt).map((b) => b.localId));
+    return {
+      activa: cuenta.clave,
+      abiertas: cola.filter(
+        (o) => o.breweryId === cuenta.clave && o.entidad === "bache" && abierta(o) && !deBaja.has(o.localId)),
+      perdidos: sinNube.filter((b) => !b.deletedAt).map((b) => b.localId),
+    };
+  });
+}
+
 /** Las operaciones de baches de la cuenta abierta que esperan salir, en el orden de la cola. */
 export function porSubir(base: BaseLocal): Promise<string[]> {
   return transaccion(base, ["cola", "cervecerias", "ajustes"], "readonly", (filas) => {
@@ -257,7 +293,7 @@ const sinCerrar = (cola: FilaCola[], clave: string, localId: string) => abiertas
 /** Cómo queda un registro sin nada en cola al llegar su fila: una vieja nunca pisa una nueva. */
 function comoBajada(previo: BacheLocal | undefined, fila: FilaBache, epoca: string | null): BacheLocal {
   // Tras restaurar, la versión de la nube puede ser menor.
-  return !previo || previo.origen?.epoca !== epoca || fila.version > previo.version
+  return !previo || previo.origen?.epoca !== epoca || !previo.origen.revision || fila.version > previo.version
     ? deFilaBache(fila, { epoca, previo })
     : previo;
 }
@@ -330,7 +366,7 @@ export function guardarRelectura(base: BaseLocal, sello: Sello, localId: string,
     if (!previo || previo.id !== fila.id || sinCerrar(filas.cola as FilaCola[], cuenta.clave, localId)) {
       return "guardada";
     }
-    const nueva = previo.origen?.epoca !== sello.epoca || fila.version > previo.version;
+    const nueva = previo.origen?.epoca !== sello.epoca || !previo.origen.revision || fila.version > previo.version;
     if (!nueva && previo.origen?.revision !== fila.revision) return "guardada";
     const registro = nueva ? deFilaBache(fila, { epoca: sello.epoca, previo }) : previo;
     delete registro.releer;
@@ -454,8 +490,10 @@ export function descartar(base: BaseLocal, visto: Mostrado): Promise<Exclude<Res
     if (abiertas[0].sincronizacion.estado !== "rechazada") return { que: "volver_a_mostrar" as const };
     abiertas.forEach(cerrar);
     baches[posicion].releer = true;
-    // Sin base, la relectura o la bajada pisan el registro aunque la versión de la nube sea la misma.
-    delete baches[posicion].origen;
+    // Sin revisión, la relectura o la bajada pisan el registro aunque la versión de la nube sea la misma.
+    // La época se queda: con ella se sabe si la nube ya no lo tiene.
+    const { origen } = baches[posicion];
+    if (origen) baches[posicion].origen = { epoca: origen.epoca, revision: "" };
     return { que: "resuelta" as const };
   });
 }
@@ -502,6 +540,11 @@ export function enlazar(
       ?? baches.find((b) => b !== local && suyos(b) && b.localId === fila.local_id);
     if (bajado && sinCerrar(cola, cuenta.clave, bajado.localId)) return "cambios_sin_subir";
     const nube = comoBajada(bajado, fila, sello.epoca);
+    // Aquí ya se bajó que lo borraron, después de leer la fila.
+    if (nube.deletedAt !== null) {
+      alta.sincronizacion = { estado: "pendiente" };
+      return "ya_no_esta";
+    }
     const mias = abiertasDe(cola, cuenta.clave, local.localId);
     let registro = nube;
     if (mismosOcho(local, nube)) {

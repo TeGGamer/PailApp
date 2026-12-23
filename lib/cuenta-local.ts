@@ -222,7 +222,8 @@ export function salirLocal(
       .map((o) => `${o.entidad} ${o.localId}`));
     const seVa = (entidad: string, r: CampoSync) =>
       quitable && r.breweryId === clave && r.id !== "" && !abiertos.has(`${entidad} ${r.localId}`)
-      && !!r.origen && r.origen.epoca === cuenta.epoca;
+      // Sin revisión es un descartado que falta releer: se guarda.
+      && !!r.origen && r.origen.revision !== "" && r.origen.epoca === cuenta.epoca;
 
     const todos = filas.baches as BacheLocal[];
     const baches = todos.filter((b) => !seVa("bache", b));

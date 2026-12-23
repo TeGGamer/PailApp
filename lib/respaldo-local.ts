@@ -143,7 +143,7 @@ function sincronizable(r: Obj) {
     texto(r.updatedAt, 60) && oNulo(r.deletedAt, (v) => texto(v, 60)) &&
     oNulo(r.ultimaOperacionId, (v) => texto(v, 100)) &&
     (r.releer === undefined || typeof r.releer === "boolean") &&
-    (r.origen === undefined || (obj(r.origen) && oNulo(r.origen.epoca, (v) => texto(v, 100)) && lleno(r.origen.revision, 100)));
+    (r.origen === undefined || (obj(r.origen) && oNulo(r.origen.epoca, (v) => texto(v, 100)) && texto(r.origen.revision, 100)));
 }
 
 function insumoValido(r: Obj) {

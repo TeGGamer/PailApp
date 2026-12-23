@@ -71,6 +71,8 @@ const mismaDensidad = (a: DatosEditables, b: DatosEditables) =>
 
 /** Solo los datos que difieren, con lo que se puede elegir de cada uno. */
 export function opcionesDe(local: BacheLocal, nube: BacheLocal): Opciones {
+  // Borrado en los dos: no hay nada que elegir, y elegir un dato de aquí lo reviviría.
+  if (local.deletedAt !== null && nube.deletedAt !== null) return { borrado: null, datos: [] };
   const densidadIgual = mismaDensidad(local, nube);
   const datos = camposDistintos(local, nube)
     .filter((campo) => campo !== "abvReal" || densidadIgual)

@@ -420,7 +420,7 @@ test("con la llave de otra persona no se pide nada", async () => {
 test("un fallo del servidor para la bajada y dice cuál", async () => {
   const { b } = await dosEquipos();
   unaVez(b, porPagina, () => json({ code: "XX000", message: "boom" }, 500));
-  assert.deepEqual(await b.bajada.bajar(), { que: "parar", motivo: "nube", codigo: "XX000" });
+  assert.deepEqual(await b.bajada.bajar(), { que: "parar", motivo: "nube", codigo: "XX000", pasajero: true });
 });
 
 test("una respuesta sin la cuenta de líneas no se guarda", async () => {
@@ -444,7 +444,7 @@ test("si la época no deja de cambiar, se deja para después", async () => {
   const { a, b, nube } = await dosEquipos();
   let n = 0;
   nube.interceptar = (p) => { if (porPagina(p)) nube.epocas.set(a.cerveceria, `e${++n}`); return undefined; };
-  assert.deepEqual(await b.bajada.bajar(), { que: "parar", motivo: "nube", codigo: "no_se_asienta" });
+  assert.deepEqual(await b.bajada.bajar(), { que: "parar", motivo: "nube", codigo: "no_se_asienta", pasajero: true });
   assert.equal(misBaches(b).length, 0);
 });
 
