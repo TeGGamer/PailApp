@@ -40,6 +40,8 @@ export interface FilaInsumoDeBache {
   alergenos_estado: string;
   alergenos: string[];
   alergenos_detalle: string | null;
+  /** Solo si se pidió con `insumos_propios(local_id)`. */
+  insumos_propios?: { local_id: string } | null;
 }
 
 export interface FilaBache {
@@ -97,6 +99,8 @@ export interface FilaBache {
   revision: string;
   /** Solo si se pidieron con `select=*,bache_insumos(*)`. */
   bache_insumos?: FilaInsumoDeBache[];
+  /** Solo si se pidieron con `recetas(local_id)`. */
+  recetas?: { local_id: string } | null;
 }
 
 export interface FilaCerveceria {

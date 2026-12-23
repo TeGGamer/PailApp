@@ -30,7 +30,7 @@ const abrirCuenta = (base: BaseEnMemoria, activa: string | null) => base.ejecuta
   [{ tabla: "ajustes", poner: { clave: CLAVE_AJUSTES, activa, saliendo: false, noSonDe: {} } }]);
 
 const base: EntradaBache = {
-  receta: { ...RECETAS_EJEMPLO[0], volumenFinalLitros: 110 },
+  receta: { ...RECETAS_EJEMPLO[0], id: "receta-propia", volumenFinalLitros: 110 },
   fechaCoccion: "2026-12-31",
   metricas: { og: 1.054, fg: 1.01, ibuRealAltura: 25, srm: 12 },
 };
@@ -264,13 +264,16 @@ test("un corte después de marcarEnviada no junta y reenvía la misma operación
   const ctx = contexto();
   const bache = await registrarBache(ctx, base, "alta");
   await cambiarBache(ctx, bache.localId, { notasCata: "1" }, "c1");
+  // Mientras el alta siga abierta, el cambio no puede salir (contrato §3, punto 3).
+  assert.equal(await marcarEnviada(ctx, "c1"), null);
+  await registrarResultado(ctx, "alta", { estado: "sincronizado" });
   const primera = await marcarEnviada(ctx, "c1");
   assert.ok(primera?.enviadaEn);
   assert.equal(primera.intentos, 0);
   assert.equal("numero" in primera, false);
   await cambiarBache(ctx, bache.localId, { notasCata: "2" }, "c2");
   assert.deepEqual(await ids(ctx), ["alta", "c1", "c2"]);
-  assert.deepEqual((await operacionesPendientes(ctx)).map((o) => o.operacionId), ["alta", "c1", "c2"]);
+  assert.deepEqual((await operacionesPendientes(ctx)).map((o) => o.operacionId), ["c1", "c2"]);
   assert.equal((await marcarEnviada(ctx, "c1"))?.enviadaEn, primera.enviadaEn);
 });
 

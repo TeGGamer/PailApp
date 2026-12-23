@@ -71,6 +71,12 @@ export async function operacionesPendientes(ctx: ContextoLocal) {
   return (await leerCola(ctx)).filter(reintentable);
 }
 
+/** Le toca salir: se puede reintentar y es la primera sin cerrar de su registro (contrato §3). */
+export function leToca(cola: FilaCola[], op: FilaCola) {
+  return reintentable(op) && op === cola.find((o) => o.breweryId === op.breweryId && o.entidad === op.entidad &&
+    o.localId === op.localId && o.sincronizacion.estado !== "sincronizado");
+}
+
 function operacionReintentable(ctx: ContextoLocal, filas: Filas, operacionId: string) {
   const op = (filas.cola as FilaCola[]).find((o) => pertenece(ctx, o.breweryId) && o.operacionId === operacionId);
   return op && reintentable(op) ? op : null;
@@ -78,12 +84,13 @@ function operacionReintentable(ctx: ContextoLocal, filas: Filas, operacionId: st
 
 /**
  * La sincronización la llama antes de enviar, para que un corte no deje como nueva una operación
- * que ya salió. Devuelve null si ya no se puede enviar. En un reintento no cambia la hora.
+ * que ya salió. Devuelve null si ya no se puede enviar, o si otra del mismo registro va antes. En un
+ * reintento no cambia la hora.
  */
 export function marcarEnviada(ctx: ContextoLocal, operacionId: string): Promise<OperacionCola | null> {
   return transaccion(ctx.base, ["cola"], "readwrite", (filas) => {
     const op = operacionReintentable(ctx, filas, operacionId);
-    if (!op) return null;
+    if (!op || !leToca(filas.cola as FilaCola[], op)) return null;
     op.enviadaEn ??= new Date().toISOString();
     return sinNumero(op);
   });

@@ -3,6 +3,7 @@
  * el de verdad (se confirma en 5d). Guarda cada petición y deja cortar la red o forzar una respuesta.
  */
 import type { AlmacenSesion } from "../lib/nube/sesion";
+import { tablasFalsas } from "./nube-falsa-tablas";
 
 export const CONFIG = { url: "https://abc123.supabase.co", llave: "sb_publishable_prueba" };
 export const CODIGO = "123456";
@@ -50,6 +51,7 @@ export function nubeFalsa() {
   const llaves = new Map<string, string>();       // llave de acceso → correo
   const renovaciones = new Map<string, string>(); // llave de renovación → correo
   let n = 0;
+  const tablas = tablasFalsas(cervecerias);
 
   function sesionPara(correo: string) {
     const acceso = `acceso-${++n}`, renovar = `renovar-${n}`;
@@ -64,7 +66,7 @@ export function nubeFalsa() {
   function cerveceria(correo: string, datos: Record<string, unknown> = {}) {
     const fila = {
       id: `c-${++n}`, local_id: "principal", nombre: "La Prueba", pais: "CO", zona_horaria: "America/Bogota",
-      moneda: "COP", altitud_metros: 0, umbral_merma_pct: 10, creado_por: usuarioDe(correo), fundada_en: null,
+      moneda: "COP", altitud_metros: 0, umbral_merma_pct: 10, creado_por: usuarioDe(correo), fundada_en: "2026-01-01",
       archivada_en: null, creado_en: "", updated_at: "", ...datos,
     };
     cervecerias.push(fila);
@@ -89,7 +91,8 @@ export function nubeFalsa() {
 
     if (!correo) return json({ code: "PGRST301", message: "JWT expired" }, 401);
     const mias = cervecerias.filter((c) => c.creado_por === usuarioDe(correo));
-    if (p.ruta === "/rest/v1/cervecerias") return json(mias);
+    const deTablas = tablas.responder(p, usuarioDe(correo));
+    if (deTablas) return deTablas;
     if (p.ruta === "/rest/v1/cerveceria_cambios") {
       const clave = p.consulta.get("brewery_id")?.replace("eq.", "") ?? "";
       const epoca = epocas.get(clave);
@@ -107,6 +110,9 @@ export function nubeFalsa() {
   }
 
   const nube = {
+    ...tablas,
+    /** Responde como el servidor, para interceptar y dejar que aun así lo haga. */
+    normal: responder,
     peticiones,
     cervecerias,
     epocas,

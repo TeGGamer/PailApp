@@ -28,7 +28,7 @@ const brett = {
   id: "c1", nombre: "Brett de la casa", insumoCatalogoId: null, insumoPropioLocalId: null, tipo: "brett",
   papel: "secundaria", cantidad: 2, unidad: "ml", atenuacionPct: 98, etapa: "maduracion", diaRelativo: null,
 };
-const v2 = { ...RECETAS_EJEMPLO[0], esquema: 2 };
+const v2 = { ...RECETAS_EJEMPLO[0], id: "receta-propia", esquema: 2 };
 
 function metricas(r: RecetaCervecera) {
   const fisica = calcularFisicaAltitud(r);
@@ -181,7 +181,7 @@ test("punta a punta: 40 g de un insumo a 30000 el kg llegan al bache como 40, g,
   });
   const archivo = JSON.parse(JSON.stringify({
     formato: "TapHaus-Bitacora-de-Olla-v3",
-    receta: { ...RECETAS_EJEMPLO[0], esquema: 3, ingredientesLibres: [{ ...libre, insumoPropioLocalId: propio.localId }] },
+    receta: { ...RECETAS_EJEMPLO[0], id: "receta-propia", esquema: 3, ingredientesLibres: [{ ...libre, insumoPropioLocalId: propio.localId }] },
   }));
   const importado = interpretarArchivoImportado(archivo);
   assert.equal(importado.error, null);

@@ -10,31 +10,18 @@ import {
 } from "../cuenta-local";
 import type { BaseLocal } from "../db/base-local";
 import { conLimite } from "../respaldo-local";
-import { crearClienteNube, type ClienteNube, type DatosContexto } from "./cliente";
 import type { ConfigNube } from "./config";
+import { crearPedirComo, ErrorCuenta, suya } from "./pedir";
 import {
   formaCambios, formaCrearCerveceria,
   type FilaCerveceria, type Forma, type Resultado,
 } from "./respuestas";
-import type { Sesion, SesionActual } from "./sesion";
+import type { Sesion } from "./sesion";
 
 /** Lo que `salir` espera a saber la época: sesión, petición y renovación juntas. */
 export const LIMITE_EPOCA_MS = 10_000;
 
-const MENSAJES = {
-  sin_sesion: "Vuelve a entrar",
-  otro_usuario: "Entró otra cuenta. Vuelve a empezar",
-  sin_red: "No se pudo conectar con la nube. Inténtalo de nuevo",
-  nube: "La nube no pudo completarlo",
-} as const;
-
-export class ErrorCuenta extends Error {
-  /** `codigo` es el de la base o el HTTP; nunca su mensaje. */
-  constructor(readonly tipo: keyof typeof MENSAJES, readonly codigo = "") {
-    super(MENSAJES[tipo]);
-    this.name = "ErrorCuenta";
-  }
-}
+export { ErrorCuenta };
 
 export type PasoEntrada =
   | { falta: "nombres"; usuario: UsuarioCuenta }
@@ -81,31 +68,8 @@ function datosDe<T>(resultado: Resultado<T>): T {
 export function crearCuenta({
   base, sesion, config, fetch: pedirConFetch, limiteEpocaMs = LIMITE_EPOCA_MS,
 }: DependenciasCuenta) {
-  function suya(actual: SesionActual | null, usuarioId: string): SesionActual {
-    if (!actual) throw new ErrorCuenta("sin_sesion");
-    if (actual.usuarioId !== usuarioId) throw new ErrorCuenta("otro_usuario");
-    return actual;
-  }
   const exigirMismo = async (usuarioId: string) => { suya(await sesion.obtenerSesion(), usuarioId); };
-
-  /**
-   * Cada petición va con la llave de `usuarioId`, nunca con la de quien haya entrado después. Cuando
-   * `vigente` deja de serlo, ya nadie espera la respuesta: no se pide ni se renueva nada más.
-   */
-  async function pedirComo<T>(
-    usuarioId: string, pedir: (cliente: ClienteNube, datos: DatosContexto) => Promise<Resultado<T>>,
-    vigente: () => boolean = () => true
-  ): Promise<Resultado<T>> {
-    let actual = await sesion.obtenerSesion();
-    for (let sesionRenovada = false; ; sesionRenovada = true) {
-      if (!vigente()) throw new ErrorCuenta("sin_red");
-      const { llave } = suya(actual, usuarioId);
-      const cliente = crearClienteNube({ config, fetch: pedirConFetch, obtenerLlaveDeSesion: async () => llave });
-      const resultado = await pedir(cliente, { sesionRenovada });
-      if (!vigente() || resultado.clase !== "fallo" || resultado.sigue !== "renovar_sesion") return resultado;
-      actual = await sesion.renovar();
-    }
-  }
+  const pedirComo = crearPedirComo({ sesion, config, fetch: pedirConFetch });
 
   async function abrirCon(usuario: UsuarioCuenta, fila: FilaCerveceria): Promise<PasoEntrada> {
     const { clave, nombre } = await guardarCerveceria(base, fila, usuario);
