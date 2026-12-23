@@ -69,3 +69,13 @@ test("tras recargar sigue sabiendo cuándo arrancó; uno guardado por la versió
   assert.equal(macerado.maceradoAtras(m, true, leido), true);
   assert.equal(macerado.maceradoAtras(m, true, { ...leido, arrancadoMs: null }), false);
 });
+
+test("tras arrancar, pausar o seguir, un toque antes de 1 segundo no hace nada", async () => {
+  const { hervor } = await relojes();
+  assert.equal(hervor.esRebote(null, 5_000), false);
+  assert.equal(hervor.esRebote(5_000, 5_000), true);
+  assert.equal(hervor.esRebote(5_000, 5_999), true);
+  assert.equal(hervor.esRebote(5_000, 6_000), false);
+  // Si el reloj del equipo retrocede, el botón no se queda muerto.
+  assert.equal(hervor.esRebote(5_000, 1_000), false);
+});

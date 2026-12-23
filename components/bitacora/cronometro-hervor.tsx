@@ -310,6 +310,14 @@ export function arrancarHervor(receta: Pick<RecetaCervecera, "id" | "nombre">, p
   };
 }
 
+/** Lo que dura el rebote: el botón cambia de sitio y de oficio bajo el dedo. */
+export const GRACIA_TOQUE_MS = 1000;
+
+/** ¿Es el segundo toque de un doble toque? `ultimoMs`: cuándo se atendió el anterior. */
+export function esRebote(ultimoMs: number | null, ahoraMs: number): boolean {
+  return ultimoMs !== null && ahoraMs >= ultimoMs && ahoraMs - ultimoMs < GRACIA_TOQUE_MS;
+}
+
 export function pausarHervor(estado: EstadoHervor, ahoraMs: number): EstadoHervor {
   if (estado.inicioMs === null || estado.pausadoEnSeg !== null) return estado;
   return { ...estado, pausadoEnSeg: transcurridoSeg(estado, ahoraMs) };
@@ -1301,7 +1309,17 @@ export function CronometroHervor({ receta, alIrAReceta }: PropsCronometroHervor)
 
   const aplicar = (nuevo: EstadoHervor) => fijarHervor(conAlarmasNativas(nuevo, eventos));
 
+  /** Cuándo se atendió el último toque de arrancar, pausar o seguir. */
+  const ultimoToque = useRef<number | null>(null);
+  const toqueValido = () => {
+    const ahora = ahoraReal();
+    if (esRebote(ultimoToque.current, ahora)) return false;
+    ultimoToque.current = ahora;
+    return true;
+  };
+
   const iniciar = () => {
+    if (!toqueValido()) return;
     desbloquearAudio();
     setConfirmarReinicio(false);
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
@@ -1312,6 +1330,7 @@ export function CronometroHervor({ receta, alIrAReceta }: PropsCronometroHervor)
   };
 
   const pausar = () => {
+    if (!toqueValido()) return;
     void cancelarAlarmasNativas(estado.idsNativos).catch(() => {});
     fijarHervor({ ...pausarHervor(estado, ahoraReal()), idsNativos: [] });
   };
