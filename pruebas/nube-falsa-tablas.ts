@@ -40,6 +40,8 @@ const camel = (columna: string) => columna.replace(/_([a-z])/g, (_, l: string) =
 const snake = (campo: string) => campo.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`);
 const nombreNormal = (s: unknown) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim().replace(/\s+/g, " ");
 const dia = (f: unknown) => Date.parse(String(f)) / 86_400_000;
+/** Con estilo propio, el estilo base no puede ser «sin estilo». */
+const propioSinBase = (f: FilaFalsa) => f.estilo_propio_nombre != null && f.estilo_id === "sin-estilo";
 
 interface Peticion {
   ruta: string;
@@ -86,7 +88,7 @@ export function tablasFalsas(cervecerias: FilaFalsa[]) {
     return !texto(b.nombre_receta, 200) || !texto(b.estilo_id, 80) || largo(b.notas_proceso) > 20_000 ||
       largo(b.notas_cata) > 20_000 || largo(b.resumen_agente) > 20_000 || largo(b.trazas_nota) > 300 ||
       fuera(b.abv_real, 0, 100) || fuera(b.og_real, 0.0001, 99) || fuera(b.fg_real, 0.0001, 99) ||
-      fuera(b.litros_fermentador_reales_ml, 0, 1e12) || !(Number(b.litros_plan_ml) > 0);
+      fuera(b.litros_fermentador_reales_ml, 0, 1e12) || !(Number(b.litros_plan_ml) > 0) || propioSinBase(b);
   }
 
   function leer(tabla: string, p: Peticion, usuario: string) {
@@ -108,7 +110,7 @@ export function tablasFalsas(cervecerias: FilaFalsa[]) {
     if (!puedeEscribir(valores.brewery_id, usuario)) return error(403, "42501");
     if (!texto(valores.local_id, 100) || !texto(valores.nombre, 200) || !texto(valores.estilo_id, 80) ||
         !(Number(valores.volumen_ml) > 0) || !(Number(valores.esquema_version) >= 1) ||
-        typeof valores.payload !== "object") return error(400, "23514");
+        typeof valores.payload !== "object" || propioSinBase(valores)) return error(400, "23514");
     if (recetas.some((r) => r.brewery_id === valores.brewery_id && r.local_id === valores.local_id)) {
       return error(409, "23505");
     }

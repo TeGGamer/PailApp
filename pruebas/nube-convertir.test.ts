@@ -98,6 +98,9 @@ test("los 8 datos se comparan con los decimales de la base", async () => {
   const con = { ...bache, ogReal: 1.05005, fgReal: 1.012, abvReal: 4.985 };
   assert.ok(mismosOcho(con, { ...con, ogReal: 1.0501, abvReal: 4.99 }));
   assert.ok(!mismosOcho(con, { ...con, ogReal: 1.05 }));
+  // Sobre el número escrito: `toFixed(4)` daría 1.0111 y la base guarda 1.0112.
+  assert.ok(mismosOcho({ ...con, fgReal: 1.01115 }, { ...con, fgReal: 1.0112 }));
+  assert.ok(!mismosOcho({ ...con, fgReal: 1.01115 }, { ...con, fgReal: 1.0111 }));
   assert.ok(!mismosOcho(con, { ...con, abvReal: 4.98 }));
   assert.ok(!mismosOcho(con, { ...con, fgReal: null }));
   for (const [campo, otro] of [["estado", "fermentando"], ["litrosFermentadorRealesMl", 90_000],
@@ -149,15 +152,19 @@ test("las líneas que vienen con la fila reemplazan a las del equipo", async () 
     costo_unitario: 250.5, unidad_costo: "g", costo_linea: null, nota: "tostado", alergenos_estado: "con_alergenos",
     alergenos: ["mani"], alergenos_detalle: null,
   };
-  const r = deFilaBache(filaDe(bache, { bache_insumos: [linea] }),
-    { epoca: null, insumoLocal: (id) => (id === "i-1" ? "cacao-local" : null) });
+  const r = deFilaBache(filaDe(bache, { bache_insumos: [{ ...linea, insumos_propios: { local_id: "cacao-local" } }] }),
+    { epoca: null });
   assert.equal(r.insumos.length, 1);
   assert.deepEqual(
     [r.insumos[0].nombre, r.insumos[0].customIngredientLocalId, r.insumos[0].costoUnitario, r.insumos[0].diaRelativo,
       r.insumos[0].alergenos.codigos],
     ["Cacao", "cacao-local", "250.5", 3, ["mani"]]);
-  // Sin registro previo, la receta sale de la copia congelada.
+  // Sin registro previo y sin pedir la receta, sale de la copia congelada.
   assert.equal(r.recipeLocalId, "receta-mia");
+  // Si la fila la trae, manda la de la nube.
+  const conReceta = filaDe(bache, { recetas: { local_id: "receta-de-alla" } });
+  assert.equal(deFilaBache(conReceta, { epoca: null }).recipeLocalId, "receta-de-alla");
+  assert.equal(deFilaBache(conReceta, { epoca: null, previo: bache }).recipeLocalId, "receta-de-alla");
 });
 
 test("lo enviado está en la fila solo si coincide todo, y una fila borrada no cuenta para un cambio", async () => {

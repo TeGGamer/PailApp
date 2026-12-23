@@ -87,6 +87,17 @@ test("un alta sube su receta y su bache, y el registro queda con la base de la n
   assert.ok(datos(e.nube).every((p) => p.cabeceras.get("Authorization") === `Bearer ${llave}`));
 });
 
+test("con estilo propio la receta sube con el estilo del bache, no con el de la copia", async () => {
+  const e = equipo();
+  const receta = { ...entrada.receta, estiloId: "sin-estilo", estiloPropioNombre: "De la casa" };
+  await registrarBache(e.ctx, { ...entrada, receta }, ALTA);
+  assert.deepEqual(await e.subida.subir(ALTA), { que: "subida" });
+  const [subidaReceta] = e.nube.recetas;
+  assert.deepEqual([subidaReceta.estilo_id, subidaReceta.estilo_propio_nombre], ["experimental-beer", "De la casa"]);
+  assert.equal((subidaReceta.payload as { estiloId: string }).estiloId, "sin-estilo");
+  assert.equal(e.nube.baches.length, 1);
+});
+
 test("el segundo bache de la misma receta no la vuelve a subir", async () => {
   const e = await subido();
   await registrarBache(e.ctx, { ...entrada, fechaCoccion: "2026-12-20" }, OTRA);

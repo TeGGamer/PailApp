@@ -39,7 +39,7 @@ export function mismosOcho(a: DatosEditables, b: DatosEditables): boolean {
 
 const texto = (n: number | null) => (n === null ? null : String(n));
 
-function deFilaLinea(l: FilaInsumoDeBache, insumoLocal: (id: string) => string | null): Linea {
+function deFilaLinea(l: FilaInsumoDeBache): Linea {
   return {
     tipo: l.tipo as Linea["tipo"], insumoCatalogoId: l.insumo_catalogo_id, nombre: l.nombre, esPropio: l.es_propio,
     cantidad: l.cantidad, unidad: l.unidad as Linea["unidad"], uso: l.uso as Linea["uso"],
@@ -51,18 +51,17 @@ function deFilaLinea(l: FilaInsumoDeBache, insumoLocal: (id: string) => string |
       estado: l.alergenos_estado as Linea["alergenos"]["estado"], codigos: l.alergenos,
       detalleOtros: l.alergenos_detalle,
     },
-    customIngredientLocalId: l.custom_ingredient_id ? insumoLocal(l.custom_ingredient_id) : null,
+    customIngredientLocalId: l.insumos_propios?.local_id ?? null,
   };
 }
 
 /**
  * La fila de la nube como registro del equipo. Lo que la fila no trae se toma de `previo`: las líneas
- * si no se pidieron, la receta local y la marca `releer`.
+ * y la receta local si no se pidieron, y la marca `releer`. La nube solo guarda uuid: los ids locales
+ * de la receta y de los insumos propios vienen aparte.
  */
 export function deFilaBache(
-  f: FilaBache,
-  { epoca, previo, insumoLocal = () => null }:
-  { epoca: string | null; previo?: BacheLocal; insumoLocal?: (id: string) => string | null }
+  f: FilaBache, { epoca, previo }: { epoca: string | null; previo?: BacheLocal }
 ): BacheLocal {
   const receta = f.receta_congelada as unknown as BacheLocal["recetaCongelada"];
   return {
@@ -70,7 +69,7 @@ export function deFilaBache(
     id: f.id, breweryId: f.brewery_id, localId: previo?.localId ?? f.local_id, version: f.version,
     updatedAt: f.updated_at, deletedAt: f.deleted_at, ultimaOperacionId: f.ultima_operacion_id,
     origen: { epoca, revision: f.revision },
-    recipeId: f.recipe_id, recipeLocalId: previo ? previo.recipeLocalId : receta.id || null,
+    recipeId: f.recipe_id, recipeLocalId: f.recetas?.local_id ?? (previo ? previo.recipeLocalId : receta.id || null),
     numeroBache: f.numero_bache, numeroProvisional: f.numero_provisional, anio: f.anio, codigo: f.codigo,
     nombreReceta: f.nombre_receta, estiloId: f.estilo_id, estiloNombre: f.estilo_nombre,
     estiloPropioNombre: f.estilo_propio_nombre, estado: f.estado, fechaCoccion: f.fecha_coccion,
@@ -88,7 +87,7 @@ export function deFilaBache(
     trazas: f.trazas, trazasNota: f.trazas_nota, recetaCongelada: receta,
     notasProceso: f.notas_proceso, notasCata: f.notas_cata, resumenAgente: f.resumen_agente,
     creadoPor: f.creado_por, creadoPorNombre: f.creado_por_nombre,
-    insumos: f.bache_insumos ? f.bache_insumos.map((l) => deFilaLinea(l, insumoLocal)) : previo?.insumos ?? [],
+    insumos: f.bache_insumos?.map(deFilaLinea) ?? previo?.insumos ?? [],
   };
 }
 
