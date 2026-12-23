@@ -6,6 +6,7 @@ import type { AjustesLocales, CerveceriaLocal } from "../lib/db/tipos-bd";
 import { crearCuenta } from "../lib/nube/cuenta";
 import { crearSesion } from "../lib/nube/sesion";
 import { crearSincronizacion, type Candados } from "../lib/nube/sincronizar";
+import { resolver } from "../lib/sync-local";
 import { ALTA, BAJA, C1, CLAVE, datos, equipo, entrada, es, OTRA, type Equipo } from "./equipo-sync";
 import { CONFIG, json, nubeFalsa, vencer, type Peticion } from "./nube-falsa";
 
@@ -53,7 +54,9 @@ function conCiclo(e: Equipo = equipo(), candados?: Candados, sesion = e.sesion) 
   /** Pasa el tiempo y espera la vuelta que eso dispare. */
   const pasar = async (ms: number) => { reloj.pasar(ms); await ciclo.quieto(); };
   const intentos = async () => (await leerCola(e.ctx)).map((o) => o.intentos);
-  return { ...e, reloj, ciclo, vistos, pasar, intentos };
+  /** Cuando la vuelta está esperando algo que no llega. */
+  const pasarSinEsperar = async (ms: number) => { reloj.pasar(ms); await new Promise((r) => setImmediate(r)); };
+  return { ...e, reloj, ciclo, vistos, pasar, pasarSinEsperar, intentos };
 }
 
 const dosBaches = async (c: Equipo) => {
@@ -62,6 +65,9 @@ const dosBaches = async (c: Equipo) => {
 };
 
 /** Sin baches en la nube, cada vuelta pide una sola página. */
+const principal = (estado: object) =>
+  Object.fromEntries(Object.entries(estado).filter(([clave]) => !clave.startsWith("por")));
+const misBaches = (c: Equipo) => c.base.filas("baches");
 const vueltas = (c: Equipo) => c.nube.peticiones.filter(es("GET", "/baches")).length;
 const registros = (c: Equipo) => c.nube.peticiones.filter(es("POST", "/rpc/registrar_bache")).length;
 const conTexto = (p: Peticion, texto: string) => JSON.stringify(p.cuerpo ?? "").includes(texto);
@@ -85,7 +91,7 @@ test("sube, después baja, y termina sincronizado", async () => {
   const c = conCiclo();
   await registrarBache(c.ctx, entrada, ALTA);
   await c.ciclo.alGuardar();
-  assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
   assert.deepEqual(c.vistos, ["subiendo", "sincronizado"]);
   const pedidas = datos(c.nube).map((p) => `${p.metodo} ${p.ruta.replace("/rest/v1/", "")}`);
   assert.ok(pedidas.indexOf("POST rpc/registrar_bache") < pedidas.indexOf("GET cervecerias"));
@@ -107,7 +113,7 @@ test("sin cuenta abierta no pide nada", async () => {
   const c = conCiclo();
   c.base.retocar<AjustesLocales>("ajustes", (f) => { f[0].activa = null; });
   await c.ciclo.alAbrir();
-  assert.deepEqual(c.ciclo.estado(), { que: "sin_cuenta" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_cuenta" });
   assert.equal(c.nube.peticiones.length, 0);
 });
 
@@ -130,7 +136,7 @@ test("lo que se guarda durante una vuelta sale en la siguiente, sin otro dispara
   abrir();
   await primera;
   assert.equal(c.nube.baches.length, 1);
-  assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
 });
 
 for (const [nombre, locks] of [["con candado", candado()], ["sin candado", undefined]] as const) {
@@ -149,7 +155,7 @@ for (const [nombre, locks] of [["con candado", candado()], ["sin candado", undef
     assert.equal(e.nube.baches.length, 1);
     assert.equal(maximo, locks ? 1 : 2);
     await a.ciclo.cadaMinuto();
-    assert.deepEqual(a.ciclo.estado(), { que: "sincronizado" });
+    assert.deepEqual(principal(a.ciclo.estado()), { que: "sincronizado" });
   });
 }
 
@@ -158,7 +164,7 @@ test("sin red reintenta a los 5 s, 30 s, 2 min y después cada 10 min", async ()
   c.nube.caida = true;
   await registrarBache(c.ctx, entrada, ALTA);
   await c.ciclo.alGuardar();
-  assert.deepEqual(c.ciclo.estado(), { que: "sin_red" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_red" });
   for (const [n, ms] of [5_000, 30_000, 120_000, 600_000, 600_000].entries()) {
     assert.deepEqual(c.reloj.faltan(), [ms]);
     await c.pasar(ms - 1);
@@ -196,7 +202,7 @@ for (const disparador of ["alVolverLaRed", "alAbrir"] as const) {
     c.nube.caida = false;
     await c.ciclo[disparador]();
     assert.equal(c.nube.baches.length, 1);
-    assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+    assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
     assert.deepEqual(c.reloj.faltan(), []);
   });
 }
@@ -220,7 +226,7 @@ test("la red vuelve mientras un envío aún está fallando: la vuelta siguiente 
   fallar();
   await vuelta;
   assert.equal(c.nube.baches.length, 1);
-  assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
 });
 
 test("una que espera no frena a los demás baches", async () => {
@@ -230,7 +236,7 @@ test("una que espera no frena a los demás baches", async () => {
   await c.ciclo.alGuardar();
   assert.equal(c.nube.baches.length, 1);
   // Un fallo pasajero no es un error: está pendiente.
-  assert.deepEqual(c.ciclo.estado(), { que: "subiendo" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "subiendo" });
   assert.deepEqual(c.reloj.faltan(), [5_000]);
   await cambiarBache(c.ctx, (await leerBaches(c.ctx, true)).find((b) => b.id)!.localId, { notasCata: "x" }, C1);
   const antes = registros(c);
@@ -292,7 +298,7 @@ test("una vuelta cortada no cambia lo que se ve", async () => {
   const vuelta = c.ciclo.alVolverLaRed();
   await llegada;
   let visto: unknown;
-  const salida = c.ciclo.sinVueltas(async () => { visto = c.ciclo.estado(); });
+  const salida = c.ciclo.sinVueltas(async () => { visto = principal(c.ciclo.estado()); });
   abrir();
   await Promise.all([salida, vuelta]);
   assert.deepEqual(visto, { que: "sin_red" });
@@ -305,7 +311,7 @@ test("sin nada por subir, la bajada también pide volver a entrar", async () => 
     if (sesionDe) c.almacen.setItem(CLAVE, JSON.stringify(c.nube.sesionPara(sesionDe)));
     else c.almacen.removeItem(CLAVE);
     await c.ciclo.alAbrir();
-    assert.deepEqual(c.ciclo.estado(), { que: "vuelve_a_entrar" });
+    assert.deepEqual(principal(c.ciclo.estado()), { que: "vuelve_a_entrar" });
   }
 });
 
@@ -316,7 +322,7 @@ test("con un 429 no se pide nada más en esa vuelta", async () => {
   await c.ciclo.alGuardar();
   assert.deepEqual(await c.intentos(), [1, 0]);
   assert.equal(vueltas(c), 0);
-  assert.deepEqual(c.ciclo.estado(), { que: "subiendo" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "subiendo" });
 });
 
 test("un código que no se conoce se muestra hasta que la operación salga, y no traba a las demás", async () => {
@@ -326,36 +332,36 @@ test("un código que no se conoce se muestra hasta que la operación salga, y no
   c.nube.interceptar = (p) =>
     (rota && p.ruta.endsWith("/registrar_bache") && conTexto(p, ALTA) ? json({ code: "XYZ01", message: "x" }, 400) : undefined);
   await c.ciclo.alGuardar();
-  assert.deepEqual(c.ciclo.estado(), { que: "fallo", codigo: "XYZ01" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "fallo", codigo: "XYZ01" });
   // Para la cola: en esta vuelta no sale la otra ni se baja.
   assert.deepEqual(await c.intentos(), [1, 0]);
   assert.equal(vueltas(c), 0);
   await c.ciclo.cadaMinuto();
   assert.equal(c.nube.baches.length, 1);
-  assert.deepEqual(c.ciclo.estado(), { que: "fallo", codigo: "XYZ01" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "fallo", codigo: "XYZ01" });
   rota = false;
   await c.pasar(5_000);
-  assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
 });
 
 test("si la bajada falla y es pasajero se ve «sin red»; si no, el código", async () => {
   const c = conCiclo();
   c.nube.interceptar = (p) => (p.ruta.endsWith("/cervecerias") ? json({}, 500) : undefined);
   await c.ciclo.alAbrir();
-  assert.deepEqual(c.ciclo.estado(), { que: "sin_red" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_red" });
   c.nube.interceptar = (p) => (p.ruta.endsWith("/cervecerias") ? json({ code: "42P01" }, 400) : undefined);
   await c.ciclo.cadaMinuto();
-  assert.deepEqual(c.ciclo.estado(), { que: "fallo", codigo: "42P01" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "fallo", codigo: "42P01" });
   c.nube.interceptar = null;
   await c.ciclo.cadaMinuto();
-  assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
 });
 
 test("quien ya no es miembro lo ve como un fallo", async () => {
   const c = conCiclo();
   c.nube.roles.set(`${c.cerveceria} u-ana`, null);
   await c.ciclo.alAbrir();
-  assert.deepEqual(c.ciclo.estado(), { que: "fallo", codigo: "sin_acceso" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "fallo", codigo: "sin_acceso" });
 });
 
 test("«decide» cuenta baches, no operaciones", async () => {
@@ -370,7 +376,7 @@ test("«decide» cuenta baches, no operaciones", async () => {
     c.nube.caida = false;
     c.nube.interceptar = (p) => (p.ruta.endsWith("/registrar_bache") || p.metodo === "PATCH" ? json({}, 503) : undefined);
     await c.ciclo.cadaMinuto();
-    if ((sincronizacion as { estado: string }).estado !== "error") assert.deepEqual(c.ciclo.estado(), { que: "decidir", cuantos: 1 });
+    if ((sincronizacion as { estado: string }).estado !== "error") assert.deepEqual(c.ciclo.estado(), { que: "decidir", porDecidir: 1, porSubir: 0 });
   }
   await cambiarBache(c.ctx, (await leerBaches(c.ctx, true))[0].localId, { notasCata: "x" }, C1);
   c.base.retocar<{ sincronizacion: unknown }>("cola", (f) => {
@@ -378,7 +384,7 @@ test("«decide» cuenta baches, no operaciones", async () => {
     for (const o of f) o.sincronizacion = estados[1];
   });
   await c.ciclo.cadaMinuto();
-  assert.deepEqual(c.ciclo.estado(), { que: "decidir", cuantos: 2 });
+  assert.deepEqual(c.ciclo.estado(), { que: "decidir", porDecidir: 2, porSubir: 0 });
 });
 
 test("«ya no está en la nube» también pide decidir", async () => {
@@ -388,7 +394,7 @@ test("«ya no está en la nube» también pide decidir", async () => {
   await cambiarBache(c.ctx, (await c.bache()).localId, { notasCata: "x" }, C1);
   c.nube.baches.length = 0;
   await c.ciclo.alGuardar();
-  assert.deepEqual(c.ciclo.estado(), { que: "decidir", cuantos: 1 });
+  assert.deepEqual(c.ciclo.estado(), { que: "decidir", porDecidir: 1, porSubir: 0 });
 });
 
 test("sin sesión pide volver a entrar y no quita nada", async () => {
@@ -396,7 +402,7 @@ test("sin sesión pide volver a entrar y no quita nada", async () => {
   await registrarBache(c.ctx, entrada, ALTA);
   c.almacen.removeItem(CLAVE);
   await c.ciclo.alAbrir();
-  assert.deepEqual(c.ciclo.estado(), { que: "vuelve_a_entrar" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "vuelve_a_entrar" });
   assert.deepEqual(await c.intentos(), [0]);
   assert.equal((await leerBaches(c.ctx)).length, 1);
 });
@@ -406,7 +412,7 @@ test("con un 401 que no se arregla renovando, pide volver a entrar", async () =>
   await registrarBache(c.ctx, entrada, ALTA);
   c.nube.interceptar = (p) => (p.ruta.startsWith("/rest/") ? json({ code: "PGRST301" }, 401) : undefined);
   await c.ciclo.alGuardar();
-  assert.deepEqual(c.ciclo.estado(), { que: "vuelve_a_entrar" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "vuelve_a_entrar" });
   assert.equal((await c.estados())[0][1], "pendiente");
 });
 
@@ -415,10 +421,10 @@ test("si la base del equipo falla se avisa y la vuelta siguiente sigue", async (
   await registrarBache(c.ctx, entrada, ALTA);
   c.base.fallarAlPoner("cola");
   await c.ciclo.alGuardar();
-  assert.deepEqual(c.ciclo.estado(), { que: "fallo", codigo: "almacen" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "fallo", codigo: "almacen" });
   c.base.fallarAlPoner(null);
   await c.ciclo.cadaMinuto();
-  assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
 });
 
 test("un candado que falla no deja el ciclo trabado", async () => {
@@ -426,10 +432,10 @@ test("un candado que falla no deja el ciclo trabado", async () => {
   let rota = true;
   const c = conCiclo(e, { request: (_n, f) => { if (rota) throw new Error("x"); return f(); } });
   await c.ciclo.alAbrir();
-  assert.deepEqual(c.ciclo.estado(), { que: "fallo", codigo: "inesperado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "fallo", codigo: "inesperado" });
   rota = false;
   await c.ciclo.cadaMinuto();
-  assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
 });
 
 /* ───────── Parar ───────── */
@@ -489,7 +495,7 @@ test("salir por sinVueltas a mitad de una vuelta: después nada queda escribiend
   await c.ciclo.quieto();
   assert.equal(c.base.filas<AjustesLocales>("ajustes")[0].activa, null);
   assert.equal(c.nube.baches.length, 1);
-  assert.deepEqual(c.ciclo.estado(), { que: "sin_cuenta" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_cuenta" });
   assert.deepEqual(c.reloj.faltan(), []);
 });
 
@@ -512,7 +518,7 @@ test("sinVueltas deja seguir aunque lo suyo falle", async () => {
   const c = conCiclo();
   await assert.rejects(c.ciclo.sinVueltas(async () => { throw new Error("no salió"); }), /no salió/);
   await c.ciclo.quieto();
-  assert.deepEqual(c.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
 });
 
 /** Contrato §7, prueba 11. */
@@ -544,20 +550,20 @@ test("2 · volver después de días sin internet no borra nada: se ve, se guarda
   c.nube.caida = true;
   vencer(c.almacen);
   await c.ciclo.alAbrir();
-  assert.deepEqual(c.ciclo.estado(), { que: "sin_red" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_red" });
   assert.equal((await leerBaches(c.ctx)).length, 1);
   await cambiarBache(c.ctx, (await c.bache()).localId, { notasCata: "en la finca" }, C1);
   await registrarBache(c.ctx, { ...entrada, fechaCoccion: "2026-12-20" }, BAJA);
   await c.ciclo.alGuardar();
   await c.pasar(600_000);
-  assert.deepEqual(c.ciclo.estado(), { que: "sin_red" });
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_red" });
   assert.equal((await leerBaches(c.ctx)).length, 2);
   c.nube.caida = false;
   // La librería recuerda un rato que no pudo renovar; una sesión nueva es la app reabierta.
   const sesion = crearSesion({ config: CONFIG, almacen: c.almacen, fetch: c.nube.fetch, limiteMs: 2_000 });
   const despues = conCiclo(c, undefined, sesion);
   await despues.ciclo.alVolverLaRed();
-  assert.deepEqual(despues.ciclo.estado(), { que: "sincronizado" });
+  assert.deepEqual(principal(despues.ciclo.estado()), { que: "sincronizado" });
   assert.equal(c.nube.baches.length, 2);
   assert.ok(c.nube.baches.some((b) => b.notas_cata === "en la finca"));
   await sesion.cerrarSesion();
@@ -576,12 +582,12 @@ for (const [nombre, respuesta, despues] of [
     vencer(c.almacen);
     nube.interceptar = () => respuesta();
     await c.ciclo.alGuardar();
-    assert.deepEqual(c.ciclo.estado(), { que: "sin_red" });
+    assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_red" });
     assert.equal((await leerBaches(c.ctx)).length, 1);
     assert.ok(c.almacen.getItem(CLAVE));
     nube.interceptar = null;
     await c.ciclo.cadaMinuto();
-    assert.deepEqual(c.ciclo.estado(), { que: despues });
+    assert.deepEqual(principal(c.ciclo.estado()), { que: despues });
     assert.equal((await leerBaches(c.ctx)).length, 1);
   });
 }
@@ -597,4 +603,144 @@ test("cada uno recibe lo suyo: dejar de escuchar y detener", async () => {
   const pedidas = c.nube.peticiones.length;
   await c.ciclo.alVolverLaRed();
   assert.equal(c.nube.peticiones.length, pedidas);
+});
+
+/* ───────── Las cuentas ───────── */
+
+test("lo que falta decidir y lo que falta subir van aparte, aunque no haya red", async () => {
+  const c = conCiclo();
+  await dosBaches(c);
+  await c.ciclo.alGuardar();
+  const [uno, otro] = await leerBaches(c.ctx, true);
+  await cambiarBache(c.ctx, uno.localId, { notasCata: "mía" }, C1);
+  c.nube.tocar(uno.id, { notas_cata: "suya" });
+  await c.ciclo.alGuardar();
+  assert.deepEqual(c.ciclo.estado(), { que: "decidir", porDecidir: 1, porSubir: 0 });
+  c.nube.caida = true;
+  await cambiarBache(c.ctx, otro.localId, { notasCata: "en la finca" }, BAJA);
+  await c.ciclo.alGuardar();
+  assert.deepEqual(c.ciclo.estado(), { que: "sin_red", porDecidir: 1, porSubir: 1 });
+  // Resuelto sin red: la cuenta baja ya, antes de que la nube conteste.
+  const vistos: unknown[] = [];
+  c.ciclo.alCambiar((x) => vistos.push([x.que, x.porDecidir, x.porSubir]));
+  const [op] = (await leerCola(c.ctx)).filter((o) => o.sincronizacion.estado === "conflicto");
+  const nube = (op.sincronizacion as { nube: { origen: { revision: string } } }).nube;
+  await resolver(c.base, { localId: uno.localId, operaciones: [op.operacionId], revision: nube.origen.revision }, "nube");
+  await c.ciclo.alGuardar();
+  assert.deepEqual(vistos, [["sin_red", 0, 1]]);
+});
+
+test("al empezar la vuelta ya se ve lo que hay que decidir", async () => {
+  const c = conCiclo();
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.base.retocar<{ sincronizacion: unknown }>("cola", (f) => {
+    f[0].sincronizacion = { estado: "rechazada", motivo: "invalida", mensaje: "x" };
+  });
+  const { llegada, abrir } = detener(c, es("GET", "/cervecerias"));
+  const vuelta = c.ciclo.alAbrir();
+  await llegada;
+  assert.deepEqual(c.ciclo.estado(), { que: "decidir", porDecidir: 1, porSubir: 0 });
+  abrir();
+  await vuelta;
+});
+
+/* ───────── El tope al salir ───────── */
+
+/** Lo que se ha escrito hasta ahora en el equipo. */
+const escrito = (c: Equipo) => JSON.stringify((["baches", "cola", "cervecerias", "ajustes"] as const).map((t) => c.base.filas(t)));
+const unMomento = () => new Promise((r) => setImmediate(r));
+
+test("el candado lo tiene otra pestaña que no lo suelta: salir termina, sin perder nada", async () => {
+  const e = equipo(), locks = candado();
+  const c = conCiclo(e, locks);
+  await registrarBache(e.ctx, entrada, ALTA);
+  let soltar = () => {};
+  void locks.request("x", () => new Promise<void>((r) => { soltar = r; }));
+  const vuelta = c.ciclo.alGuardar();
+  const cuenta = crearCuenta({ base: c.base, sesion: c.sesion, config: CONFIG, fetch: c.nube.fetch });
+  let veces = 0, salio = false;
+  const salida = c.ciclo.sinVueltas(() => { veces++; return cuenta.salir(c.cerveceria); })
+    .then((r) => { salio = true; return r; });
+  await unMomento();
+  await c.pasarSinEsperar(4_999);
+  assert.equal(salio, false);
+  await c.pasarSinEsperar(1);
+  // El alta sin subir se queda, oculta.
+  assert.deepEqual(await salida, { quitados: 0, ocultos: 1 });
+  const despues = escrito(c), pedidas = c.nube.peticiones.length;
+  soltar();
+  await vuelta;
+  await c.ciclo.quieto();
+  // Cuando por fin llega el candado, no vuelve a salir.
+  await unMomento();
+  assert.equal(veces, 1);
+  assert.equal(escrito(c), despues);
+  assert.equal(c.nube.peticiones.length, pedidas);
+});
+
+test("una petición colgada no retiene la salida, y su respuesta tardía no escribe", async () => {
+  const c = conCiclo();
+  await dosBaches(c);
+  const cuenta = crearCuenta({ base: c.base, sesion: c.sesion, config: CONFIG, fetch: c.nube.fetch });
+  const { llegada, abrir } = detener(c, es("POST", "/rpc/registrar_bache"));
+  const vuelta = c.ciclo.alGuardar();
+  await llegada;
+  const salida = c.ciclo.sinVueltas(() => cuenta.salir(c.cerveceria));
+  await unMomento();
+  await c.pasarSinEsperar(5_000);
+  await salida;
+  const despues = escrito(c), pedidas = c.nube.peticiones.length;
+  abrir();
+  await vuelta;
+  await c.ciclo.quieto();
+  assert.equal(escrito(c), despues);
+  assert.equal(c.nube.peticiones.length, pedidas);
+  // Los dos siguen aquí: ninguno se sabía subido.
+  assert.equal(misBaches(c).length, 2);
+});
+
+test("la vuelta que se pasó del tope queda cortada; la siguiente es nueva", async () => {
+  const c = conCiclo();
+  await dosBaches(c);
+  const { llegada, abrir } = detener(c, es("POST", "/rpc/registrar_bache"));
+  const vuelta = c.ciclo.alGuardar();
+  await llegada;
+  const salida = c.ciclo.sinVueltas(async () => {});
+  await unMomento();
+  await c.pasarSinEsperar(5_000);
+  await salida;
+  abrir();
+  await vuelta;
+  await c.ciclo.quieto();
+  assert.equal(c.nube.baches.length, 2);
+  // Una sola bajada: la de la vuelta nueva (la página con los dos y la vacía).
+  assert.equal(vueltas(c), 2);
+});
+
+test("si termina a tiempo, el tope no deja nada programado", async () => {
+  const c = conCiclo();
+  await c.ciclo.sinVueltas(async () => {});
+  await c.ciclo.quieto();
+  assert.deepEqual(c.reloj.faltan(), []);
+});
+
+test("mientras se prueba otra vez, las cuentas ya son las de ahora", async () => {
+  const c = conCiclo();
+  c.nube.caida = true;
+  await registrarBache(c.ctx, entrada, ALTA);
+  await c.ciclo.alGuardar();
+  await registrarBache(c.ctx, { ...entrada, fechaCoccion: "2026-12-20" }, OTRA);
+  c.nube.caida = false;
+  const { llegada, abrir } = detener(c, es("POST", "/rpc/registrar_bache"));
+  const vuelta = c.ciclo.alGuardar();
+  await llegada;
+  assert.deepEqual(c.ciclo.estado(), { que: "sin_red", porDecidir: 0, porSubir: 2 });
+  abrir();
+  await vuelta;
+});
+
+test("un candado que falla no retiene la salida", async () => {
+  const c = conCiclo(equipo(), { request: async () => { throw new Error("x"); } });
+  assert.equal(await c.ciclo.sinVueltas(async () => "listo"), "listo");
+  await c.ciclo.quieto();
 });

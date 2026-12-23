@@ -14,17 +14,30 @@ import { crearSubida } from "./subir";
 /** Tras el primer, segundo y tercer fallo de una operación; del cuarto en adelante, la última. */
 export const ESPERAS_MS = [5_000, 30_000, 120_000, 600_000];
 export const CANDADO = "paila-sincronizar";
+/** Lo que `sinVueltas` espera a la vuelta en curso y al candado, juntos. */
+export const TOPE_SALIR_MS = 5_000;
 
-export type EstadoPantalla =
+export type Principal =
   | { que: "sin_cuenta" }
   | { que: "sincronizado" }
   | { que: "subiendo" }
   | { que: "sin_red" }
   | { que: "vuelve_a_entrar" }
-  /** `cuantos`: baches con conflicto, rechazo, posible duplicado o que ya no están en la nube. */
-  | { que: "decidir"; cuantos: number }
+  | { que: "decidir" }
   /** Algo que no se conoce y no se arregla esperando (contrato §3, «cualquier otra»). */
   | { que: "fallo"; codigo: string };
+
+/**
+ * Las cuentas van siempre, tape lo que tape el estado: un conflicto se resuelve también sin red.
+ * En baches: `porDecidir`, con conflicto, rechazo, posible duplicado o que ya no están en la nube;
+ * `porSubir`, el resto de los que tienen algo sin subir.
+ */
+export interface Cuentas {
+  porDecidir: number;
+  porSubir: number;
+}
+
+export type EstadoPantalla = Principal & Cuentas;
 
 export interface Reloj {
   ahora(): number;
@@ -52,6 +65,12 @@ const pideDecidir = ({ sincronizacion: s }: OperacionCola) =>
   s.estado === "conflicto" || s.estado === "rechazada" || s.estado === "posible_duplicado" ||
   (s.estado === "error" && s.mensaje === YA_NO_ESTA);
 
+function contar(abiertas: OperacionCola[]): Cuentas {
+  const decidir = new Set(abiertas.filter(pideDecidir).map((o) => o.localId));
+  const subir = new Set(abiertas.map((o) => o.localId).filter((id) => !decidir.has(id)));
+  return { porDecidir: decidir.size, porSubir: subir.size };
+}
+
 function deBajada(r: ResultadoBajada): Fin {
   if (r.que === "completa") return { que: "bien" };
   if (r.que === "sin_cuenta" || r.motivo === "cambio_cuenta") return { que: "cortada" };
@@ -62,7 +81,10 @@ function deBajada(r: ResultadoBajada): Fin {
 
 export function crearSincronizacion({ base, reloj, candados, ...nube }: DependenciasSincronizacion) {
   let pausas = 0, apagada = false;
-  const seguir = () => !pausas && !apagada;
+  const puede = () => !pausas && !apagada;
+  /** Cada `sinVueltas` deja cortada para siempre la vuelta que hubiera, aunque siga esperando algo. */
+  let corte = 0, enCurso = 0;
+  const seguir = () => puede() && enCurso === corte;
   const subida = crearSubida({ base, ...nube });
   const bajada = crearBajada({ base, ...nube, seguir });
 
@@ -71,7 +93,8 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
   /** Las que dieron un código desconocido: se muestran mientras sigan con ese error. */
   const desconocidas = new Map<string, string>();
   const oyentes = new Set<(estado: EstadoPantalla) => void>();
-  let estado: EstadoPantalla = { que: "sin_cuenta" };
+  const SIN_CUENTA: EstadoPantalla = { que: "sin_cuenta", porDecidir: 0, porSubir: 0 };
+  let estado = SIN_CUENTA as EstadoPantalla;
 
   function publicar(nuevo: EstadoPantalla) {
     if (JSON.stringify(nuevo) === JSON.stringify(estado)) return;
@@ -106,29 +129,37 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
   async function publicarFin(fin: Fin) {
     const cola = await colaAbierta(base);
-    if (!cola) return publicar({ que: "sin_cuenta" });
-    if (fin.que === "sin_sesion") return publicar({ que: "vuelve_a_entrar" });
-    if (fin.que === "sin_red") return publicar({ que: "sin_red" });
+    if (!cola) return publicar(SIN_CUENTA);
+    const cuentas = contar(cola.abiertas);
+    if (fin.que === "sin_sesion") return publicar({ que: "vuelve_a_entrar", ...cuentas });
+    if (fin.que === "sin_red") return publicar({ que: "sin_red", ...cuentas });
     const codigo = fin.que === "fallo" ? fin.codigo : cola.abiertas
       .filter((o) => o.sincronizacion.estado === "error")
       .map((o) => desconocidas.get(o.operacionId)).find((c) => c !== undefined);
-    if (codigo !== undefined) return publicar({ que: "fallo", codigo });
-    const cuantos = new Set(cola.abiertas.filter(pideDecidir).map((o) => o.localId)).size;
-    if (cuantos) return publicar({ que: "decidir", cuantos });
-    publicar({ que: cola.abiertas.length ? "subiendo" : "sincronizado" });
+    if (codigo !== undefined) return publicar({ que: "fallo", codigo, ...cuentas });
+    if (cuentas.porDecidir) return publicar({ que: "decidir", ...cuentas });
+    publicar({ que: cuentas.porSubir ? "subiendo" : "sincronizado", ...cuentas });
+  }
+
+  /** Antes de pedir nada: las cuentas de ahora, y un problema se sigue mostrando mientras se prueba. */
+  function publicarInicio(abiertas: OperacionCola[]) {
+    const cuentas = contar(abiertas);
+    if (estado.que === "sin_red" || estado.que === "vuelve_a_entrar" || estado.que === "fallo") {
+      return publicar({ ...estado, ...cuentas });
+    }
+    if (cuentas.porDecidir) return publicar({ que: "decidir", ...cuentas });
+    if (estado.que !== "sincronizado" || cuentas.porSubir) publicar({ que: "subiendo", ...cuentas });
   }
 
   async function vuelta() {
-    if (!seguir()) return;
+    if (!puede()) return;
+    enCurso = corte;
     const cola = await colaAbierta(base);
     if (!cola) {
       esperas.clear();
-      return publicar({ que: "sin_cuenta" });
+      return publicar(SIN_CUENTA);
     }
-    // Un problema se sigue mostrando mientras se prueba otra vez.
-    if (estado.que === "sin_cuenta" || (estado.que === "sincronizado" && cola.abiertas.length)) {
-      publicar({ que: "subiendo" });
-    }
+    publicarInicio(cola.abiertas);
     let fin = await subirTodo(cola.activa);
     if (fin.que === "bien") fin = deBajada(await bajada.bajar());
     if (fin.que === "bien") fin = deBajada(await bajada.releer());
@@ -150,7 +181,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
   function programarReintento() {
     sinReintento();
-    if (!seguir()) return;
+    if (!puede()) return;
     const ahora = reloj.ahora();
     const proxima = Math.min(...[...esperas.values()].filter((hasta) => hasta > ahora));
     if (Number.isFinite(proxima)) cancelar = reloj.programar(proxima - ahora, () => { void disparar(); });
@@ -158,7 +189,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
   async function girar() {
     try {
-      while (otra && seguir()) {
+      while (otra && puede()) {
         otra = false;
         await conCandado(async () => {
           if (olvidar) {
@@ -170,7 +201,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
       }
     } catch (error) {
       // Nada se escribe en la consola: el texto puede traer datos.
-      publicar({ que: "fallo", codigo: (error as Error).name === "ErrorAlmacenLocal" ? "almacen" : "inesperado" });
+      publicar({ ...estado, que: "fallo", codigo: (error as Error).name === "ErrorAlmacenLocal" ? "almacen" : "inesperado" });
     } finally {
       corriendo = null;
       programarReintento();
@@ -180,7 +211,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
   /** Si ya hay una vuelta, al terminar se hace otra; una sola, lleguen los disparadores que lleguen. */
   function disparar(reintentarYa = false): Promise<void> {
     if (reintentarYa) olvidar = true;
-    if (!seguir()) return Promise.resolve();
+    if (!puede()) return Promise.resolve();
     otra = true;
     return corriendo ??= girar();
   }
@@ -204,14 +235,29 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
     /**
      * Para salir o cambiar de cuenta: la vuelta se corta, se espera lo que ya salió y `f` corre sin
-     * ninguna vuelta, tampoco de otra pestaña si hay candado.
+     * ninguna vuelta, tampoco de otra pestaña si hay candado. Con tope: pasado `TOPE_SALIR_MS`, `f`
+     * corre igual, que toda respuesta tardía comprueba la cuenta y la época antes de guardar.
      */
     async sinVueltas<T>(f: () => Promise<T>): Promise<T> {
       pausas++;
+      corte++;
       sinReintento();
       try {
-        await corriendo;
-        return await conCandado(f);
+        return await new Promise<T>((listo, mal) => {
+          let empezo = false;
+          const correr = async () => {
+            if (empezo) return;
+            empezo = true;
+            cancelarTope();
+            try {
+              listo(await f());
+            } catch (error) {
+              mal(error);
+            }
+          };
+          const cancelarTope = reloj.programar(TOPE_SALIR_MS, () => { void correr(); });
+          void Promise.resolve(corriendo).then(() => conCandado(correr)).catch(correr);
+        });
       } finally {
         pausas--;
         void disparar();
