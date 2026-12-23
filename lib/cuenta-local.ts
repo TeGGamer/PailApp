@@ -201,11 +201,18 @@ export interface ResultadoSalida {
  * Después se cierra la sesión y se llama `terminarSalida`. La huella de la cola no se toca.
  *
  * `epocaNube` es la que se acaba de leer (null: la nube no tiene); `undefined`, no se pudo leer.
+ * `exigirAbierta`: quien sale cree tener `clave` abierta. Si ya no hay ninguna y no quedó una salida a
+ * medias, otra pestaña ya salió: es un cambio de cuenta, y la sesión de ahora no es suya.
  */
-export function salirLocal(base: BaseLocal, clave: string, epocaNube: string | null | undefined): Promise<ResultadoSalida> {
+export function salirLocal(
+  base: BaseLocal, clave: string, epocaNube: string | null | undefined, exigirAbierta = false
+): Promise<ResultadoSalida> {
   return transaccion(base, TODAS, "readwrite", (filas) => {
     const ajustes = ajustesDe(filas);
-    if (ajustes.activa === null) return { quitados: 0, ocultos: 0 };
+    if (ajustes.activa === null) {
+      if (exigirAbierta && !ajustes.saliendo) throw new CambioDeCuenta();
+      return { quitados: 0, ocultos: 0 };
+    }
     if (ajustes.activa !== clave) throw new CambioDeCuenta();
     const cuenta = cerveceria(filas, clave);
     // Sin una época confirmada, o con otra en la nube (la restauraron), puede ser la única copia.
