@@ -5,18 +5,18 @@
 import type { BaseLocal } from "../db/base-local";
 import type { CampoSync, EstadoSincronizacion, ParamsRegistrarBache } from "../db/tipos-bd";
 import {
-  aceptar, aceptarAjeno, anotar, chocar, porSubir, sigueVigente, tomarParaEnviar, type Envio, type Guardado,
+  aceptar, aceptarAjeno, anotar, chocar, porSubir, sigueVigente, tomarParaEnviar, YA_NO_ESTA,
+  type Envio, type Guardado,
 } from "../sync-local";
 import type { ClienteNube, DatosContexto } from "./cliente";
 import { altaDeReceta, cambioDeBache, deFilaBache, mismosOcho, paraRegistrar, tieneLoEnviado } from "./convertir";
-import { crearPedirComo, ErrorCuenta, type DependenciasPedir } from "./pedir";
+import { crearPedirComo, motivoDeCorte, type DependenciasPedir } from "./pedir";
 import {
   formaFilaBache, formaFilaConId, formaRegistrarBache,
   type Fallo, type FilaBache, type Forma, type RespuestaRegistrarBache, type Resultado,
 } from "./respuestas";
-import { ErrorSesion } from "./sesion";
 
-export const YA_NO_ESTA = "Ya no está en la nube";
+export { YA_NO_ESTA };
 
 export type ResultadoEnvio =
   /** La nube la hizo. */
@@ -165,10 +165,8 @@ export function crearSubida({ base, ...dependencias }: DependenciasSubida) {
       return await (tomada.envio.op.accion === "rpc" ? registrar(tomada.envio) : cambiar(tomada.envio));
     } catch (error) {
       if (error instanceof Alto) return error.resultado;
-      if (error instanceof ErrorCuenta) {
-        return { que: "parar", motivo: error.tipo === "otro_usuario" ? "otro_usuario" : "sin_sesion" };
-      }
-      if (error instanceof ErrorSesion) return { que: "parar", motivo: "sin_red" };
+      const motivo = motivoDeCorte(error);
+      if (motivo) return { que: "parar", motivo };
       throw error;
     }
   }
