@@ -186,6 +186,14 @@ function bacheValido(r: Obj) {
     texto(r.resumenAgente, 3000) && texto(r.creadoPorNombre, LIMITES_TEXTO.nombreMostrado) && lineas(r.insumos);
 }
 
+/**
+ * La `nube` de un conflicto acaba dentro del registro al resolverlo: tiene que ser un bache entero y el
+ * mismo. El `id` no se compara: puede ser uno viejo.
+ */
+export function esSuNube(nube: unknown, registro: { breweryId?: unknown; localId?: unknown }) {
+  return obj(nube) && bacheValido(nube) && nube.breweryId === registro.breweryId && nube.localId === registro.localId;
+}
+
 function sincronizacionValida(s: unknown) {
   if (!obj(s)) return false;
   switch (s.estado) {
@@ -213,6 +221,8 @@ function operacionValida(o: Obj, fila: Obj) {
   if (!lleno(o.operacionId, 100) || o.breweryId !== fila.breweryId || !uno(o.accion, acciones) ||
       !texto(o.creadaEn, 60) || !entero(o.intentos) || !sincronizacionValida(o.sincronizacion) ||
       !oNulo(o.enviadaEn, (v) => texto(v, 60)) || !textos(o.absorbidas, 10_000)) return false;
+  const s = o.sincronizacion as Obj;
+  if (o.entidad === "bache" && s.estado === "conflicto" && !esSuNube(s.nube, fila)) return false;
   const p = o.payload;
   if (p === null) return (o.sincronizacion as Obj).estado === "sincronizado";
   if (!obj(p) || (p.breweryId !== undefined && p.breweryId !== o.breweryId) ||

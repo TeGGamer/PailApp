@@ -15,6 +15,7 @@ import type {
 } from "./db/tipos-bd";
 import { deFilaBache, mismosOcho, type DatosEditables } from "./nube/convertir";
 import type { FilaBache } from "./nube/respuestas";
+import { esSuNube } from "./respaldo-local";
 
 export const YA_NO_ESTA = "Ya no está en la nube";
 
@@ -457,14 +458,18 @@ export function resolver(
     const hallado = loMostrado(filas, visto);
     const estado = hallado?.abiertas[0].sincronizacion;
     if (!hallado || estado?.estado !== "conflicto") return { que: "volver_a_mostrar" };
-    const nube = estado.nube as BacheLocal;
-    if (nube.origen?.revision !== visto.revision) return { que: "volver_a_mostrar" };
     const { cola, baches, posicion, abiertas } = hallado;
     const previo = baches[posicion];
+    if (!esSuNube(estado.nube, previo)) {
+      return { que: "no_se_puede", motivo: "Los datos de la nube de este conflicto están dañados." };
+    }
+    const nube = estado.nube as BacheLocal;
+    if (nube.origen?.revision !== visto.revision) return { que: "volver_a_mostrar" };
     const queda = resultado(previo, nube, eleccion);
     if ("motivo" in queda) return { que: "no_se_puede", motivo: queda.motivo };
-    // El `id`, el que el registro tiene ahora: la fila mostrada pudo quedar con uno viejo.
-    const registro: BacheLocal = { ...nube, ...queda.datos, id: previo.id, deletedAt: queda.deletedAt };
+    // La identidad, la del registro. El `id` de la fila mostrada pudo quedar viejo.
+    const { breweryId, localId, id } = previo;
+    const registro: BacheLocal = { ...nube, ...queda.datos, breweryId, localId, id, deletedAt: queda.deletedAt };
     // Si la bajada se saltó una versión mientras tanto, se sigue debiendo leer.
     if (previo.releer) registro.releer = true;
     else delete registro.releer;

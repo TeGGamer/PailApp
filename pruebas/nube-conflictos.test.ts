@@ -759,3 +759,62 @@ test("solo un alta rechazada y tal como se mostró: lo demás no cambia nada", a
     assert.equal(foto(e), antes);
   }
 });
+
+/* ───────── La `nube` de un conflicto dañada o ajena (Astra, 6e) ───────── */
+
+const DANADAS: [string, (nube: BacheLocal) => unknown][] = [
+  ["de otra cervecería", (n) => ({ ...n, breweryId: uuid(90) })],
+  ["de otro bache", (n) => ({ ...n, localId: uuid(91) })],
+  ["a medias", ({ breweryId, localId, origen }) => ({ breweryId, localId, origen })],
+  ["vacía", () => ({})],
+];
+
+/** Cambia la `nube` del conflicto abierto, como lo traería un archivo retocado. */
+const retocarNube = (e: Subido, cambio: (nube: BacheLocal) => unknown) =>
+  e.base.retocar<FilaCola>("cola", (cola) => {
+    for (const o of cola) {
+      if (o.sincronizacion.estado === "conflicto") o.sincronizacion.nube = cambio(o.sincronizacion.nube as BacheLocal) as never;
+    }
+  });
+
+const copiaDe = async (e: Subido) => JSON.parse(JSON.stringify((await copiaLocal(e.base)).copia));
+
+/** Como tras borrar los datos: queda la cuenta y ni un bache. */
+function vaciar(e: Subido) {
+  e.base.retocar("baches", (f) => { f.length = 0; });
+  e.base.retocar("cola", (f) => { f.length = 0; });
+}
+
+for (const [que, cambio] of DANADAS) {
+  test(`una copia con una nube ${que} no entra, y la base queda igual`, async () => {
+    const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+    retocarNube(e, cambio);
+    const copia = await copiaDe(e);
+    vaciar(e);
+    const antes = foto(e);
+    const r = await restaurarLocal(e.base, copia);
+    assert.deepEqual(r.descartados, ["«" + entrada.receta.nombre + "»: sus cambios están dañados"]);
+    assert.equal(foto(e), antes);
+  });
+
+  test(`una nube ${que} no se puede resolver, y la base queda igual`, async () => {
+    const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+    const mostrado = await visto(e);
+    retocarNube(e, cambio);
+    const antes = foto(e);
+    for (const eleccion of ["equipo", "nube"] as const) {
+      assert.equal((await resolver(e.base, mostrado, eleccion, NUEVA)).que, "no_se_puede");
+    }
+    assert.equal(foto(e), antes);
+  });
+}
+
+test("una copia con un conflicto normal entra y después se resuelve", async () => {
+  const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+  const copia = await copiaDe(e);
+  vaciar(e);
+  assert.deepEqual((await restaurarLocal(e.base, copia)).descartados, []);
+  assert.deepEqual(await elegir(e, "equipo"), RESUELTA);
+  await e.subida.subirCola();
+  assert.equal(e.nube.baches[0].notas_cata, "mía");
+});
