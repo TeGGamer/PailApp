@@ -210,14 +210,15 @@ test("«Anotar» y «Quitar» van a la cocción que se está viendo, no a la act
 test("lo que no se pudo guardar deja de avisarse cuando un guardado posterior sale bien", () => {
   const otra: RecetaCervecera = { ...doble, id: "llena" };
   h.anotarMedicion(otra, 1.05, "fermentador", medida(20));
-  assert.equal(h.haySinGuardar(), false);
+  const antes = h.vecesGuardado();
   lleno = true;
   assert.equal(h.empezarCoccion(otra, 1.05), false);
-  assert.equal(h.haySinGuardar(), true);
+  // Un fallo no cuenta: el aviso de ese momento sigue vigente.
+  assert.equal(h.vecesGuardado(), antes);
   lleno = false;
   // Se corrige otra: la lista entera queda guardada, también la que había fallado.
   h.anotarMedicion(otra, 1.05, "fermentador", medida(21), h.coccionesDeHoy(h.obtenerCocciones(), "llena")[0].id);
-  assert.equal(h.haySinGuardar(), false);
+  assert.equal(h.vecesGuardado(), antes + 1);
   assert.equal(JSON.parse(datos.get(CLAVE)!).filter((c: { recetaId: string }) => c.recetaId === "llena").length, 2);
 });
 
@@ -226,4 +227,18 @@ test("dos del mismo día y receta llevan número, también las de otro día", ()
   const de = (id: string, fecha: string, empezada: number, recetaId = "r") => ({ ...base, id, fecha, empezada, recetaId });
   const lista = [de("b", "2026-01-02", 2), de("a", "2026-01-02", 1), de("sola", "2026-01-03", 3), de("ajena", "2026-01-02", 4, "s")];
   assert.deepEqual(lista.map((c) => h.numeroEnSuDia(lista, c)), [2, 1, null, null]);
+});
+
+test("deshacer no pisa la cocción que ya volvió y se corrigió", () => {
+  const otra: RecetaCervecera = { ...doble, id: "vuelve" };
+  h.anotarMedicion(otra, 1.05, "fermentador", medida(20));
+  const [vieja] = h.coccionesDeHoy(h.obtenerCocciones(), "vuelve");
+  h.borrarCoccion(vieja.id);
+  lleno = true;
+  assert.equal(h.restaurarCoccion(vieja), false);
+  lleno = false;
+  h.anotarMedicion(otra, 1.05, "fermentador", medida(21), vieja.id);
+  assert.equal(h.restaurarCoccion(vieja), true);
+  const suyas = h.coccionesDeHoy(h.obtenerCocciones(), "vuelve");
+  assert.deepEqual(suyas.map((c) => c.fermentador?.litros), [21]);
 });

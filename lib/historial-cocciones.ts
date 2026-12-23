@@ -53,20 +53,24 @@ export function obtenerCocciones(): CoccionRegistrada[] {
   return cache;
 }
 
-/** ¿Hay en pantalla algo sin guardar? Cada escritura guarda la lista entera: la que salga bien se lo lleva todo. */
-let sinGuardar = false;
-export const haySinGuardar = () => sinGuardar;
+/**
+ * Cuántas escrituras salieron bien. Cada una guarda la lista entera, así que un aviso de «no se pudo
+ * guardar» solo vale mientras este número no cambie.
+ */
+let guardados = 0;
+export const vecesGuardado = () => guardados;
 
 function fijar(lista: CoccionRegistrada[]): boolean {
   cache = lista;
+  let ok = true;
   try {
     window.localStorage.setItem(CLAVE, JSON.stringify(lista));
-    sinGuardar = false;
+    guardados++;
   } catch {
-    sinGuardar = true;
+    ok = false;
   }
   oyentes.forEach((f) => f());
-  return !sinGuardar;
+  return ok;
 }
 
 function suscribir(f: () => void) {
@@ -78,8 +82,8 @@ export function useCocciones(): CoccionRegistrada[] {
   return useSyncExternalStore(suscribir, obtenerCocciones, () => VACIO);
 }
 
-export function useSinGuardar(): boolean {
-  return useSyncExternalStore(suscribir, haySinGuardar, () => false);
+export function useVecesGuardado(): number {
+  return useSyncExternalStore(suscribir, vecesGuardado, () => 0);
 }
 
 const hoyIso = () => {
@@ -199,5 +203,7 @@ export function borrarCoccion(id: string): boolean {
 
 /** Para «Deshacer»: vuelve a poner una cocción borrada. */
 export function restaurarCoccion(c: CoccionRegistrada): boolean {
-  return fijar([c, ...obtenerCocciones().filter((x) => x.id !== c.id)]);
+  const lista = obtenerCocciones();
+  // Si ya volvió (un «Deshacer» sin guardar) pudo corregirse: se queda la de la lista y solo se guarda.
+  return fijar(lista.some((x) => x.id === c.id) ? lista : [c, ...lista]);
 }

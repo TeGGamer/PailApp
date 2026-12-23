@@ -24,13 +24,21 @@ import {
   restaurarCoccion,
   turnoDeCampos,
   useCocciones,
-  useSinGuardar,
+  useVecesGuardado,
+  vecesGuardado,
 } from "@/lib/historial-cocciones";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 
 const NOMBRE_METODO = { lavado: "con lavado", "sin-lavado": "sin lavado" } as const;
 
 const NO_GUARDO = "El navegador no pudo guardar la medición.";
+
+/** Un aviso de `NO_GUARDO`: se olvida con el siguiente guardado que salga bien, no vuelve después. */
+function useAvisoGuardar() {
+  const guardados = useVecesGuardado();
+  const [falloEn, setFalloEn] = useState<number | null>(null);
+  return [falloEn === guardados, (ok: boolean) => setFalloEn(ok ? null : vecesGuardado())] as const;
+}
 
 const PUNTOS: readonly { punto: PuntoMedicion; titulo: string; dice: string; caliente: boolean; opcional?: boolean }[] = [
   { punto: "prehervor", titulo: "Antes de hervir", dice: "Eficiencia de macerado", caliente: true },
@@ -68,16 +76,15 @@ function FormPunto({
   if (alDia !== campos) setCampos(alDia);
   const { litros, densidad, caliente } = alDia;
   const escribir = (cambio: Partial<typeof campos>) => setCampos((c) => ({ ...c, ...cambio }));
-  const [error, setError] = useState(false);
-  const sinGuardar = useSinGuardar();
+  const [sinGuardar, anotarGuardado] = useAvisoGuardar();
   const eficiencia = coccion ? eficienciaDe(coccion, punto) : null;
   const falta = litros === null && densidad === null ? "los litros y la densidad"
     : litros === null ? "los litros" : densidad === null ? "la densidad" : null;
   const anotar = () => {
     if (litros === null || densidad === null) return;
-    setError(!anotarEnCoccion(receta, ogPlan, punto, coccion, { litros, densidad, caliente }));
+    anotarGuardado(anotarEnCoccion(receta, ogPlan, punto, coccion, { litros, densidad, caliente }));
   };
-  const quitar = () => setError(!anotarEnCoccion(receta, ogPlan, punto, coccion, null));
+  const quitar = () => anotarGuardado(anotarEnCoccion(receta, ogPlan, punto, coccion, null));
   return (
     <div className="th-dato space-y-2" role="group" aria-label={titulo}>
       <div className="flex items-baseline justify-between gap-2">
@@ -121,7 +128,7 @@ function FormPunto({
         )}
       </div>
       {falta && <p className="th-ayuda">Falta escribir {falta}.</p>}
-      {error && sinGuardar && <p className="text-sm font-bold text-[color:var(--th-acento-papel)]">{NO_GUARDO}</p>}
+      {sinGuardar && <p className="text-sm font-bold text-[color:var(--th-acento-papel)]">{NO_GUARDO}</p>}
     </div>
   );
 }
@@ -150,15 +157,15 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
   const aprendida = eficienciaAprendida(historial, metodo);
   const deHoy = coccion ? eficienciaValida(coccion) : null;
   const notas = coccion ? diagnosticoCoccion(coccion) : [];
-  /** `fallo`: ya se intentó deshacer y el navegador no lo guardó. */
-  const [borrada, setBorrada] = useState<{ coccion: CoccionRegistrada; fallo: boolean } | null>(null);
+  /** `falloEn`: se intentó deshacer y el navegador no lo guardó (cuántos guardados iban). */
+  const [borrada, setBorrada] = useState<{ coccion: CoccionRegistrada; falloEn: number | null } | null>(null);
+  const guardados = useVecesGuardado();
   // «Empezar otra» con la memoria llena: se ve en pantalla, pero al recargar no está.
-  const [falloOtra, setFalloOtra] = useState(false);
-  const sinGuardar = useSinGuardar();
+  const [falloOtra, anotarOtra] = useAvisoGuardar();
 
   // «Deshacer» dura 10 segundos; si no se pudo guardar, espera a que se reintente.
   useEffect(() => {
-    if (!borrada || borrada.fallo) return;
+    if (!borrada || borrada.falloEn !== null) return;
     const id = window.setTimeout(() => setBorrada(null), 10_000);
     return () => window.clearTimeout(id);
   }, [borrada]);
@@ -222,14 +229,14 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
             type="button"
             className="th-btn-secundario mt-3"
             onClick={() => {
-              setFalloOtra(!empezarCoccion(receta, metricas.og));
+              anotarOtra(empezarCoccion(receta, metricas.og));
               setElegida(null);
             }}
           >
             Empezar otra cocción
           </button>
         )}
-        {falloOtra && sinGuardar && (
+        {falloOtra && (
           <p role="status" className="text-sm font-bold text-[color:var(--th-acento-papel)] mt-2">{NO_GUARDO}</p>
         )}
 
@@ -290,7 +297,7 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
                       className="th-btn-icono shrink-0"
                       aria-label={`Borrar la cocción${numero === null ? "" : ` ${numero}`} del ${c.fecha} (${c.recetaNombre})`}
                       onClick={() => {
-                        if (borrarCoccion(c.id)) setBorrada({ coccion: c, fallo: false });
+                        if (borrarCoccion(c.id)) setBorrada({ coccion: c, falloEn: null });
                       }}
                     >
                       <Trash2 className="w-5 h-5" />
@@ -301,17 +308,17 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
             </ul>
           </details>
         )}
-        {borrada && (!borrada.fallo || sinGuardar) && (
+        {borrada && (borrada.falloEn === null || borrada.falloEn === guardados) && (
           <div role="status" className="th-aviso mt-3">
             <span className="flex-1">
               Se borró la cocción del {borrada.coccion.fecha} ({borrada.coccion.recetaNombre}).
-              {borrada.fallo && <span className="block font-bold text-[color:var(--th-acento-papel)]">{NO_GUARDO}</span>}
+              {borrada.falloEn !== null && <span className="block font-bold text-[color:var(--th-acento-papel)]">{NO_GUARDO}</span>}
             </span>
             <button
               type="button"
               className="th-btn-secundario shrink-0"
               onClick={() => {
-                setBorrada(restaurarCoccion(borrada.coccion) ? null : { ...borrada, fallo: true });
+                setBorrada(restaurarCoccion(borrada.coccion) ? null : { ...borrada, falloEn: vecesGuardado() });
               }}
             >
               <RotateCcw className="w-4 h-4" aria-hidden /> Deshacer
