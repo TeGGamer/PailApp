@@ -619,3 +619,87 @@ test("la sesión que viene en la dirección no se usa", async () => {
     delete (globalThis as { document?: unknown }).document;
   }
 });
+
+/* ───────── Entra otra persona mientras se cierra ───────── */
+
+const BETO = "beto@ejemplo.co";
+
+/** Como en un navegador: la librería avisa a las demás pestañas. */
+async function conVentana(prueba: () => Promise<void>) {
+  const ventana = Object.assign(new EventTarget(), {
+    location: { hash: "", href: "https://app.local/" }, history: { replaceState() {}, state: null },
+  });
+  Object.assign(globalThis, { window: ventana, document: { visibilityState: "hidden" } });
+  try {
+    await prueba();
+  } finally {
+    delete (globalThis as { window?: unknown }).window;
+    delete (globalThis as { document?: unknown }).document;
+  }
+}
+
+for (const cuando of ["carga la librería", "la librería termina de arrancar"] as const) {
+  test(`Beto entra mientras ${cuando}: su sesión se queda, sin /logout y sin aviso en su pestaña`,
+    { timeout: 6_000 }, async (t) => conVentana(async () => {
+      let soltar = () => {};
+      const espera = new Promise<void>((r) => { soltar = r; });
+      const lenta = cuando === "carga la librería";
+      const { nube, almacen, sesion, otra } = montar({ limiteMs: 2_000, limitePeticionMs: 5_000 });
+      almacen.setItem(CLAVE, JSON.stringify(nube.sesionPara(CORREO)));
+      const deAna = lenta
+        ? crearSesion({
+          config: CONFIG, almacen, fetch: nube.fetch, limiteMs: 2_000,
+          cargar: async () => { await espera; return import("@supabase/auth-js"); },
+        })
+        : sesion;
+      if (!lenta) {
+        // La llave vencida: antes de salir, la librería intenta renovarla y el servidor tarda.
+        vencer(almacen);
+        nube.interceptar = (p) => (p.ruta.endsWith("/token")
+          ? espera.then(() => json({ code: 400, error_code: "refresh_token_not_found", msg: "x" }, 400))
+          : undefined);
+      }
+      const cerrando = deAna.cerrarSesion();
+      await pausa(60);
+      const pestana = otra();
+      // Su canal entre pestañas deja vivo el proceso si la prueba falla antes de cerrar.
+      t.after(() => pestana.cerrarSesion());
+      let avisos = 0;
+      pestana.alPerderLaSesion(() => { avisos++; });
+      const beto = await pestana.confirmarCodigo(BETO, CODIGO);
+      const guardada = almacen.getItem(CLAVE);
+      soltar();
+      await cerrando;
+      await pausa(100);
+      assert.equal(almacen.getItem(CLAVE), guardada);
+      assert.equal(nube.a("/logout").length, 0);
+      assert.equal(avisos, 0);
+      assert.equal((await pestana.obtenerSesion())!.llave, beto.llave);
+    }));
+}
+
+test("si la librería no trae sesión pero hay una guardada, es sin_red y no null", { timeout: 6_000 }, async () => {
+  const { nube, sesion } = conVencida({ pausaMs: 600, limiteMs: 4_000 });
+  nube.interceptar = saturado;
+  // Pregunta antes de que Beto entre, y su cliente se desecha a mitad.
+  const antes = sesion.obtenerSesion();
+  const visto = assert.rejects(() => antes, esTipo("sin_red"));
+  await pausa(60);
+  nube.interceptar = null;
+  await sesion.confirmarCodigo(BETO, CODIGO);
+  await visto;
+  assert.equal((await sesion.obtenerSesion())!.usuarioId, "u-beto");
+});
+
+test("si al empezar a cerrar no se pudo leer lo guardado, al final se quita", async () => {
+  const { nube, almacen, sesion } = conVencida({});
+  nube.caida = true;
+  const leer = almacen.getItem;
+  let fallas = 1;
+  almacen.getItem = (clave) => {
+    if (fallas-- > 0) throw new Error("el almacén no contesta");
+    return leer(clave);
+  };
+  await sesion.cerrarSesion();
+  assert.equal(almacen.datos.size, 0);
+});

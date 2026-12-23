@@ -99,7 +99,7 @@ export function crearSesion({
 }: DependenciasSesion) {
   const oyentes = new Set<() => void>();
   let libreria: ReturnType<typeof cargar> | null = null;
-  let abierto: { cliente: GoTrueClient; apagar: () => Promise<void> } | null = null;
+  let abierto: ReturnType<typeof crear> | null = null;
   let cerrando = false;
   // Va atada al pedido, que lleva la llave de renovación: otra sesión no la hereda.
   let frenada = { pedido: "", hasta: 0 };
@@ -127,6 +127,10 @@ export function crearSesion({
   function crear({ url, llave }: ConfigNube, Cliente: typeof GoTrueClient) {
     // Un cliente desechado puede tener peticiones en vuelo: ya no lee ni escribe.
     let vivo = true;
+    // Al cerrar solo ve la sesión de quien salía (`undefined`: sin restricción). La de otra persona ni se
+    // lee ni se quita: `signOut` espera y renueva por dentro, y para entonces puede haber entrado otra.
+    let soloDe: string | null | undefined;
+    const ve = () => vivo && !(soloDe !== undefined && esDeOtro(soloDe));
     const cliente = new Cliente({
       url: `${url}/auth/v1`,
       headers: { apikey: llave },
@@ -134,16 +138,20 @@ export function crearSesion({
       detectSessionInUrl: false,
       fetch: pedirConLimite,
       storage: {
-        getItem: (clave) => (vivo ? almacen.getItem(clave) : null),
+        getItem: (clave) => (ve() ? almacen.getItem(clave) : null),
         setItem: (clave, valor) => { if (vivo) almacen.setItem(clave, valor); },
-        removeItem: (clave) => { if (vivo) almacen.removeItem(clave); },
+        removeItem: (clave) => { if (ve()) almacen.removeItem(clave); },
       },
     });
     cliente.onAuthStateChange((evento) => {
-      // Solo avisa: perder la sesión nunca quita ni oculta datos.
-      if (evento === "SIGNED_OUT" && !cerrando) oyentes.forEach((avisar) => avisar());
+      // Solo avisa: perder la sesión nunca quita ni oculta datos. Si hay una guardada, no se perdió.
+      if (evento === "SIGNED_OUT" && !cerrando && usuarioGuardado() === null) oyentes.forEach((avisar) => avisar());
     });
-    return { cliente, apagar: async () => { vivo = false; await cliente.dispose(); } };
+    return {
+      cliente,
+      limitarA: (usuarioId: string | null | undefined) => { soloDe = usuarioId; },
+      apagar: async () => { vivo = false; await cliente.dispose(); },
+    };
   }
 
   /**
@@ -161,19 +169,33 @@ export function crearSesion({
     return (abierto ??= crear(config, Cliente));
   }
 
-  /** Quién está en la sesión guardada; null si no hay o no se puede leer. */
-  function usuarioGuardado(): string | null {
+  /** Quién está en la sesión guardada: null si no hay nadie; `undefined` si no se pudo leer el almacén. */
+  function usuarioGuardado(): string | null | undefined {
+    let guardada: string | null;
     try {
-      return (JSON.parse(almacen.getItem(PREFIJO_SESION) ?? "null") as SesionDeLibreria | null)?.user?.id ?? null;
+      guardada = almacen.getItem(PREFIJO_SESION);
+    } catch {
+      return undefined;
+    }
+    try {
+      return (JSON.parse(guardada ?? "null") as SesionDeLibreria | null)?.user?.id ?? null;
     } catch {
       return null;
     }
+  }
+
+  /** ¿Hay guardada la sesión de alguien que no es `usuarioId`? */
+  function esDeOtro(usuarioId: string | null) {
+    const hay = usuarioGuardado();
+    return typeof hay === "string" && hay !== usuarioId;
   }
 
   /** La librería borra la sesión cuando ya no sirve. Si sigue guardada, no se pudo saber: lanza. */
   function leida(sesion: SesionDeLibreria | null, error: ErrorDeLibreria | null): SesionActual | null {
     if (sesion) return deSesion(sesion);
     if (error && almacen.getItem(PREFIJO_SESION) !== null) throw new ErrorSesion(tipoDe(error));
+    // Sin error y con alguien guardado, contestó un cliente ya desechado: no se sabe.
+    if (usuarioGuardado() !== null) throw new ErrorSesion("sin_red");
     return null;
   }
 
@@ -237,6 +259,7 @@ export function crearSesion({
       try {
         await conCliente(async (cliente, queda) => {
           const usado = abierto!;
+          usado.limitarA(era);
           // Por defecto la librería cierra todos los dispositivos.
           await conLimite(cliente.signOut({ scope: "local" }), queda).catch(() => {});
           abierto = null;
@@ -249,8 +272,8 @@ export function crearSesion({
       }
       // Sin red la librería puede no quitarla, o seguir intentando. Si mientras tanto entró otra
       // persona, la suya se queda.
-      const hay = usuarioGuardado();
-      if (hay !== null && hay !== era) return;
+      // Si al empezar no se pudo leer, no se sabe de quién es: se quita.
+      if (era !== undefined && esDeOtro(era)) return;
       for (const clave of [PREFIJO_SESION, `${PREFIJO_SESION}-user`]) almacen.removeItem(clave);
     },
 
