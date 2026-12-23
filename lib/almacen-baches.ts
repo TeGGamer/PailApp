@@ -28,6 +28,7 @@ export interface BacheLocal extends BacheRegistrado {
 
 /** La receta en blanco y las de ejemplo tienen el mismo id en todos los equipos. */
 const IDS_FIJOS: ReadonlySet<string> = new Set([ID_RECETA_INICIAL, ...RECETAS_EJEMPLO.map((r) => r.id)]);
+export const tieneIdFijo = (recetaId: string) => IDS_FIJOS.has(recetaId);
 
 const catalogos = {
   fermentable: CATALOGO_FERMENTABLES, lupulo: CATALOGO_LUPULOS, levadura: CATALOGO_LEVADURAS,
@@ -145,11 +146,15 @@ function dia(fecha: string) {
   return ms / 86_400_000;
 }
 
-function parecidos(baches: BacheLocal[], datos: BusquedaLocal) {
+/** Por el id de la receta; si a alguno le falta, por el nombre. */
+export const mismaReceta = (b: BacheLocal, datos: Pick<BacheLocal, "recipeLocalId" | "nombreReceta">) =>
+  datos.recipeLocalId && b.recipeLocalId ? b.recipeLocalId === datos.recipeLocalId :
+    b.nombreReceta.trim().toLowerCase() === datos.nombreReceta.trim().toLowerCase();
+
+export function parecidos(baches: BacheLocal[], datos: BusquedaLocal) {
   const fecha = dia(datos.fechaCoccion);
   return baches.filter((b) =>
-    (datos.recipeLocalId && b.recipeLocalId ? b.recipeLocalId === datos.recipeLocalId :
-      b.nombreReceta.trim().toLowerCase() === datos.nombreReceta.trim().toLowerCase()) &&
+    mismaReceta(b, datos) &&
     Math.abs(dia(b.fechaCoccion) - fecha) <= 1 &&
     Math.abs(b.litrosPlanMl - datos.litrosPlanMl) * 10 <= datos.litrosPlanMl
   );
@@ -172,6 +177,8 @@ export interface EntradaBache {
   /** Registro del historial de cocciones. No se modifica ni se borra con el bache. */
   coccion?: CoccionRegistrada;
   confirmadoDistinto?: boolean;
+  /** Corre dentro de la transacción, antes de escribir, con todos los baches (bajas incluidas). Si lanza, no se guarda. */
+  revisar?: (baches: BacheLocal[]) => void;
   notasProceso?: string;
   notasCata?: string;
   trazas?: string[];
@@ -203,11 +210,12 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
     };
     if (!datos.litrosPlanMl || !datos.nombreReceta) throw new Error("Falta el volumen o el nombre de la receta.");
     // En la nube, dos recetas distintas con el mismo id quedarían como una sola.
-    if (IDS_FIJOS.has(receta.id)) throw new Error("Guarda esta receta como tuya antes de registrar el bache.");
+    if (tieneIdFijo(receta.id)) throw new Error("Guarda esta receta como tuya antes de registrar el bache.");
     cabe(datos.nombreReceta, 200, "El nombre de la receta");
     // La base admite 100 en cada uno.
     cabe(receta.id, 100, "El identificador de la receta");
     cabe(coccion?.id, 100, "El identificador de la cocción");
+    entrada.revisar?.(todos);
     const candidatos = parecidos(todos.filter((b) => !b.deletedAt), datos);
     if (candidatos.length && !entrada.confirmadoDistinto) throw new PosibleDuplicado(candidatos);
     const anio = fechaCoccion.slice(0, 4);

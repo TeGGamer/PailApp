@@ -77,6 +77,7 @@ import {
   duracionHervorSeg,
   eventosDeHervor,
   FranjaAvisos,
+  memoriaHervor,
   mmss,
   MotorHervor,
   transcurridoSeg,
@@ -85,10 +86,13 @@ import {
 import { AguaObjetivo } from "./agua-objetivo";
 import { QuimicaAgua } from "./quimica-agua";
 import { TuAgua } from "./tu-agua";
-import { MotorMacerado, obtenerMaceradoId, RelojMacerado, useEstadoMacerado } from "./reloj-macerado";
+import { memoriaMacerado, MotorMacerado, obtenerMaceradoId, RelojMacerado, useEstadoMacerado } from "./reloj-macerado";
 import { MedicionesLote } from "./mediciones-lote";
 import { EFICIENCIA_INICIAL, eficienciaAprendida, metodoDe } from "@/lib/brewing/eficiencia";
-import { obtenerCocciones } from "@/lib/historial-cocciones";
+import { memoriaCocciones, obtenerCocciones } from "@/lib/historial-cocciones";
+import { darIdPropio } from "@/lib/receta-propia";
+import { memoriaCierres } from "./cierre-lote-hola";
+import { GuardarBache } from "./guardar-bache";
 import { BotonUbicacion, lugarDeReceta, SelectorZona } from "./selector-zona";
 import { formatearMetros } from "@/lib/regiones/altitud";
 import { obtenerPais } from "@/lib/regiones/paises";
@@ -823,6 +827,25 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       actualizadaEn: ahoraIso(),
     };
     guardar([copia, ...recetasRef.current], copia.id);
+  };
+
+  // La receta inicial y las de ejemplo tienen el mismo id en todos los equipos: antes de su primer
+  // bache se le da uno propio (spec 7a §3). null: no cupo y no cambió nada.
+  const darleIdPropio = (id: string): RecetaCervecera | null => {
+    const disco = almacen();
+    if (!disco || !guardarAhora()) return null;
+    const nuevo = `lote-${sello()}`;
+    if (!darIdPropio(disco, id, nuevo, [memoriaCocciones, memoriaHervor, memoriaMacerado, memoriaCierres])) return null;
+    const lista = sinc.releer();
+    if (!lista) return null;
+    // Antes que nada: el hervor en marcha tiene que encontrar su receta.
+    publicarRecetas(lista);
+    recetasRef.current = lista;
+    setRecetas(lista);
+    fijarActiva(nuevo);
+    setDeshacerRecetas(null);
+    setMarcadas(new Set());
+    return lista.find((r) => r.id === nuevo) ?? null;
   };
 
   // «Nueva»: desde cero (sin maltas ni lúpulos) o con la plantilla APA de 20 L.
@@ -1751,6 +1774,14 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
             {verPro("olla") && <CorrectorPh key={recetaActiva.id} {...propsModulo} />}
             <CronometroHervor receta={recetaActiva} alIrAReceta={(id) => irAlCronometro(id)} />
             <MedicionesLote key={`med-${recetaActiva.id}`} {...propsModulo} />
+            {/* Sin `key` por receta: al darle id propio, el formulario abierto sigue. */}
+            <GuardarBache
+              receta={recetaActiva}
+              metricas={metricas}
+              base={baseLocal}
+              alPrepararReceta={darleIdPropio}
+              alAbrir={() => {}}
+            />
             <NotasLote
               key={recetaActiva.id}
               notas={recetaActiva.notasCervecero}

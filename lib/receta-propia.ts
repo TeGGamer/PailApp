@@ -54,11 +54,13 @@ const cadaUno = (cambiar: (x: unknown, viejo: string, nuevo: string) => unknown)
 const deReceta = (x: unknown, viejo: string, nuevo: string) =>
   esObjeto(x) && x.recetaId === viejo ? { ...x, recetaId: nuevo } : x;
 
-/** Las cocciones guardadas antes tienen por id «receta|fecha». */
+/** Las cocciones guardadas antes tienen por id «receta|fecha»: cambia con la receta. */
+export const idDeCoccion = (id: string, viejo: string, nuevo: string) =>
+  id.startsWith(`${viejo}|`) ? nuevo + id.slice(viejo.length) : id;
+
 function deCoccion(x: unknown, viejo: string, nuevo: string) {
   if (!esObjeto(x) || x.recetaId !== viejo) return x;
-  const id = typeof x.id === "string" && x.id.startsWith(`${viejo}|`) ? nuevo + x.id.slice(viejo.length) : x.id;
-  return { ...x, recetaId: nuevo, id };
+  return { ...x, recetaId: nuevo, id: typeof x.id === "string" ? idDeCoccion(x.id, viejo, nuevo) : x.id };
 }
 
 function deCierre(x: unknown, viejo: string, nuevo: string) {

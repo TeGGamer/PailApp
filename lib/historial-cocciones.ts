@@ -97,7 +97,7 @@ export function useVecesGuardado(): number {
   return useSyncExternalStore(suscribir, vecesGuardado, () => 0);
 }
 
-const hoyIso = () => {
+export const hoyIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
