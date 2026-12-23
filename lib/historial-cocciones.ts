@@ -53,27 +53,33 @@ export function obtenerCocciones(): CoccionRegistrada[] {
   return cache;
 }
 
+/** ¿Hay en pantalla algo sin guardar? Cada escritura guarda la lista entera: la que salga bien se lo lleva todo. */
+let sinGuardar = false;
+export const haySinGuardar = () => sinGuardar;
+
 function fijar(lista: CoccionRegistrada[]): boolean {
   cache = lista;
-  let ok = true;
   try {
     window.localStorage.setItem(CLAVE, JSON.stringify(lista));
+    sinGuardar = false;
   } catch {
-    ok = false;
+    sinGuardar = true;
   }
   oyentes.forEach((f) => f());
-  return ok;
+  return !sinGuardar;
+}
+
+function suscribir(f: () => void) {
+  oyentes.add(f);
+  return () => { oyentes.delete(f); };
 }
 
 export function useCocciones(): CoccionRegistrada[] {
-  return useSyncExternalStore(
-    (f) => {
-      oyentes.add(f);
-      return () => oyentes.delete(f);
-    },
-    obtenerCocciones,
-    () => VACIO
-  );
+  return useSyncExternalStore(suscribir, obtenerCocciones, () => VACIO);
+}
+
+export function useSinGuardar(): boolean {
+  return useSyncExternalStore(suscribir, haySinGuardar, () => false);
 }
 
 const hoyIso = () => {
@@ -81,12 +87,22 @@ const hoyIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-/** Las de hoy de esta receta, en el orden en que se empezaron: la última es la actual. */
-export function coccionesDeHoy(lista: CoccionRegistrada[], recetaId: string): CoccionRegistrada[] {
-  const hoy = hoyIso();
+/** Las de una receta en una fecha, en el orden en que se empezaron. */
+function coccionesDelDia(lista: CoccionRegistrada[], recetaId: string, fecha: string): CoccionRegistrada[] {
   return lista
-    .filter((c) => c.recetaId === recetaId && c.fecha === hoy)
+    .filter((c) => c.recetaId === recetaId && c.fecha === fecha)
     .sort((a, b) => (a.empezada ?? 0) - (b.empezada ?? 0));
+}
+
+/** Las de hoy de esta receta: la última es la actual. */
+export const coccionesDeHoy = (lista: CoccionRegistrada[], recetaId: string) =>
+  coccionesDelDia(lista, recetaId, hoyIso());
+
+/** Su número entre las de su receta y fecha, para distinguirlas; `null` si es la única. */
+export function numeroEnSuDia(lista: CoccionRegistrada[], coccion: CoccionRegistrada): number | null {
+  const delDia = coccionesDelDia(lista, coccion.recetaId, coccion.fecha);
+  const i = delDia.findIndex((c) => c.id === coccion.id);
+  return i < 0 || delDia.length < 2 ? null : i + 1;
 }
 
 /** La foto de la receta ese día (potencial, método, eficiencia y OG previstas), sin mediciones. */

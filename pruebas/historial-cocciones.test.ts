@@ -206,3 +206,24 @@ test("«Anotar» y «Quitar» van a la cocción que se está viendo, no a la act
   h.anotarEnCoccion(dos, 1.05, "fermentador", suyas()[0], null);
   assert.deepEqual(litros(), [null, 18]);
 });
+
+test("lo que no se pudo guardar deja de avisarse cuando un guardado posterior sale bien", () => {
+  const otra: RecetaCervecera = { ...doble, id: "llena" };
+  h.anotarMedicion(otra, 1.05, "fermentador", medida(20));
+  assert.equal(h.haySinGuardar(), false);
+  lleno = true;
+  assert.equal(h.empezarCoccion(otra, 1.05), false);
+  assert.equal(h.haySinGuardar(), true);
+  lleno = false;
+  // Se corrige otra: la lista entera queda guardada, también la que había fallado.
+  h.anotarMedicion(otra, 1.05, "fermentador", medida(21), h.coccionesDeHoy(h.obtenerCocciones(), "llena")[0].id);
+  assert.equal(h.haySinGuardar(), false);
+  assert.equal(JSON.parse(datos.get(CLAVE)!).filter((c: { recetaId: string }) => c.recetaId === "llena").length, 2);
+});
+
+test("dos del mismo día y receta llevan número, también las de otro día", () => {
+  const base = h.coccionesDeHoy(h.obtenerCocciones(), "llena")[0];
+  const de = (id: string, fecha: string, empezada: number, recetaId = "r") => ({ ...base, id, fecha, empezada, recetaId });
+  const lista = [de("b", "2026-01-02", 2), de("a", "2026-01-02", 1), de("sola", "2026-01-03", 3), de("ajena", "2026-01-02", 4, "s")];
+  assert.deepEqual(lista.map((c) => h.numeroEnSuDia(lista, c)), [2, 1, null, null]);
+});
