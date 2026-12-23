@@ -308,6 +308,13 @@ test("un registro con id y sin base no se envía: primero se lee su fila", async
   assert.deepEqual((await sinBase(true)).r, { que: "anotada", estado: "conflicto" });
 });
 
+test("un cambio de un registro sin id no se envía y queda anotado", async () => {
+  const e = await conNota();
+  e.base.retocar<{ id: string }>("baches", (f) => { f[0].id = ""; });
+  assert.deepEqual(await e.subida.subir(C1), { que: "anotada", estado: "error" });
+  assert.equal(datos(e.nube).length, 0);
+});
+
 test("de un bache cerrado solo suben las notas de cata y la baja", async () => {
   const e = await subido();
   const fila = e.nube.tocar(e.id, { estado: "cerrado", merma_envasado_ml: 0 });
