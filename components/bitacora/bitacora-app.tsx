@@ -1712,7 +1712,8 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
                 )}{" "}
                 Ciudad, agua y sales, pH, equipo y costos:{" "}
                 <a
-                  href="/pro/"
+                  // SOLO en `prueba/pantallas-nube`: sin dirección, ni el clic central sale a la app de verdad.
+                  href={typeof window !== "undefined" && "PAILA_NUBE_DE_PRUEBA" in window ? undefined : "/pro/"}
                   className="font-bold underline"
                   onClick={(e) => {
                     e.preventDefault();
