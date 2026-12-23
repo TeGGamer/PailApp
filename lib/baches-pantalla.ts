@@ -3,10 +3,15 @@
  * qué se pregunta antes de guardar y cómo se nombra un bache.
  */
 import { asegurarSinCuenta, CambioDeCuenta, leerCerveceriaVisible } from "./almacen-cerveceria";
-import { mismaReceta, parecidos, registrarBache, type BacheLocal, type EntradaBache } from "./almacen-baches";
+import {
+  borrarBache, cambiarBache, leerBaches, mismaReceta, parecidos, registrarBache,
+  type BacheLocal, type CambiosBache, type EntradaBache,
+} from "./almacen-baches";
 import type { ContextoLocal } from "./almacen-insumos-propios";
+import { alcoholBallingHall } from "./brewing/calculos";
 import { litrosFrios, type CoccionRegistrada } from "./brewing/eficiencia";
 import { pedirPersistencia, type BaseLocal } from "./db/base-local";
+import { ETAPAS_INSUMO, LIMITES_TEXTO, type EstadoBache, type EtapaInsumo } from "./db/tipos-bd";
 import { litrosAMl } from "./db/unidades";
 import type { CodigoMoneda } from "./regiones/monedas";
 
@@ -24,6 +29,32 @@ export async function contextoLocal(base: BaseLocal, moneda: CodigoMoneda): Prom
   if (!visible) throw new CambioDeCuenta();
   return { base, cerveceria: { ...visible, moneda } };
 }
+
+/** Los de la cervecería que se ve. Leer no crea nada. */
+export async function leerBachesVisibles(base: BaseLocal): Promise<BacheLocal[]> {
+  const cerveceria = await leerCerveceriaVisible(base);
+  return cerveceria ? leerBaches({ base, cerveceria }) : [];
+}
+
+/** La lista se vuelve a leer después de cada cambio hecho en esta página. */
+const oyentes = new Set<() => void>();
+export function alCambiarBaches(f: () => void) {
+  oyentes.add(f);
+  return () => { oyentes.delete(f); };
+}
+const avisar = () => oyentes.forEach((f) => f());
+
+export interface Fallo {
+  que: "error";
+  motivo: string;
+  /** La cuenta cambió en otra pestaña: hay que volver a cargar. */
+  recargar: boolean;
+}
+
+export const comoFallo = (error: unknown): Fallo => ({
+  que: "error", recargar: error instanceof CambioDeCuenta,
+  motivo: error instanceof Error ? error.message : "No se pudo guardar.",
+});
 
 export const FRASE_DOS_COCCIONES = "Lote de 2 cocciones: los ingredientes guardados son los de una.";
 
@@ -94,7 +125,7 @@ export type Resultado =
   | { que: "ya_es"; bache: BacheLocal }
   | { que: "fermentador"; bache: BacheLocal; vistos: string[] }
   | { que: "parecidos"; candidatos: BacheLocal[]; vistos: string[] }
-  | { que: "error"; motivo: string; recargar: boolean };
+  | Fallo;
 
 /** Para salir de la transacción sin escribir: todavía falta una respuesta. */
 class Pregunta extends Error {
@@ -139,12 +170,174 @@ export async function guardarBache(base: BaseLocal, moneda: CodigoMoneda, f: For
     }, f.operacionId);
     // Sin esperar la respuesta: algunos navegadores preguntan al usuario.
     if (primero) void pedirPersistencia();
+    avisar();
     return { que: "guardado", bache, primero };
   } catch (error) {
-    if (error instanceof Pregunta) return error.resultado;
-    return {
-      que: "error", recargar: error instanceof CambioDeCuenta,
-      motivo: error instanceof Error ? error.message : "No se pudo guardar.",
-    };
+    return error instanceof Pregunta ? error.resultado : comoFallo(error);
   }
+}
+
+/* ───────── Lista ───────── */
+
+export const TEXTO_ESTADO: Record<EstadoBache, string> = {
+  cocinando: "Cocinando", fermentando: "Fermentando", empacado: "Empacado", cerrado: "Cerrado",
+};
+
+const numeroDe = (b: BacheLocal) => b.numeroBache ?? Number(b.numeroProvisional.split("-#")[1]);
+
+/** Del más nuevo al más viejo: fecha y después número. */
+export const ordenarBaches = (baches: BacheLocal[]) =>
+  [...baches].sort((a, b) => b.fechaCoccion.localeCompare(a.fechaCoccion) || numeroDe(b) - numeroDe(a));
+
+/** Los años que hay, del más nuevo al más viejo. */
+export const aniosDe = (baches: BacheLocal[]) =>
+  [...new Set(baches.map((b) => b.fechaCoccion.slice(0, 4)))].sort().reverse();
+
+const sinTildes = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+export function filtrarBaches(baches: BacheLocal[], anio: string, texto: string) {
+  const busca = sinTildes(texto);
+  return baches.filter((b) => b.fechaCoccion.startsWith(anio) && sinTildes(b.nombreReceta).includes(busca));
+}
+
+/* ───────── Detalle ───────── */
+
+/** Los ocho datos que se pueden cambiar; litros como se escriben. */
+export interface DatosDetalle {
+  estado: EstadoBache;
+  ogReal: number | null;
+  fgReal: number | null;
+  abvReal: number | null;
+  litros: number | null;
+  notasProceso: string;
+  notasCata: string;
+  trazasNota: string;
+}
+
+export const datosDe = (b: BacheLocal): DatosDetalle => ({
+  estado: b.estado, ogReal: b.ogReal, fgReal: b.fgReal, abvReal: b.abvReal,
+  litros: b.litrosFermentadorRealesMl === null ? null : b.litrosFermentadorRealesMl / 1000,
+  notasProceso: b.notasProceso, notasCata: b.notasCata, trazasNota: b.trazasNota ?? "",
+});
+
+/** Al cambiar OG o FG se recalcula el ABV; si falta una de las dos, no se toca. */
+export function conDato(datos: DatosDetalle, cambio: Partial<DatosDetalle>): DatosDetalle {
+  const nuevo = { ...datos, ...cambio };
+  const { ogReal, fgReal } = nuevo;
+  if ((ogReal !== datos.ogReal || fgReal !== datos.fgReal) && ogReal !== null && fgReal !== null) {
+    nuevo.abvReal = Number(alcoholBallingHall(ogReal, fgReal).abv.toFixed(2));
+  }
+  return nuevo;
+}
+
+/** Decimales que muestra cada campo: redondear a ellos al salir de un campo no es cambiarlo. */
+export const DECIMALES = { ogReal: 3, fgReal: 3, abvReal: 2, litros: 3 } as const;
+
+/** Los datos que la persona cambió. */
+function cambiados(original: DatosDetalle, actual: DatosDetalle) {
+  return (Object.keys(original) as (keyof DatosDetalle)[]).filter((k) =>
+    k === "ogReal" || k === "fgReal" || k === "abvReal" || k === "litros"
+      ? actual[k]?.toFixed(DECIMALES[k]) !== original[k]?.toFixed(DECIMALES[k])
+      : actual[k] !== original[k]);
+}
+
+/** Solo lo que la persona cambió, listo para `cambiarBache`. */
+export function cambiosDe(original: DatosDetalle, actual: DatosDetalle): CambiosBache {
+  const cambios: Record<string, unknown> = {};
+  for (const k of cambiados(original, actual)) {
+    if (k === "litros") cambios.litrosFermentadorRealesMl = actual.litros === null ? null : litrosAMl(actual.litros);
+    else cambios[k] = actual[k];
+  }
+  return cambios as CambiosBache;
+}
+
+export const editable = (estado: EstadoBache) => estado === "cocinando" || estado === "fermentando";
+
+/** El detalle abierto. */
+export interface Borrador {
+  localId: string;
+  /** Como estaba al abrirlo o la última vez que se leyó. */
+  original: DatosDetalle;
+  datos: DatosDetalle;
+  /** El del próximo guardado; tras guardar se estrena otro. */
+  operacionId: string;
+}
+
+export const abrirBorrador = (b: BacheLocal, operacionId: string): Borrador =>
+  ({ localId: b.localId, original: datosDe(b), datos: datosDe(b), operacionId });
+
+export const sinGuardar = (br: Borrador | null) => !!br && cambiados(br.original, br.datos).length > 0;
+
+/** Deja la frase de las dos cocciones al final de las notas, sin guardar. */
+export const anotarDosCocciones = (br: Borrador): Borrador => editable(br.original.estado)
+  ? { ...br, datos: { ...br.datos, notasProceso: conFraseDosCocciones(br.datos.notasProceso) } } : br;
+
+/** Al volver a leer: lo que no se ha tocado se pone al día; lo escrito no se pisa. */
+export function rebasar(br: Borrador | null, baches: BacheLocal[]): Borrador | null {
+  if (!br) return null;
+  const bache = baches.find((b) => b.localId === br.localId);
+  // Ya no está: sin nada escrito se cierra; con algo, se queda a la vista.
+  if (!bache) return sinGuardar(br) ? br : null;
+  const fresco = datosDe(bache);
+  const suyos = Object.fromEntries(cambiados(br.original, br.datos).map((k) => [k, br.datos[k]]));
+  return { ...br, original: fresco, datos: { ...fresco, ...suyos } };
+}
+
+export async function guardarDetalle(
+  base: BaseLocal, moneda: CodigoMoneda, br: Borrador
+): Promise<{ que: "guardado"; bache: BacheLocal } | Fallo> {
+  try {
+    const bache = await cambiarBache(
+      await contextoLocal(base, moneda), br.localId, cambiosDe(br.original, br.datos), br.operacionId);
+    avisar();
+    return { que: "guardado", bache };
+  } catch (error) {
+    return comoFallo(error);
+  }
+}
+
+export async function borrarDetalle(
+  base: BaseLocal, moneda: CodigoMoneda, localId: string, operacionId: string
+): Promise<{ que: "borrado" } | Fallo> {
+  try {
+    await borrarBache(await contextoLocal(base, moneda), localId, operacionId);
+    avisar();
+    return { que: "borrado" };
+  } catch (error) {
+    return comoFallo(error);
+  }
+}
+
+/** Lo que pasa el tope de la base: no se recorta, se avisa. */
+export function excesos(datos: DatosDetalle): string[] {
+  const topes = [
+    ["notasProceso", "Las notas de proceso", LIMITES_TEXTO.notasBache],
+    ["notasCata", "Las notas de cata", LIMITES_TEXTO.notasBache],
+    ["trazasNota", "La nota de trazas", LIMITES_TEXTO.trazasNota],
+  ] as const;
+  return topes.filter(([k, , maximo]) => Array.from(datos[k].trim()).length > maximo)
+    .map(([, que, maximo]) => `${que}: máximo ${maximo} caracteres.`);
+}
+
+const ETAPAS: Record<EtapaInsumo, string> = {
+  macerado: "Macerado", pre_hervor: "Antes del hervor", hervor: "Hervor", whirlpool: "Whirlpool",
+  fermentacion: "Fermentación", maduracion: "Maduración", envasado: "Envasado",
+};
+
+/** Sin precios. «0 min» solo dice algo en el hervor (al apagar). */
+export function textoInsumo(l: BacheLocal["insumos"][number]): string {
+  const minutos = l.minutos == null || (l.minutos === 0 && l.etapa !== "hervor") ? null : `${l.minutos} min`;
+  return [
+    `${l.cantidad.toLocaleString("es-CO", { maximumFractionDigits: 3 })} ${l.unidad} ${l.nombre}`,
+    ETAPAS[l.etapa], minutos, l.diaRelativo == null ? null : `día ${l.diaRelativo}`,
+  ].filter(Boolean).join(" · ");
+}
+
+/** Orden fijo: etapa, minutos de mayor a menor, día, nombre. */
+export function ordenarInsumos(lineas: BacheLocal["insumos"]) {
+  return [...lineas].sort((a, b) =>
+    ETAPAS_INSUMO.indexOf(a.etapa) - ETAPAS_INSUMO.indexOf(b.etapa) ||
+    (b.minutos ?? -1) - (a.minutos ?? -1) ||
+    (a.diaRelativo ?? -1) - (b.diaRelativo ?? -1) ||
+    a.nombre.localeCompare(b.nombre, "es"));
 }

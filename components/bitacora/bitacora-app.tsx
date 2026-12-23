@@ -100,15 +100,17 @@ import { BotonRegion, ProveedorRegion, useRegion } from "./region";
 import { quitarPreciosNuevos, sinPreciosCatalogo, usaPreciosCatalogo } from "@/lib/regiones/region";
 import { esLaboratorio, esModo, esPlanta, NIVELES, type ModoBitacora } from "./niveles";
 import { Curiosidades } from "./curiosidades";
+import { MisBaches, pedirAbrirBache } from "./mis-baches";
 
 export type { ModoBitacora } from "./niveles";
-type PestanaPro = "receta" | "maceracion" | "olla" | "zona" | "planta" | "alquimista" | "curiosidades";
+type PestanaPro = "receta" | "maceracion" | "olla" | "baches" | "zona" | "planta" | "alquimista" | "curiosidades";
 
 const PESTANAS_PRO: readonly { id: PestanaPro; label: string; corto: string }[] = [
   { id: "receta", label: "Receta", corto: "Receta" },
   { id: "maceracion", label: "Macerado y agua", corto: "Agua" },
   // «Hervor» y no «Olla»: Olla es el nombre del primer nivel
   { id: "olla", label: "Día de olla: pH y hervor", corto: "Hervor" },
+  { id: "baches", label: "Baches", corto: "Baches" },
   { id: "zona", label: "Altitud y clima", corto: "Altitud" },
   { id: "planta", label: "Envasado, refractómetro y costos", corto: "Envasado" },
   { id: "alquimista", label: "Sustituciones y rescate", corto: "Rescate" },
@@ -122,6 +124,7 @@ const ANCLAS_SENCILLO: readonly { id: string; label: string }[] = [
   { id: "seccion-receta", label: "Receta" },
   { id: "seccion-maceracion", label: "Cocción" },
   { id: "cronometro-hervor", label: "Hervor y notas" },
+  { id: "mis-baches", label: "Baches" },
 ];
 
 /** Herramientas de Pro que el novato necesita el día de olla (N4): llevan a su pestaña y campo. */
@@ -831,6 +834,13 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
 
   // La receta inicial y las de ejemplo tienen el mismo id en todos los equipos: antes de su primer
   // bache se le da uno propio (spec 7a §3). null: no cupo y no cambió nada.
+  // «Ver» y «Abrir»: en Planta es una pestaña; en Olla, la sección del final.
+  const abrirBache = (localId: string, conFrase: boolean) => {
+    pedirAbrirBache(localId, conFrase);
+    if (esPlanta(modo)) setPestana("baches");
+    else document.getElementById("mis-baches")?.scrollIntoView({ behavior: "smooth" });
+  };
+
   const darleIdPropio = (id: string): RecetaCervecera | null => {
     const disco = almacen();
     if (!disco || !guardarAhora()) return null;
@@ -1780,7 +1790,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
               metricas={metricas}
               base={baseLocal}
               alPrepararReceta={darleIdPropio}
-              alAbrir={() => {}}
+              alAbrir={abrirBache}
             />
             <NotasLote
               key={recetaActiva.id}
@@ -1789,6 +1799,9 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
             />
           </div>
         )}
+
+        {/* En Planta, su pestaña; en Olla, al final. */}
+        {(esPlanta(modo) ? pestana === "baches" && !imprimiendo : true) && <MisBaches base={baseLocal} />}
 
         {esPlanta(modo) && pestana === "zona" && !imprimiendo && (
           <SelectorZona key={recetaActiva.id} receta={recetaActiva} fisica={fisica} alCambiarReceta={actualizarRecetaActiva} />
@@ -1824,7 +1837,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
             </div>
           ) : (
             <div className="th-tenue">
-              Las recetas se guardan solo en este dispositivo. Exporta o baja el respaldo de vez en cuando.
+              Las recetas y los baches se guardan solo en este dispositivo. Exporta o baja el respaldo de vez en cuando.
             </div>
           )}
           <div

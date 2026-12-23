@@ -290,7 +290,7 @@ export function confirmarBacheDistinto(ctx: ContextoLocal, operacionId: string):
   });
 }
 
-type CambiosBache = Partial<Pick<BacheLocal, "notasProceso" | "notasCata" | "trazasNota" |
+export type CambiosBache = Partial<Pick<BacheLocal, "notasProceso" | "notasCata" | "trazasNota" |
   "ogReal" | "fgReal" | "abvReal" | "litrosFermentadorRealesMl">> & { estado?: "cocinando" | "fermentando" };
 
 export function cambiarBache(ctx: ContextoLocal, localId: string, cambios: CambiosBache, operacionId = nuevoIdLocal()) {

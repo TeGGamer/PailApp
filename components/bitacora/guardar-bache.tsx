@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { Archive } from "lucide-react";
-import { leerBaches, tieneIdFijo, type BacheLocal } from "@/lib/almacen-baches";
-import { leerCerveceriaVisible } from "@/lib/almacen-cerveceria";
+import { tieneIdFijo, type BacheLocal } from "@/lib/almacen-baches";
 import { nuevoIdLocal } from "@/lib/almacen-insumos-propios";
 import {
-  coccionesSinBache, fechaCorta, fraseYaHayUno, guardarBache, nombreBache, textoLitros, textoMedido,
-  type Resultado,
+  coccionesSinBache, fechaCorta, fraseYaHayUno, guardarBache, leerBachesVisibles, nombreBache, textoLitros,
+  textoMedido, type Resultado,
 } from "@/lib/baches-pantalla";
 import type { ResultadoMetricasReceta } from "@/lib/brewing/calculos";
 import type { RecetaCervecera } from "@/lib/brewing/types";
@@ -68,8 +67,7 @@ export function GuardarBache({ receta, metricas, base, alPrepararReceta, alAbrir
     setBaches(null);
     setForm({ operacionId: nuevoIdLocal(), recetaId: receta.id, fecha: hoyIso(), notas: "", coccionId: null });
     try {
-      const cerveceria = await leerCerveceriaVisible(base);
-      setBaches(cerveceria ? await leerBaches({ base, cerveceria }) : []);
+      setBaches(await leerBachesVisibles(base));
     } catch {
       // Al guardar se vuelve a leer y se dice qué pasa.
       setBaches([]);

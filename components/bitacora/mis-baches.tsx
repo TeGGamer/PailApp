@@ -1,0 +1,342 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Archive, ArrowLeft } from "lucide-react";
+import type { BacheLocal } from "@/lib/almacen-baches";
+import { nuevoIdLocal } from "@/lib/almacen-insumos-propios";
+import {
+  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, borrarDetalle, comoFallo, conDato, DECIMALES,
+  editable, excesos, fechaCorta, filtrarBaches, guardarDetalle, leerBachesVisibles, nombreBache, ordenarBaches,
+  ordenarInsumos, rebasar, sinGuardar, TEXTO_ESTADO, textoInsumo, textoLitros,
+  type Borrador, type DatosDetalle, type Fallo,
+} from "@/lib/baches-pantalla";
+import type { BaseLocal } from "@/lib/db/base-local";
+import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
+import { useRegion } from "./region";
+
+/** Lo escrito en el detalle sigue aunque se cambie de pestaña (el componente se desmonta). */
+let borradorEnEspera: Borrador | null = null;
+
+interface Pedido {
+  localId: string;
+  conFrase: boolean;
+}
+let pedido: Pedido | null = null;
+const oyentesPedido = new Set<() => void>();
+
+/** Abre un bache desde fuera («Ver», «Abrir»), aunque la lista todavía no esté en pantalla. */
+export function pedirAbrirBache(localId: string, conFrase: boolean) {
+  pedido = { localId, conFrase };
+  oyentesPedido.forEach((f) => f());
+}
+
+const abrirPedido = (b: BacheLocal, conFrase: boolean, actual: Borrador | null) => {
+  const br = actual?.localId === b.localId ? actual : abrirBorrador(b, nuevoIdLocal());
+  return conFrase ? anotarDosCocciones(br) : br;
+};
+
+const resumenDe = (b: BacheLocal) =>
+  [fechaCorta(b.fechaCoccion), textoLitros(b.litrosPlanMl), TEXTO_ESTADO[b.estado],
+    b.ogReal === null ? null : `OG ${b.ogReal.toFixed(3)}`].filter(Boolean).join(" · ");
+
+/** «Mis baches»: la lista de este equipo y el detalle de cada uno. */
+export function MisBaches({ base }: { base: BaseLocal }) {
+  const { region } = useRegion();
+  /** null: todavía no se han leído. */
+  const [baches, setBaches] = useState<BacheLocal[] | null>(null);
+  const [fallo, setFallo] = useState<Fallo | null>(null);
+  const [anio, setAnio] = useState("");
+  const [busca, setBusca] = useState("");
+  const [borrador, setBorrador] = useState<Borrador | null>(() => borradorEnEspera);
+  /** Con algo sin guardar, antes de salir se pregunta: a dónde se quería ir. */
+  const [saliendo, setSaliendo] = useState<Pedido | "lista" | null>(null);
+  const [porBorrar, setPorBorrar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const sinGuardarAun = sinGuardar(borrador);
+
+  useEffect(() => {
+    borradorEnEspera = borrador;
+  }, [borrador]);
+
+  useEffect(() => {
+    let vivo = true;
+    const cargar = async () => {
+      try {
+        const lista = await leerBachesVisibles(base);
+        if (!vivo) return;
+        setBaches(lista);
+        setFallo(null);
+        const pide = pedido;
+        const otro = pide && lista.find((b) => b.localId === pide.localId);
+        // Una lectura que empezó antes de guardar no lo trae: el pedido espera a la siguiente.
+        if (otro) pedido = null;
+        setBorrador((br) => {
+          const alDia = rebasar(br, lista);
+          if (!otro || (sinGuardar(alDia) && alDia!.localId !== otro.localId)) return alDia;
+          return abrirPedido(otro, pide.conFrase, alDia);
+        });
+        if (otro && sinGuardar(borradorEnEspera) && borradorEnEspera!.localId !== otro.localId) setSaliendo(pide);
+      } catch (error) {
+        if (vivo) setFallo(comoFallo(error));
+      }
+    };
+    const releer = () => void cargar();
+    const alVolver = () => {
+      if (document.visibilityState === "visible") releer();
+    };
+    const dejar = alCambiarBaches(releer);
+    oyentesPedido.add(releer);
+    window.addEventListener("focus", releer);
+    document.addEventListener("visibilitychange", alVolver);
+    releer();
+    return () => {
+      vivo = false;
+      dejar();
+      oyentesPedido.delete(releer);
+      window.removeEventListener("focus", releer);
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [base]);
+
+  useEffect(() => {
+    if (!sinGuardarAun) return;
+    const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [sinGuardarAun]);
+
+  const limpiar = () => {
+    setSaliendo(null);
+    setPorBorrar(false);
+    setAviso(null);
+    setFallo(null);
+  };
+
+  const irA = (destino: Pedido | "lista") => {
+    limpiar();
+    if (destino === "lista") return setBorrador(null);
+    const b = baches?.find((x) => x.localId === destino.localId);
+    setBorrador(b ? abrirPedido(b, destino.conFrase, null) : null);
+  };
+
+  const escribir = (cambio: Partial<DatosDetalle>) => {
+    setAviso(null);
+    setBorrador((br) => br && { ...br, datos: conDato(br.datos, cambio) });
+  };
+
+  const guardar = async () => {
+    if (!borrador) return;
+    setOcupado(true);
+    const r = await guardarDetalle(base, region.moneda, borrador);
+    setOcupado(false);
+    if (r.que === "error") return setFallo(r);
+    setFallo(null);
+    setAviso("Cambios guardados.");
+    setBorrador(abrirBorrador(r.bache, nuevoIdLocal()));
+  };
+
+  const borrar = async () => {
+    if (!borrador) return;
+    if (!porBorrar) return setPorBorrar(true);
+    setOcupado(true);
+    const r = await borrarDetalle(base, region.moneda, borrador.localId, nuevoIdLocal());
+    setOcupado(false);
+    if (r.que === "error") return setFallo(r);
+    irA("lista");
+  };
+
+  const bache = borrador ? baches?.find((b) => b.localId === borrador.localId) : undefined;
+  const excedido = borrador ? excesos(borrador.datos) : [];
+  const fijo = !borrador || !editable(borrador.original.estado);
+
+  const numero = (campo: keyof typeof DECIMALES, etiqueta: string, min: number, max: number, unidad?: string) => (
+    <CampoConEtiqueta etiqueta={etiqueta}>
+      <CampoNumero
+        admiteVacio
+        etiqueta={etiqueta}
+        valor={borrador!.datos[campo]}
+        alCambiar={(v) => escribir({ [campo]: v })}
+        min={min}
+        max={max}
+        decimales={DECIMALES[campo]}
+        unidad={unidad}
+        deshabilitado={fijo}
+      />
+    </CampoConEtiqueta>
+  );
+
+  const texto = (campo: "notasProceso" | "notasCata" | "trazasNota", etiqueta: string, filas: number) => (
+    <CampoConEtiqueta etiqueta={etiqueta}>
+      <textarea
+        aria-label={etiqueta}
+        className="th-input w-full font-normal"
+        rows={filas}
+        readOnly={fijo}
+        value={borrador!.datos[campo]}
+        onChange={(e) => escribir({ [campo]: e.target.value })}
+      />
+    </CampoConEtiqueta>
+  );
+
+  return (
+    <section id="mis-baches" aria-labelledby="titulo-mis-baches" className="scroll-mt-40 th-papel th-hoja p-4 md:p-5 th-solo-pantalla">
+      <h2 id="titulo-mis-baches" className="th-titulo-seccion">
+        <Archive className="w-5 h-5 text-[color:var(--th-tinta-verde)]" aria-hidden /> Mis baches
+      </h2>
+
+      {fallo && (
+        <div role="alert" className="th-aviso mt-2">
+          <p>{fallo.motivo}</p>
+          {fallo.recargar && (
+            <button type="button" className="th-btn-secundario mt-2" onClick={() => window.location.reload()}>
+              Volver a cargar
+            </button>
+          )}
+        </div>
+      )}
+
+      {!baches && !fallo && <p className="th-ayuda">Leyendo tus baches…</p>}
+
+      {saliendo && (
+        <div role="alert" className="th-aviso mt-2">
+          <p className="font-bold">Hay cambios sin guardar.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="th-btn-secundario" onClick={() => irA(saliendo)}>
+              Salir sin guardar
+            </button>
+            <button type="button" className="th-btn-primario" onClick={() => setSaliendo(null)}>
+              Seguir aquí
+            </button>
+          </div>
+        </div>
+      )}
+
+      {baches && !borrador && (
+        <>
+          {baches.length === 0 ? (
+            <p className="th-ayuda mt-2">
+              Todavía no hay baches. Guarda el primero al terminar el día de olla, con «Guardar como bache».
+            </p>
+          ) : (
+            <>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <select aria-label="Año" className="th-input w-auto" value={anio} onChange={(e) => setAnio(e.target.value)}>
+                  <option value="">Todos los años</option>
+                  {aniosDe(baches).map((a) => (
+                    <option key={a} value={a}>{a}</option>
+                  ))}
+                </select>
+                <input
+                  type="search"
+                  aria-label="Buscar por nombre"
+                  placeholder="Buscar por nombre"
+                  className="th-input flex-1 min-w-[10rem]"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                />
+              </div>
+              {filtrarBaches(baches, anio, busca).length === 0 && <p className="th-ayuda mt-2">Ningún bache con ese filtro.</p>}
+              <ul className="mt-2 space-y-2">
+                {ordenarBaches(filtrarBaches(baches, anio, busca)).map((b) => (
+                  <li key={b.localId}>
+                    <button
+                      type="button"
+                      className="th-btn-secundario w-full text-left! flex-col! items-start!"
+                      onClick={() => irA({ localId: b.localId, conFrase: false })}
+                    >
+                      <span className="font-bold">{nombreBache(b)} · {b.nombreReceta}</span>
+                      <span className="th-ayuda">{resumenDe(b)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+
+      {borrador && baches && (
+        <div className="mt-2 space-y-3">
+          <button
+            type="button"
+            className="th-btn-secundario"
+            onClick={() => (sinGuardarAun ? setSaliendo("lista") : irA("lista"))}
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden /> Volver a la lista
+          </button>
+
+          {!bache && <p role="alert" className="th-aviso">Este bache ya no está en este equipo.</p>}
+          {bache && (
+            <div>
+              <h3 className="text-lg font-extrabold">{nombreBache(bache)} · {bache.nombreReceta}</h3>
+              <p className="th-ayuda">{fechaCorta(bache.fechaCoccion)} · {textoLitros(bache.litrosPlanMl)}</p>
+            </div>
+          )}
+
+          {fijo ? (
+            <p>Estado: <strong>{TEXTO_ESTADO[borrador.datos.estado]}</strong>. Ya no se puede cambiar.</p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Estado">
+              {(["cocinando", "fermentando"] as const).map((estado) => (
+                <button
+                  key={estado}
+                  type="button"
+                  className={borrador.datos.estado === estado ? "th-btn-primario" : "th-btn-secundario"}
+                  aria-pressed={borrador.datos.estado === estado}
+                  onClick={() => escribir({ estado })}
+                >
+                  {TEXTO_ESTADO[estado]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div key={borrador.localId} className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {numero("ogReal", "OG", 1, 1.2)}
+            {numero("fgReal", "FG", 0.99, 1.2)}
+            {numero("abvReal", "ABV", 0, 100, "%")}
+            {numero("litros", "Litros al fermentador", 0.1, 5000, "L")}
+          </div>
+          {texto("notasProceso", "Notas de proceso", 4)}
+          {texto("notasCata", "Notas de cata", 3)}
+          {texto("trazasNota", "Nota de trazas", 2)}
+
+          {excedido.map((e) => (
+            <p key={e} role="alert" className="th-aviso">{e}</p>
+          ))}
+          {aviso && <p role="status" className="font-bold">{aviso}</p>}
+          {!fijo && bache && (
+            <button
+              type="button"
+              className="th-btn-primario"
+              disabled={ocupado || !sinGuardarAun || excedido.length > 0}
+              onClick={() => void guardar()}
+            >
+              Guardar cambios
+            </button>
+          )}
+
+          {bache && (
+            <div>
+              <h4 className="font-bold">Ingredientes de ese día</h4>
+              <ul className="mt-1 text-sm">
+                {ordenarInsumos(bache.insumos).map((l, i) => <li key={i}>{textoInsumo(l)}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {!fijo && bache && (
+            <div>
+              <button type="button" className="th-btn-secundario" disabled={ocupado} onClick={() => void borrar()}>
+                {porBorrar ? "Toca otra vez para borrar" : "Borrar bache"}
+              </button>
+              {porBorrar && <p className="th-ayuda">Se borra el bache. La cocción sigue en tu historial.</p>}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
