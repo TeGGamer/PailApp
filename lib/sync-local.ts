@@ -463,7 +463,7 @@ export function resolver(
     if (!esSuNube(estado.nube, previo)) {
       return { que: "no_se_puede", motivo: "Los datos de la nube de este conflicto están dañados." };
     }
-    const nube = estado.nube as BacheLocal;
+    const nube = estado.nube as unknown as BacheLocal;
     if (nube.origen?.revision !== visto.revision) return { que: "volver_a_mostrar" };
     const queda = resultado(previo, nube, eleccion);
     if ("motivo" in queda) return { que: "no_se_puede", motivo: queda.motivo };

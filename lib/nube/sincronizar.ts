@@ -92,6 +92,12 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
   /** Hasta cuándo no se reintenta cada operación que falló. No se guarda: al reabrir prueba una vez. */
   const esperas = new Map<string, number>();
+  /** Paradas seguidas que no tocaron la operación: alargan su espera como un intento más, sin sumarlo. */
+  const paradas = new Map<string, number>();
+  const olvidarEsperas = () => {
+    esperas.clear();
+    paradas.clear();
+  };
   /** Las que dieron un código desconocido: se muestran mientras sigan con ese error. */
   const desconocidas = new Map<string, string>();
   const oyentes = new Set<(estado: EstadoPantalla) => void>();
@@ -118,7 +124,11 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
   async function olvidarResueltas() {
     const enError = new Set((await colaAbierta(base))?.abiertas
       .filter((o) => o.sincronizacion.estado === "error").map((o) => o.operacionId));
-    for (const operacionId of esperas.keys()) if (!enError.has(operacionId)) esperas.delete(operacionId);
+    for (const operacionId of esperas.keys()) {
+      if (enError.has(operacionId)) continue;
+      esperas.delete(operacionId);
+      paradas.delete(operacionId);
+    }
   }
 
   /** Lee la cola y la publica, salvo que ya se haya publicado una pedida después: esta llega tarde. */
@@ -134,19 +144,29 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
   async function subirTodo(activa: string): Promise<Fin> {
     for (const operacionId of await porSubir(base)) {
-      if (!seguir() || (await colaAbierta(base))?.activa !== activa) return { que: "cortada" };
+      const cola = await colaAbierta(base);
+      if (!seguir() || cola?.activa !== activa) return { que: "cortada" };
       // Solo se salta la suya: las de otros baches siguen. Si falta más que la última espera, el reloj
       // del equipo se corrigió hacia atrás: se prueba ya.
       const falta = (esperas.get(operacionId) ?? 0) - reloj.ahora();
       if (falta > 0 && falta <= ESPERAS_MS.at(-1)!) continue;
       desconocidas.delete(operacionId);
+      const antes = cola.abiertas.find((o) => o.operacionId === operacionId);
       const r = await subida.subir(operacionId);
       // Sin sesión no llegó a probarse: su espera no se toca y al volver a entrar le toca.
       if (r.que === "parar" && (r.motivo === "sin_sesion" || r.motivo === "otro_usuario")) return { que: "sin_sesion" };
       const op = (await colaAbierta(base))?.abiertas.find((o) => o.operacionId === operacionId);
       const error = op?.sincronizacion.estado === "error" ? op.sincronizacion.mensaje : null;
-      if (error === null) esperas.delete(operacionId);
-      else esperas.set(operacionId, reloj.ahora() + ESPERAS_MS[Math.min(op!.intentos, ESPERAS_MS.length) - 1]);
+      if (error === null) {
+        esperas.delete(operacionId);
+        paradas.delete(operacionId);
+      } else {
+        const igual = r.que === "parar" && op!.intentos === antes?.intentos &&
+          JSON.stringify(op!.sincronizacion) === JSON.stringify(antes.sincronizacion);
+        const sinProbar = igual ? (paradas.get(operacionId) ?? 0) + 1 : 0;
+        paradas.set(operacionId, sinProbar);
+        esperas.set(operacionId, reloj.ahora() + ESPERAS_MS[Math.min(op!.intentos + sinProbar, ESPERAS_MS.length) - 1]);
+      }
       if (r.que === "parar") {
         if (r.motivo === "cambio_cuenta") return { que: "cortada" };
         if (r.motivo === "sin_red") return { que: "sin_red" };
@@ -198,7 +218,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     if (!puede()) return;
     enCurso = corte;
     const cola = await leer(publicarInicio);
-    if (!cola) return esperas.clear();
+    if (!cola) return olvidarEsperas();
     let fin = await subirTodo(cola.activa);
     if (fin.que === "bien") fin = deBajada(await bajada.bajar());
     if (fin.que === "bien") fin = deBajada(await bajada.releer());
@@ -245,7 +265,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
         await conCandado(async () => {
           if (olvidar) {
             olvidar = false;
-            esperas.clear();
+            olvidarEsperas();
           }
           await vuelta();
         });

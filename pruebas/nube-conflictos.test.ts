@@ -767,6 +767,11 @@ const DANADAS: [string, (nube: BacheLocal) => unknown][] = [
   ["de otro bache", (n) => ({ ...n, localId: uuid(91) })],
   ["a medias", ({ breweryId, localId, origen }) => ({ breweryId, localId, origen })],
   ["vacía", () => ({})],
+  // Sin revisión, resolver diría siempre «vuelve a mostrar».
+  ["sin origen", (n) => ({ ...n, origen: undefined })],
+  ["sin receta", (n) => ({ ...n, recetaCongelada: undefined })],
+  ["sin líneas", (n) => ({ ...n, insumos: undefined })],
+  ["sin revisión", (n) => ({ ...n, origen: { epoca: n.origen!.epoca, revision: "" } })],
 ];
 
 /** Cambia la `nube` del conflicto abierto, como lo traería un archivo retocado. */
@@ -808,6 +813,34 @@ for (const [que, cambio] of DANADAS) {
     assert.equal(foto(e), antes);
   });
 }
+
+// Filas que el SQL admite (`001_base.sql`) y la copia de seguridad no: ya en el equipo, se resuelven.
+for (const [que, cambio] of [
+  ["una moneda que esta app no conoce", (n: BacheLocal) => ({ ...n, moneda: "XXX" })],
+  ["un resumen de 25.000 letras", (n: BacheLocal) => ({ ...n, resumenAgente: "x".repeat(25_000) })],
+] as const) {
+  test(`una nube con ${que} se puede resolver`, async () => {
+    const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+    retocarNube(e, cambio);
+    assert.deepEqual(await elegir(e, "equipo"), RESUELTA);
+  });
+}
+
+test("al restaurar, además, la nube tiene que ser un bache entero", async () => {
+  const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+  retocarNube(e, (n) => ({ ...n, estado: "perdido" as never }));
+  const copia = await copiaDe(e);
+  vaciar(e);
+  assert.equal((await restaurarLocal(e.base, copia)).descartados.length, 1);
+});
+
+test("el resumen de la nube puede medir lo que admite la base", async () => {
+  const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });
+  retocarNube(e, (n) => ({ ...n, resumenAgente: "x".repeat(5_000) }));
+  const copia = await copiaDe(e);
+  vaciar(e);
+  assert.deepEqual((await restaurarLocal(e.base, copia)).descartados, []);
+});
 
 test("una copia con un conflicto normal entra y después se resuelve", async () => {
   const e = await chocado({ notasCata: "mía" }, { notas_cata: "suya" });

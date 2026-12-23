@@ -4,7 +4,7 @@ import { borrarBache, cambiarBache, leerBaches, registrarBache } from "../lib/al
 import { leerCola } from "../lib/almacen-insumos-propios";
 import type { AjustesLocales, CerveceriaLocal } from "../lib/db/tipos-bd";
 import { crearCuenta } from "../lib/nube/cuenta";
-import { crearSesion } from "../lib/nube/sesion";
+import { crearSesion, ErrorSesion } from "../lib/nube/sesion";
 import { crearSincronizacion, type Candados } from "../lib/nube/sincronizar";
 import { resolver } from "../lib/sync-local";
 import { ALTA, BAJA, C1, CLAVE, datos, equipo, entrada, es, OTRA, type Equipo } from "./equipo-sync";
@@ -1116,4 +1116,81 @@ test("una vuelta que falla después de una sin sesión conserva el disparador qu
   void c.ciclo.cadaMinuto();
   await primera;
   assert.deepEqual(c.reloj.faltan(), [5_000]);
+});
+
+/* ───────── Una parada que no toca la operación también alarga la espera (6e, punto 6) ───────── */
+
+/** Sigue solo los temporizadores del ciclo durante una hora. */
+async function unaHora(c: ReturnType<typeof conCiclo>) {
+  const esperadas: number[] = [];
+  for (let t = 0; c.reloj.faltan().length && esperadas.length < 30;) {
+    const ms = Math.min(...c.reloj.faltan());
+    if ((t += ms) > 3_600_000) break;
+    esperadas.push(ms);
+    await c.pasar(ms);
+  }
+  return esperadas;
+}
+
+test("llave vencida y sin red: la espera crece y la operación no suma intentos", async () => {
+  const e = equipo();
+  // Con poca paciencia: la librería reintenta la renovación en tiempo real.
+  const sesion = crearSesion({ config: CONFIG, almacen: e.almacen, fetch: e.nube.fetch, limiteMs: 200 });
+  const c = conCiclo(e, undefined, sesion);
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.nube.interceptar = (p) => (p.ruta.endsWith("/registrar_bache") ? json({}, 503) : undefined);
+  await c.ciclo.alGuardar();
+  c.nube.interceptar = null;
+  vencer(c.almacen);
+  c.nube.caida = true;
+  const esperadas = await unaHora(c);
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sin_red" });
+  assert.deepEqual(esperadas.slice(0, 4), [5_000, 30_000, 120_000, 600_000]);
+  assert.ok(esperadas.length <= 10, String(esperadas.length));
+  assert.deepEqual(await c.intentos(), [1]);
+  await sesion.cerrarSesion();
+});
+
+/** Un ciclo cuya llave se puede pedir sin red, sin pasar por la librería. */
+function conLlaveSinRed() {
+  const e = equipo();
+  const red = { falta: false };
+  const sesion = {
+    ...e.sesion,
+    obtenerSesion: async () => {
+      if (red.falta) throw new ErrorSesion("sin_red");
+      return e.sesion.obtenerSesion();
+    },
+  };
+  return { ...conCiclo(e, undefined, sesion), red };
+}
+
+/** Tras un 503 y dos paradas sin probarse, la siguiente espera es de 2 minutos. */
+async function dosParadas() {
+  const c = conLlaveSinRed();
+  await registrarBache(c.ctx, entrada, ALTA);
+  c.nube.interceptar = (p) => (p.ruta.endsWith("/registrar_bache") ? json({}, 503) : undefined);
+  await c.ciclo.alGuardar();
+  c.red.falta = true;
+  await c.pasar(5_000);
+  await c.pasar(30_000);
+  assert.deepEqual(c.reloj.faltan(), [120_000]);
+  return c;
+}
+
+test("al volver la red se olvida la cuenta de paradas", async () => {
+  const c = await dosParadas();
+  await c.ciclo.alVolverLaRed();
+  assert.deepEqual(c.reloj.faltan(), [30_000]);
+});
+
+test("cuando la operación cambia, la cuenta de paradas vuelve a cero", async () => {
+  const c = await dosParadas();
+  c.red.falta = false;
+  await c.pasar(120_000);
+  assert.deepEqual(await c.intentos(), [2]);
+  assert.deepEqual(c.reloj.faltan(), [30_000]);
+  c.red.falta = true;
+  await c.pasar(30_000);
+  assert.deepEqual(c.reloj.faltan(), [120_000]);
 });

@@ -183,15 +183,17 @@ function bacheValido(r: Obj) {
     textos(r.trazas, 40) && oNulo(r.trazasNota, (v) => texto(v, LIMITES_TEXTO.trazasNota)) &&
     obj(r.recetaCongelada) && JSON.stringify(r.recetaCongelada).length <= 500_000 &&
     texto(r.notasProceso, LIMITES_TEXTO.notasBache) && texto(r.notasCata, LIMITES_TEXTO.notasBache) &&
-    texto(r.resumenAgente, 3000) && texto(r.creadoPorNombre, LIMITES_TEXTO.nombreMostrado) && lineas(r.insumos);
+    texto(r.resumenAgente, 20_000) && texto(r.creadoPorNombre, LIMITES_TEXTO.nombreMostrado) && lineas(r.insumos);
 }
 
 /**
- * La `nube` de un conflicto acaba dentro del registro al resolverlo: tiene que ser un bache entero y el
- * mismo. El `id` no se compara: puede ser uno viejo.
+ * La `nube` de un conflicto acaba dentro del registro al resolverlo: es el mismo bache, con su receta,
+ * sus líneas y la revisión que se muestra. El `id` no se compara: puede ser uno viejo. Es lo que basta
+ * para resolver; al restaurar, además, tiene que cumplir `bacheValido`.
  */
-export function esSuNube(nube: unknown, registro: { breweryId?: unknown; localId?: unknown }) {
-  return obj(nube) && bacheValido(nube) && nube.breweryId === registro.breweryId && nube.localId === registro.localId;
+export function esSuNube(nube: unknown, registro: { breweryId?: unknown; localId?: unknown }): nube is Obj {
+  return obj(nube) && nube.breweryId === registro.breweryId && nube.localId === registro.localId &&
+    obj(nube.origen) && lleno(nube.origen.revision, 100) && obj(nube.recetaCongelada) && Array.isArray(nube.insumos);
 }
 
 function sincronizacionValida(s: unknown) {
@@ -222,7 +224,7 @@ function operacionValida(o: Obj, fila: Obj) {
       !texto(o.creadaEn, 60) || !entero(o.intentos) || !sincronizacionValida(o.sincronizacion) ||
       !oNulo(o.enviadaEn, (v) => texto(v, 60)) || !textos(o.absorbidas, 10_000)) return false;
   const s = o.sincronizacion as Obj;
-  if (o.entidad === "bache" && s.estado === "conflicto" && !esSuNube(s.nube, fila)) return false;
+  if (o.entidad === "bache" && s.estado === "conflicto" && !(esSuNube(s.nube, fila) && bacheValido(s.nube))) return false;
   const p = o.payload;
   if (p === null) return (o.sincronizacion as Obj).estado === "sincronizado";
   if (!obj(p) || (p.breweryId !== undefined && p.breweryId !== o.breweryId) ||
