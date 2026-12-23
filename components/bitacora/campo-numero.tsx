@@ -5,12 +5,16 @@ import { createContext, useContext, useId, useState } from "react";
 /** Id de la ayuda de un CampoConEtiqueta: el CampoNumero de adentro la enlaza con aria-describedby. */
 const AyudaDelCampo = createContext<string | undefined>(undefined);
 
-interface PropsCampoNumero {
+type PropsCampoNumero = PropsComunes & (
+  | { admiteVacio?: false; valor: number; alCambiar: (valor: number) => void }
+  /** El campo puede quedar sin número: `null`. Sin número, − y + no hacen nada. */
+  | { admiteVacio: true; valor: number | null; alCambiar: (valor: number | null) => void }
+);
+
+interface PropsComunes {
   id?: string;
   /** Nombre accesible del campo (también se usa en los botones de paso). */
   etiqueta: string;
-  valor: number;
-  alCambiar: (valor: number) => void;
   min?: number;
   max?: number;
   /** Si se indica, muestra botones − / + que suman o restan esta cantidad. */
@@ -118,6 +122,14 @@ export function textoEnReposo(valor: number, decimales: number, unidad?: string)
   return String(valor);
 }
 
+/** Lo que se pasa mientras se escribe: `null`, quedó vacío; `undefined`, todavía no es un valor. */
+export function valorEscrito(texto: string, admiteVacio: boolean, contexto: ContextoNumero): number | null | undefined {
+  if (admiteVacio && texto.trim() === "") return null;
+  const { min = -Infinity, max = Infinity, decimales = 2 } = contexto;
+  const n = interpretarNumero(texto, contexto);
+  return n !== null && n >= min && n <= max ? Number(n.toFixed(decimales)) : undefined;
+}
+
 /**
  * Campo numérico de planta: se puede borrar y reescribir sin que salte a un valor por defecto,
  * entiende el formato colombiano (ver interpretarNumero), selecciona todo al tocarlo, marca en rojo
@@ -129,6 +141,7 @@ export function CampoNumero({
   etiqueta,
   valor,
   alCambiar,
+  admiteVacio = false,
   min = -Infinity,
   max = Infinity,
   pasoBoton,
@@ -168,8 +181,9 @@ export function CampoNumero({
       type="button"
       className={`th-btn-paso ${conPasos ? (signo < 0 ? "order-2 flex-1 @min-[11rem]:order-1 @min-[11rem]:flex-none" : "order-3 flex-1 @min-[11rem]:flex-none") : ""}`}
       aria-label={`${signo < 0 ? "Restar" : "Sumar"} ${pasoBoton} a ${etiqueta}`}
-      disabled={deshabilitado}
+      disabled={deshabilitado || valor === null}
       onClick={() => {
+        if (valor === null) return;
         setLimite(null);
         alCambiar(ajustar(valor + signo * (pasoBoton ?? 0)));
       }}
@@ -194,18 +208,18 @@ export function CampoNumero({
               .filter(Boolean)
               .join(" ") || undefined}
             disabled={deshabilitado}
-            value={texto ?? textoEnReposo(valor, decimales, unidad)}
+            value={texto ?? (valor === null ? "" : textoEnReposo(valor, decimales, unidad))}
             onFocus={(e) => {
               setLimite(null);
-              setTexto(String(valor));
+              setTexto(valor === null ? "" : String(valor));
               e.target.select();
             }}
             onChange={(e) => {
               const nuevo = e.target.value;
               setTexto(nuevo);
               if (confirmarAlSalir) return;
-              const n = leer(nuevo);
-              if (n !== null && n >= min && n <= max) alCambiar(Number(n.toFixed(decimales)));
+              const n = valorEscrito(nuevo, admiteVacio, { min, max, decimales });
+              if (n !== undefined) (alCambiar as (valor: number | null) => void)(n);
             }}
             onBlur={() => {
               const n = texto === null ? null : leer(texto);

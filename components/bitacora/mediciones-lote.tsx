@@ -57,13 +57,26 @@ function FormPunto({
   coccion: CoccionRegistrada | undefined;
 }) {
   const previa = coccion?.[punto];
-  const [litros, setLitros] = useState(previa?.litros ?? Number(litrosEsperados.toFixed(1)));
-  const [densidad, setDensidad] = useState(previa?.densidad ?? Number(densidadEsperada.toFixed(3)));
+  // Vacíos hasta que alguien mida: lo esperado va al lado y nunca se anota solo.
+  const [litros, setLitros] = useState<number | null>(previa?.litros ?? null);
+  const [densidad, setDensidad] = useState<number | null>(previa?.densidad ?? null);
   const [caliente, setCaliente] = useState(previa?.caliente ?? calienteDefecto);
   const [error, setError] = useState(false);
   const eficiencia = coccion ? eficienciaDe(coccion, punto) : null;
-  const anotar = (quitar = false) =>
-    setError(!anotarMedicion(receta, ogPlan, punto, quitar ? null : { litros, densidad, caliente }, coccion?.id));
+  const falta = litros === null && densidad === null ? "los litros y la densidad"
+    : litros === null ? "los litros" : densidad === null ? "la densidad" : null;
+  const anotar = () => {
+    if (litros === null || densidad === null) return;
+    setError(!anotarMedicion(receta, ogPlan, punto, { litros, densidad, caliente }, coccion?.id));
+  };
+  const quitar = () => {
+    const ok = anotarMedicion(receta, ogPlan, punto, null, coccion?.id);
+    setError(!ok);
+    if (ok) {
+      setLitros(null);
+      setDensidad(null);
+    }
+  };
   return (
     <div className="th-dato space-y-2" role="group" aria-label={titulo}>
       <div className="flex items-baseline justify-between gap-2">
@@ -78,11 +91,11 @@ function FormPunto({
         )}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <CampoConEtiqueta etiqueta="Litros">
-          <CampoNumero etiqueta={`Litros ${titulo.toLowerCase()}`} valor={litros} alCambiar={setLitros} min={1} max={5000} pasoBoton={0.5} decimales={1} unidad="L" />
+        <CampoConEtiqueta etiqueta="Litros" ayuda={`Esperado: ${litrosEsperados.toFixed(1).replace(".", ",")} L`}>
+          <CampoNumero admiteVacio etiqueta={`Litros ${titulo.toLowerCase()}`} valor={litros} alCambiar={setLitros} min={1} max={5000} pasoBoton={0.5} decimales={1} unidad="L" />
         </CampoConEtiqueta>
-        <CampoConEtiqueta etiqueta="Densidad">
-          <CampoNumero etiqueta={`Densidad ${titulo.toLowerCase()}`} valor={densidad} alCambiar={setDensidad} min={1} max={1.2} pasoBoton={0.001} decimales={3} />
+        <CampoConEtiqueta etiqueta="Densidad" ayuda={`Esperado: ${densidadEsperada.toFixed(3)}`}>
+          <CampoNumero admiteVacio etiqueta={`Densidad ${titulo.toLowerCase()}`} valor={densidad} alCambiar={setDensidad} min={1} max={1.2} pasoBoton={0.001} decimales={3} />
         </CampoConEtiqueta>
       </div>
       {punto !== "fermentador" && (
@@ -97,15 +110,16 @@ function FormPunto({
         </label>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="th-btn-primario" onClick={() => anotar()}>
+        <button type="button" className="th-btn-primario" onClick={anotar} disabled={falta !== null}>
           <Check className="w-4 h-4" aria-hidden /> {previa ? "Actualizar" : "Anotar"}
         </button>
         {previa && (
-          <button type="button" className="th-btn-secundario" onClick={() => anotar(true)}>
+          <button type="button" className="th-btn-secundario" onClick={quitar}>
             Quitar
           </button>
         )}
       </div>
+      {falta && <p className="th-ayuda">Falta escribir {falta}.</p>}
       {error && <p className="text-sm font-bold text-[color:var(--th-acento-papel)]">El navegador no pudo guardar la medición.</p>}
     </div>
   );
