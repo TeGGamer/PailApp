@@ -69,7 +69,8 @@ export function colaAbierta(base: BaseLocal): Promise<{ activa: string; abiertas
 
 /**
  * Lo que el estado de la pantalla cuenta, en una sola lectura: lo que está sin cerrar y los baches que
- * la nube ya no tiene (un dado de baja no: no está en ningún lado y no hay nada que decidir).
+ * la nube ya no tiene. Uno dado de baja que la nube no tiene no cuenta: no hay nada que decidir ni que
+ * subir. Su baja sigue en la cola, por si restauran una copia que sí lo traiga.
  */
 export function paraContar(
   base: BaseLocal
@@ -78,11 +79,13 @@ export function paraContar(
     const cuenta = cerveceriaVisible(filas);
     if (!cuenta?.usuarioId) return null;
     const cola = filas.cola as FilaCola[];
+    const sinNube = (filas.baches as BacheLocal[]).filter((b) => yaNoEsta(b, cuenta, cola));
+    const deBaja = new Set(sinNube.filter((b) => b.deletedAt).map((b) => b.localId));
     return {
       activa: cuenta.clave,
-      abiertas: cola.filter((o) => o.breweryId === cuenta.clave && o.entidad === "bache" && abierta(o)),
-      perdidos: (filas.baches as BacheLocal[])
-        .filter((b) => !b.deletedAt && yaNoEsta(b, cuenta, cola)).map((b) => b.localId),
+      abiertas: cola.filter(
+        (o) => o.breweryId === cuenta.clave && o.entidad === "bache" && abierta(o) && !deBaja.has(o.localId)),
+      perdidos: sinNube.filter((b) => !b.deletedAt).map((b) => b.localId),
     };
   });
 }

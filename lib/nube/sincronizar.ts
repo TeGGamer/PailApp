@@ -61,6 +61,8 @@ type Fin =
   | { que: "bien" | "cortada" | "frenada" | "sin_sesion" | "sin_red" }
   | { que: "fallo"; codigo: string };
 
+type Cola = Awaited<ReturnType<typeof paraContar>>;
+
 const pideDecidir = ({ sincronizacion: s }: OperacionCola) =>
   s.estado === "conflicto" || s.estado === "rechazada" || s.estado === "posible_duplicado" ||
   (s.estado === "error" && s.mensaje === YA_NO_ESTA);
@@ -96,17 +98,35 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
   const SIN_CUENTA: EstadoPantalla = { que: "sin_cuenta", porDecidir: 0, porSubir: 0 };
   let estado = SIN_CUENTA as EstadoPantalla;
 
+  /** La cuenta de la que habla `estado`. */
+  let deQuien: string | null = null;
+  /** Turnos de las lecturas de la cola: la pedida y la última que se publicó. */
+  let pedidas = 0, publicada = 0;
+
   function publicar(nuevo: EstadoPantalla) {
     if (JSON.stringify(nuevo) === JSON.stringify(estado)) return;
     estado = nuevo;
     oyentes.forEach((avisar) => avisar(nuevo));
   }
 
+  /** Lee la cola y la publica, salvo que ya se haya publicado una pedida después: esta llega tarde. */
+  async function leer(publicarla: (cola: Cola) => void): Promise<Cola> {
+    const mia = ++pedidas;
+    const cola = await paraContar(base);
+    if (mia > publicada) {
+      publicada = mia;
+      publicarla(cola);
+    }
+    return cola;
+  }
+
   async function subirTodo(activa: string): Promise<Fin> {
     for (const operacionId of await porSubir(base)) {
       if (!seguir() || (await colaAbierta(base))?.activa !== activa) return { que: "cortada" };
-      // Solo se salta la suya: las de otros baches siguen.
-      if ((esperas.get(operacionId) ?? 0) > reloj.ahora()) continue;
+      // Solo se salta la suya: las de otros baches siguen. Si falta más que la última espera, el reloj
+      // del equipo se corrigió hacia atrás: se prueba ya.
+      const falta = (esperas.get(operacionId) ?? 0) - reloj.ahora();
+      if (falta > 0 && falta <= ESPERAS_MS.at(-1)!) continue;
       desconocidas.delete(operacionId);
       const r = await subida.subir(operacionId);
       const op = (await colaAbierta(base))?.abiertas.find((o) => o.operacionId === operacionId);
@@ -127,9 +147,10 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     return { que: "bien" };
   }
 
-  async function publicarFin(fin: Fin) {
-    const cola = await paraContar(base);
-    if (!cola) return publicar(SIN_CUENTA);
+  const publicarFin = (fin: Fin, activa: string) => leer((cola) => {
+    // Otra pestaña cambió de cuenta justo al final: de esa todavía no se bajó nada.
+    if (cola?.activa !== activa) return publicarInicio(cola);
+    deQuien = activa;
     const cuentas = contar(cola);
     if (fin.que === "sin_sesion") return publicar({ que: "vuelve_a_entrar", ...cuentas });
     if (fin.que === "sin_red") return publicar({ que: "sin_red", ...cuentas });
@@ -139,30 +160,33 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     if (codigo !== undefined) return publicar({ que: "fallo", codigo, ...cuentas });
     if (cuentas.porDecidir) return publicar({ que: "decidir", ...cuentas });
     publicar({ que: cuentas.porSubir ? "subiendo" : "sincronizado", ...cuentas });
-  }
+  });
 
-  /** Antes de pedir nada: las cuentas de ahora, y un problema se sigue mostrando mientras se prueba. */
-  function publicarInicio(cuentas: Cuentas) {
-    if (estado.que === "sin_red" || estado.que === "vuelve_a_entrar" || estado.que === "fallo") {
+  /**
+   * Antes de pedir nada: las cuentas de ahora, y un problema se sigue mostrando mientras se prueba. De
+   * otra cuenta no se hereda nada: ni el problema ni «sincronizado».
+   */
+  function publicarInicio(cola: Cola) {
+    const misma = deQuien === cola?.activa;
+    deQuien = cola?.activa ?? null;
+    if (!cola) return publicar(SIN_CUENTA);
+    const cuentas = contar(cola);
+    if (misma && (estado.que === "sin_red" || estado.que === "vuelve_a_entrar" || estado.que === "fallo")) {
       return publicar({ ...estado, ...cuentas });
     }
     if (cuentas.porDecidir) return publicar({ que: "decidir", ...cuentas });
-    if (estado.que !== "sincronizado" || cuentas.porSubir) publicar({ que: "subiendo", ...cuentas });
+    if (!misma || estado.que !== "sincronizado" || cuentas.porSubir) publicar({ que: "subiendo", ...cuentas });
   }
 
   async function vuelta() {
     if (!puede()) return;
     enCurso = corte;
-    const cola = await paraContar(base);
-    if (!cola) {
-      esperas.clear();
-      return publicar(SIN_CUENTA);
-    }
-    publicarInicio(contar(cola));
+    const cola = await leer(publicarInicio);
+    if (!cola) return esperas.clear();
     let fin = await subirTodo(cola.activa);
     if (fin.que === "bien") fin = deBajada(await bajada.bajar());
     if (fin.que === "bien") fin = deBajada(await bajada.releer());
-    if (fin.que !== "cortada") await publicarFin(fin);
+    if (fin.que !== "cortada") await publicarFin(fin, cola.activa);
   }
 
   // `async`: si el candado lanza al pedirlo, que llegue como promesa rechazada.
@@ -182,7 +206,10 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     sinReintento();
     if (!puede()) return;
     const ahora = reloj.ahora();
-    const proxima = Math.min(...[...esperas.values()].filter((hasta) => hasta > ahora));
+    const horas = [...esperas.values()].filter((hasta) => hasta > ahora);
+    // Un disparador que llegó en una vuelta que falló no se pierde. Se espera, para no girar sin parar.
+    if (otra) horas.push(ahora + ESPERAS_MS[0]);
+    const proxima = Math.min(...horas);
     if (Number.isFinite(proxima)) cancelar = reloj.programar(proxima - ahora, () => { void disparar(); });
   }
 
@@ -212,6 +239,8 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
     if (reintentarYa) olvidar = true;
     if (!puede()) return Promise.resolve();
     otra = true;
+    // Sin esperar el candado: lo recién guardado se ve ya. Si la base falla, lo dirá la vuelta.
+    void leer(publicarInicio).catch(() => {});
     return corriendo ??= girar();
   }
 

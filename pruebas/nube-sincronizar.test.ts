@@ -761,3 +761,217 @@ test("un bache que la nube restaurada ya no tiene pide decidir; el dado de baja 
   await c.ciclo.alGuardar();
   assert.deepEqual(c.ciclo.estado(), { que: "decidir", porDecidir: 1, porSubir: 0 });
 });
+
+/* ───────── Lo que se ve mientras la vuelta todavía no llegó ───────── */
+
+const reposo = async () => { for (let i = 0; i < 30; i++) await unMomento(); };
+const SUBIENDO_UNO = { que: "subiendo", porDecidir: 0, porSubir: 1 };
+
+test("guardado con el candado en otra pestaña: se ve por subir, no «sincronizado»", async () => {
+  const locks = candado();
+  const c = conCiclo(equipo(), locks);
+  await c.ciclo.alAbrir();
+  let soltar = () => {};
+  void locks.request("x", () => new Promise<void>((r) => { soltar = r; }));
+  await registrarBache(c.ctx, entrada, ALTA);
+  const vuelta = c.ciclo.alGuardar();
+  await reposo();
+  assert.deepEqual(c.ciclo.estado(), SUBIENDO_UNO);
+  soltar();
+  await vuelta;
+});
+
+test("guardado mientras la misma pestaña baja: se ve por subir sin esperar esa vuelta", async () => {
+  const c = conCiclo();
+  await c.ciclo.alAbrir();
+  const { llegada, abrir } = detener(c, es("GET", "/baches"));
+  const vuelta = c.ciclo.cadaMinuto();
+  await llegada;
+  await registrarBache(c.ctx, entrada, ALTA);
+  void c.ciclo.alGuardar();
+  await reposo();
+  assert.deepEqual(c.ciclo.estado(), SUBIENDO_UNO);
+  abrir();
+  await vuelta;
+});
+
+/** Cambia la cuenta abierta del equipo a otra, que todavía no bajó nada. */
+function entrarAOtra(c: Equipo) {
+  const otra = c.nube.cerveceria("ana@ejemplo.co").id;
+  c.base.retocar<CerveceriaLocal>("cervecerias", (f) => {
+    f.push({ ...f[0], clave: otra, id: otra, completa: false, marca: 0, epoca: null });
+  });
+  c.base.retocar<AjustesLocales>("ajustes", (f) => { f[0].activa = otra; });
+}
+
+for (const [antes, caida] of [["sincronizado", false], ["sin_red", true]] as const) {
+  test(`al entrar a otra cuenta no se hereda «${antes}» de la anterior`, async () => {
+    const c = conCiclo();
+    c.nube.caida = caida;
+    await c.ciclo.alAbrir();
+    assert.equal(c.ciclo.estado().que, antes);
+    c.nube.caida = false;
+    const { llegada, abrir } = detener(c, es("GET", "/baches"));
+    await c.ciclo.sinVueltas(async () => entrarAOtra(c));
+    await llegada;
+    assert.deepEqual(principal(c.ciclo.estado()), { que: "subiendo" });
+    abrir();
+    await c.ciclo.quieto();
+    assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
+  });
+}
+
+test("al salir con una petición colgada se ve «sin cuenta» sin esperar la vuelta vieja", async () => {
+  const c = conCiclo();
+  await registrarBache(c.ctx, entrada, ALTA);
+  const { llegada, abrir } = detener(c, es("POST", "/rpc/registrar_bache"));
+  const vuelta = c.ciclo.alGuardar();
+  await llegada;
+  const salida = c.ciclo.sinVueltas(async () => {
+    c.base.retocar<AjustesLocales>("ajustes", (f) => { f[0].activa = null; });
+  });
+  await c.pasarSinEsperar(5_000);
+  await salida;
+  await reposo();
+  assert.deepEqual(c.ciclo.estado(), { que: "sin_cuenta", porDecidir: 0, porSubir: 0 });
+  abrir();
+  await vuelta;
+});
+
+test("una lectura que llega tarde no pisa a una más nueva", async () => {
+  const c = conCiclo();
+  await c.ciclo.alAbrir();
+  await registrarBache(c.ctx, entrada, ALTA);
+  const ejecutar = c.base.ejecutar;
+  let entregar = () => {}, primera = true;
+  const tarde = new Promise<void>((r) => { entregar = r; });
+  // La primera lectura de las cuentas lee ya, pero entrega al final.
+  c.base.ejecutar = async (tablas, modo, trabajo) => {
+    const lenta = primera && modo === "readonly" && tablas.includes("baches") && tablas.includes("cola");
+    if (lenta) primera = false;
+    await ejecutar(tablas, modo, trabajo);
+    if (lenta) await tarde;
+  };
+  await c.ciclo.alGuardar();
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
+  entregar();
+  await reposo();
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
+});
+
+test("si otra pestaña cambia de cuenta justo al final, no se dice «sincronizado» de la nueva", async () => {
+  const lecturas = async (antesDe: number) => {
+    const c = conCiclo();
+    await c.ciclo.alAbrir();
+    const ejecutar = c.base.ejecutar;
+    let n = 0;
+    c.base.ejecutar = (tablas, modo, trabajo) => {
+      if (tablas.includes("baches") && tablas.includes("cola") && ++n === antesDe) entrarAOtra(c);
+      return ejecutar(tablas, modo, trabajo);
+    };
+    await c.ciclo.cadaMinuto();
+    return { n, estado: c.ciclo.estado().que };
+  };
+  // La última lectura de una vuelta es la que publica cómo terminó.
+  const { n } = await lecturas(0);
+  assert.equal((await lecturas(n)).estado, "subiendo");
+});
+
+/* ───────── Disparadores, reloj y esperas ───────── */
+
+test("un disparador en medio de una vuelta que falla no se pierde, y no gira sin parar", async () => {
+  let fallar = () => {}, pedidos = 0, sigueRoto = false;
+  const c = conCiclo(equipo(), {
+    request: (_n, f) => {
+      pedidos++;
+      if (pedidos === 1) return new Promise((_, mal) => { fallar = () => mal(new Error("x")); });
+      return sigueRoto ? Promise.reject(new Error("x")) : f();
+    },
+  });
+  const vuelta = c.ciclo.cadaMinuto();
+  await registrarBache(c.ctx, entrada, ALTA);
+  void c.ciclo.alGuardar();
+  fallar();
+  await vuelta;
+  assert.deepEqual(c.reloj.faltan(), [5_000]);
+  await c.pasar(5_000);
+  assert.equal(c.nube.baches.length, 1);
+  assert.deepEqual(c.reloj.faltan(), []);
+  // El reintento que también falla, sin otro disparador en medio, no programa otro.
+  sigueRoto = true;
+  pedidos = 0;
+  const otraVez = c.ciclo.cadaMinuto();
+  void c.ciclo.alGuardar();
+  fallar();
+  await otraVez;
+  await c.pasar(5_000);
+  assert.equal(pedidos, 2);
+  assert.deepEqual(c.reloj.faltan(), []);
+});
+
+test("con el reloj corregido hacia atrás no se espera más que la última espera", async () => {
+  const c = conCiclo();
+  c.nube.caida = true;
+  await registrarBache(c.ctx, entrada, ALTA);
+  await c.ciclo.alGuardar();
+  // Faltan 5 s. Con el reloj atrás hasta que falten justo 10 min, todavía espera.
+  c.reloj.adelantar(-595_000);
+  await c.ciclo.cadaMinuto();
+  assert.deepEqual(await c.intentos(), [1]);
+  c.reloj.adelantar(-1);
+  await c.ciclo.cadaMinuto();
+  assert.deepEqual(await c.intentos(), [2]);
+});
+
+test("abrir olvida las esperas una sola vez: después se respetan", async () => {
+  const c = conCiclo();
+  c.nube.caida = true;
+  await registrarBache(c.ctx, entrada, ALTA);
+  await c.ciclo.alAbrir();
+  await c.ciclo.cadaMinuto();
+  await c.ciclo.alGuardar();
+  assert.deepEqual(await c.intentos(), [1]);
+});
+
+test("un código desconocido deja de mostrarse cuando el reintento falla por otra cosa", async () => {
+  const c = conCiclo();
+  await registrarBache(c.ctx, entrada, ALTA);
+  let respuesta = () => json({ code: "XYZ01", message: "x" }, 400);
+  c.nube.interceptar = (p) => (p.ruta.endsWith("/registrar_bache") ? respuesta() : undefined);
+  await c.ciclo.alGuardar();
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "fallo", codigo: "XYZ01" });
+  respuesta = () => json({}, 503);
+  await c.pasar(5_000);
+  assert.deepEqual(await c.intentos(), [2]);
+  assert.notEqual(c.ciclo.estado().que, "fallo");
+});
+
+for (const antes of ["avisado y después borrado", "editado y después borrado", "borrado antes de saberlo"]) {
+  test(`${antes}: uno que la nube ya no tiene no deja nada por decidir, y la baja se guarda`, async () => {
+    const c = conCiclo();
+    await registrarBache(c.ctx, entrada, ALTA);
+    await c.ciclo.alGuardar();
+    const conElBache = c.nube.respaldo();
+    const { localId } = await c.bache();
+    if (antes === "borrado antes de saberlo") await borrarBache(c.ctx, localId, BAJA);
+    c.nube.baches.length = 0;
+    c.nube.epocas.set(c.cerveceria, "e2");
+    await c.ciclo.cadaMinuto();
+    if (antes === "editado y después borrado") {
+      await cambiarBache(c.ctx, localId, { notasCata: "x" }, C1);
+      await c.ciclo.alGuardar();
+    }
+    if (antes !== "borrado antes de saberlo") {
+      await borrarBache(c.ctx, localId, BAJA);
+      await c.ciclo.alGuardar();
+    }
+    assert.deepEqual(c.ciclo.estado(), { que: "sincronizado", porDecidir: 0, porSubir: 0 });
+    assert.ok((await c.estados()).some(([, estado]) => estado !== "sincronizado"));
+    // Si restauran una copia que sí lo tiene, el borrado llega.
+    c.nube.restaurar(conElBache);
+    c.nube.epocas.set(c.cerveceria, "e3");
+    await c.ciclo.alVolverLaRed();
+    await c.ciclo.cadaMinuto();
+    assert.ok((c.nube.baches[0] as { deleted_at: string | null }).deleted_at);
+  });
+}

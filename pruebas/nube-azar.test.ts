@@ -165,7 +165,7 @@ async function correr(semilla: number, pasos: number) {
       for (const b of baches) {
         const mias = cola.filter((o) => o.localId === b.localId && abierta(o));
         // Lo marcado todavía se está por leer («descartar» le quita la base).
-        if (b.releer) continue;
+        if (b.releer && !b.origen?.revision) continue;
         if (!b.origen) {
           if (!mias.length) morir(`equipo ${n}: ${b.localId} sin base y sin nada por subir`);
           continue;
