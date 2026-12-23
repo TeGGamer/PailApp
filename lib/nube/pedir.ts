@@ -2,7 +2,7 @@
 import { crearClienteNube, type ClienteNube, type DatosContexto } from "./cliente";
 import type { ConfigNube } from "./config";
 import type { Resultado } from "./respuestas";
-import type { Sesion, SesionActual } from "./sesion";
+import { ErrorSesion, type Sesion, type SesionActual } from "./sesion";
 
 const MENSAJES = {
   sin_sesion: "Vuelve a entrar",
@@ -23,6 +23,13 @@ export interface DependenciasPedir {
   sesion: Sesion;
   config: ConfigNube | null;
   fetch: typeof fetch;
+}
+
+/** Por qué no se pudo pedir con esa persona; null: es otro error. */
+export function motivoDeCorte(error: unknown): "sin_sesion" | "otro_usuario" | "sin_red" | null {
+  if (error instanceof ErrorSesion) return "sin_red";
+  if (!(error instanceof ErrorCuenta)) return null;
+  return error.tipo === "otro_usuario" ? "otro_usuario" : "sin_sesion";
 }
 
 /** La sesión, solo si es de `usuarioId`. */

@@ -52,6 +52,12 @@ function cabe(texto: string | null | undefined, maximo: number, que: string) {
   if (Array.from(texto ?? "").length > maximo) throw new Error(`${que} es muy largo: máximo ${maximo} caracteres.`);
 }
 
+/** La base solo guarda de 0 a 100. Una medida fuera de ahí queda en la cocción, no en el bache. */
+function eficienciaQueCabe(coccion: CoccionRegistrada | undefined) {
+  const medida = coccion ? eficienciaDe(coccion, "fermentador") : null;
+  return medida !== null && medida >= 0 && medida <= 100 ? medida : null;
+}
+
 function lineasDeReceta(propios: InsumoPropioGuardado[], moneda: string, receta: Receta): Linea[] {
   const lineas: Linea[] = [];
   function agregar(datos: Pick<Linea, "tipo" | "nombre" | "cantidad" | "unidad" | "etapa"> & Partial<Linea>) {
@@ -199,6 +205,8 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
     // En la nube, dos recetas distintas con el mismo id quedarían como una sola.
     if (IDS_FIJOS.has(receta.id)) throw new Error("Guarda esta receta como tuya antes de registrar el bache.");
     cabe(datos.nombreReceta, 200, "El nombre de la receta");
+    // La base admite 100, y el id de la cocción es `receta|fecha`, con el mismo tope.
+    cabe(receta.id, coccion ? 89 : 100, "El identificador de la receta");
     const candidatos = parecidos(todos.filter((b) => !b.deletedAt), datos);
     if (candidatos.length && !entrada.confirmadoDistinto) throw new PosibleDuplicado(candidatos);
     const anio = fechaCoccion.slice(0, 4);
@@ -218,7 +226,7 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
       litrosFermentadorRealesMl: coccion?.fermentador ? litrosAMl(litrosFrios(coccion.fermentador)) : null,
       ogPlan: metricas.og, ogReal: coccion?.fermentador?.densidad ?? null, fgPlan: metricas.fg, fgReal: null,
       abvReal: null, ibuReal: metricas.ibuRealAltura, srm: metricas.srm, phMaceradoReal: null,
-      eficienciaRealPct: coccion ? eficienciaDe(coccion, "fermentador") : null,
+      eficienciaRealPct: eficienciaQueCabe(coccion),
       litrosLoteMl: null, mermaFermentadorMl: null, moneda: ctx.cerveceria.moneda,
       costoTotal: null, costoLitroVendible: null, costoCompleto: !insumos.some((i) => i.tipo === "libre"),
       trazas: [...new Set(entrada.trazas)], trazasNota: recortar(entrada.trazasNota ?? "", LIMITES_TEXTO.trazasNota) || null,

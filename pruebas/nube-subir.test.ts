@@ -1,61 +1,13 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { test } from "node:test";
+import { borrarBache, cambiarBache, leerBaches, registrarBache, type BacheLocal } from "../lib/almacen-baches";
+import { guardarInsumoPropio, leerCola } from "../lib/almacen-insumos-propios";
+import { type AjustesLocales, type CerveceriaLocal, type InsumoPropioGuardado } from "../lib/db/tipos-bd";
+import { YA_NO_ESTA } from "../lib/nube/subir";
 import {
-  borrarBache, cambiarBache, leerBaches, registrarBache, type BacheLocal, type EntradaBache,
-} from "../lib/almacen-baches";
-import { guardarInsumoPropio, leerCola, type ContextoLocal } from "../lib/almacen-insumos-propios";
-import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
-import { CLAVE_AJUSTES, type AjustesLocales, type CerveceriaLocal, type InsumoPropioGuardado } from "../lib/db/tipos-bd";
-import { crearSesion } from "../lib/nube/sesion";
-import { crearSubida, YA_NO_ESTA } from "../lib/nube/subir";
-import { baseEnMemoria } from "./base-en-memoria";
-import { almacenFalso, CONFIG, json, nubeFalsa, vencer, type Peticion } from "./nube-falsa";
-
-const ANA = "ana@ejemplo.co";
-const BETO = "beto@ejemplo.co";
-const CLAVE = "taphaus_sesion";
-
-// Cada sesión deja el reloj de la librería andando: sin cerrarlas, el proceso tarda en salir.
-const sesiones: ReturnType<typeof crearSesion>[] = [];
-after(async () => { await Promise.all(sesiones.map((s) => s.cerrarSesion())); });
-
-/** Ana con su cervecería abierta en este equipo, y la nube de mentira. */
-function equipo(nube = nubeFalsa(), cerveceria = nube.cerveceria(ANA).id) {
-  const almacen = almacenFalso();
-  almacen.setItem(CLAVE, JSON.stringify(nube.sesionPara(ANA)));
-  const base = baseEnMemoria();
-  base.retocar<CerveceriaLocal>("cervecerias", (f) => {
-    f.push({
-      clave: cerveceria, id: cerveceria, localId: cerveceria, nombre: "La Prueba", pais: "CO",
-      zonaHoraria: "America/Bogota", moneda: "COP", usuarioId: "u-ana", correo: ANA, archivadaEn: null, marca: 0,
-      epoca: null, completa: false,
-    });
-  });
-  base.retocar<AjustesLocales>("ajustes", (f) => {
-    f.push({ clave: CLAVE_AJUSTES, activa: cerveceria, saliendo: false, noSonDe: {} });
-  });
-  const sesion = crearSesion({ config: CONFIG, almacen, fetch: nube.fetch, limiteMs: 2_000 });
-  sesiones.push(sesion);
-  const subida = crearSubida({ base, sesion, config: CONFIG, fetch: nube.fetch });
-  const ctx: ContextoLocal = { base, cerveceria: { id: cerveceria, localId: cerveceria, moneda: "COP" } };
-  const bache = async () => (await leerBaches(ctx, true))[0];
-  const estados = async () => (await leerCola(ctx)).map((o) => [o.operacionId, o.sincronizacion.estado]);
-  const sinc = async (operacionId: string) =>
-    (await leerCola(ctx)).find((o) => o.operacionId === operacionId)!.sincronizacion as Record<string, unknown>;
-  return { nube, cerveceria, almacen, base, sesion, subida, ctx, bache, estados, sinc };
-}
-
-const entrada: EntradaBache = {
-  receta: { ...RECETAS_EJEMPLO[0], id: "receta-mia", volumenFinalLitros: 110 }, fechaCoccion: "2026-12-10",
-  metricas: { og: 1.052, fg: 1.012, ibuRealAltura: 35.4, srm: 8.1 },
-};
-
-const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-const [ALTA, C1, BAJA, OTRA] = [1, 2, 3, 4].map(uuid);
-
-const datos = (nube: ReturnType<typeof nubeFalsa>) => nube.peticiones.filter((p) => p.ruta.startsWith("/rest/"));
-const rutas = (nube: ReturnType<typeof nubeFalsa>) => datos(nube).map((p) => `${p.metodo} ${p.ruta.replace("/rest/v1/", "")}`);
-const es = (metodo: string, fin: string) => (p: Peticion) => p.metodo === metodo && p.ruta.endsWith(fin);
+  ALTA, ANA, BAJA, BETO, C1, CLAVE, datos, entrada, equipo, es, OTRA, rutas, uuid, type Equipo,
+} from "./equipo-sync";
+import { json, vencer, type Peticion } from "./nube-falsa";
 
 /** Un equipo con un bache ya subido. */
 async function subido() {
@@ -128,7 +80,7 @@ test("la cola sale en orden y los cambios y la baja van con la revisión que se 
 /* ───────── Respuestas perdidas y cortes ───────── */
 
 /** La nube hace la operación y la respuesta no llega. */
-function perder(e: ReturnType<typeof equipo>, cual: (p: Peticion) => boolean) {
+function perder(e: Equipo, cual: (p: Peticion) => boolean) {
   let falta = 1;
   e.nube.interceptar = (p) => {
     if (!cual(p) || !falta--) return undefined;
@@ -275,9 +227,9 @@ test("otro la cambió: conflicto, sin pisar su dato ni tocar el registro", async
 });
 
 for (const [que, preparar, motivo] of [
-  ["rol de lectura", (e: ReturnType<typeof equipo>) => e.nube.roles.set(`${e.cerveceria} u-ana`, "lectura"), "sin_permiso"],
-  ["ya no es miembro", (e: ReturnType<typeof equipo>) => e.nube.roles.set(`${e.cerveceria} u-ana`, null), "sin_permiso"],
-  ["cervecería archivada", (e: ReturnType<typeof equipo>) => { e.nube.cervecerias[0].archivada_en = "2026-12-20"; }, "archivada"],
+  ["rol de lectura", (e: Equipo) => e.nube.roles.set(`${e.cerveceria} u-ana`, "lectura"), "sin_permiso"],
+  ["ya no es miembro", (e: Equipo) => e.nube.roles.set(`${e.cerveceria} u-ana`, null), "sin_permiso"],
+  ["cervecería archivada", (e: Equipo) => { e.nube.cervecerias[0].archivada_en = "2026-12-20"; }, "archivada"],
 ] as const) {
   test(`cero filas por ${que}: rechazada como ${motivo}, y nada se quita`, async () => {
     const e = await conNota();
@@ -517,9 +469,9 @@ test("lo de otra cuenta que está en el equipo no se envía", async () => {
 });
 
 for (const [que, cambio] of [
-  ["se salió de la cuenta", (e: ReturnType<typeof equipo>) =>
+  ["se salió de la cuenta", (e: Equipo) =>
     e.base.retocar<AjustesLocales>("ajustes", (f) => { f[0].activa = null; })],
-  ["cambió la época", (e: ReturnType<typeof equipo>) =>
+  ["cambió la época", (e: Equipo) =>
     e.base.retocar<CerveceriaLocal>("cervecerias", (f) => { f[0].epoca = "e-2"; })],
 ] as const) {
   test(`si ${que} mientras la petición iba, la respuesta se descarta y la operación sigue abierta`, async () => {
@@ -555,4 +507,25 @@ test("un bache que venía de «sin cuenta» sube a la cervecería activa", async
   e.base.retocar<{ payload: { breweryId: string } }>("cola", (f) => { f[0].payload.breweryId = "sin-cuenta"; });
   assert.deepEqual(await e.subida.subir(ALTA), { que: "subida" });
   assert.equal(e.nube.baches[0].brewery_id, e.cerveceria);
+});
+
+test("un número con más decimales que la base y la respuesta perdida no da conflicto", async () => {
+  const e = await subido();
+  await cambiarBache(e.ctx, e.localId, { ogReal: 1.01115 }, C1);
+  perder(e, es("PATCH", "baches"));
+  assert.deepEqual(await e.subida.subir(C1), { que: "anotada", estado: "error" });
+  assert.deepEqual(await e.subida.subir(C1), { que: "subida" });
+  assert.equal(e.nube.baches[0].og_real, 1.0112);
+});
+
+test("un bache con la eficiencia mal medida sube: la base solo admite de 0 a 100", async () => {
+  const e = equipo();
+  const coccion = {
+    id: `${entrada.receta.id}|${entrada.fechaCoccion}`, recetaId: entrada.receta.id, recetaNombre: "",
+    fecha: entrada.fechaCoccion, potencial: 4500, eficienciaPlanPct: 72,
+    fermentador: { densidad: 1.05, litros: 100, caliente: false },
+  };
+  await registrarBache(e.ctx, { ...entrada, coccion: coccion as never }, ALTA);
+  assert.deepEqual(await e.subida.subir(ALTA), { que: "subida" });
+  assert.equal(e.nube.baches[0].eficiencia_real_pct, null);
 });
