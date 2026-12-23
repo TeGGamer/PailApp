@@ -780,6 +780,7 @@ test("los topes al restaurar son los de registrar: lo que no subiría nunca no e
     ["estiloId", (b, v) => { b.estiloId = v; }, "x".repeat(80), "x".repeat(81)],
     ["recipeLocalId", (b, v) => { b.recipeLocalId = v; }, "x".repeat(100), "x".repeat(101)],
     ["coccionLocalId", (b, v) => { b.coccionLocalId = v; }, "x".repeat(100), "x".repeat(101)],
+    ["insumoCatalogoId", (b, v) => { b.insumos[0].insumoCatalogoId = v; }, "x".repeat(100), "x".repeat(101)],
   ];
   for (const [campo, poner, cabe, noCabe] of casos) {
     for (const [valor, descartados] of [[cabe, 0], [noCabe, 1]] as const) {

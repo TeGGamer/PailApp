@@ -154,7 +154,7 @@ function insumoValido(r: Obj) {
 }
 
 function lineaValida(l: unknown) {
-  return obj(l) && uno(l.tipo, TIPOS_LINEA_BACHE) && oNulo(l.insumoCatalogoId, (v) => texto(v, 200)) &&
+  return obj(l) && uno(l.tipo, TIPOS_LINEA_BACHE) && oNulo(l.insumoCatalogoId, (v) => texto(v, 100)) &&
     oNulo(l.customIngredientLocalId, (v) => texto(v, 100)) && lleno(l.nombre, LIMITES_TEXTO.nombreInsumo) &&
     typeof l.esPropio === "boolean" && numero(l.cantidad) && (l.cantidad as number) >= CANTIDAD_MINIMA &&
     uno(l.unidad, UNIDADES_LINEA) && oNulo(l.uso, (v) => uno(v, USOS_LINEA)) && uno(l.etapa, ETAPAS_INSUMO) &&
