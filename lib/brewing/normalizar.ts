@@ -301,7 +301,12 @@ function normalizarFermentable(x: unknown, i: number, b: Bitacora, ids: Set<stri
   const lovDefecto = cat?.lovibond ?? 3;
   if (x.ppg === undefined) sub.anotar(`sin PPG, se usó ${ppgDefecto}`);
   if (x.lovibond === undefined) sub.anotar(`sin color, se usó ${lovDefecto} °L`);
-  if (!cat && (x.costoKgCop === undefined || x.costoKgCop === null)) sub.anotar("sin precio, quedó en 0");
+  // El precio, solo de la ficha que es de verdad: por id o por el nombre entero. Un nombre que solo
+  // empieza igual («Azúcar») tomaría el precio de otra sin avisar.
+  const igual = (t: string) => t.trim().toLowerCase();
+  const delPrecio = CATALOGO_FERMENTABLES.find((c) => c.id === x.insumoId) ?? CATALOGO_FERMENTABLES.find(
+    (c) => typeof x.nombre === "string" && igual(c.nombre) === igual(x.nombre));
+  if (!delPrecio && (x.costoKgCop === undefined || x.costoKgCop === null)) sub.anotar("sin precio, quedó en 0");
   let id = typeof x.id === "string" && x.id ? x.id : `ferm-${i + 1}`;
   if (esIdPeligroso(id)) {
     sub.anotar(`el id «${id}» no es seguro y se cambió`);
@@ -320,7 +325,7 @@ function normalizarFermentable(x: unknown, i: number, b: Bitacora, ids: Set<stri
     kg: acotar(kg, [0, 2000]),
     ppg: numeroCampo(x.ppg, [0, 46], ppgDefecto, "PPG", sub),
     lovibond: numeroCampo(x.lovibond, [0, 700], lovDefecto, "color", sub),
-    costoKgCop: numeroCampo(x.costoKgCop, [0, 500_000], cat?.costoKgCop ?? 0, "precio", sub),
+    costoKgCop: numeroCampo(x.costoKgCop, [0, 500_000], delPrecio?.costoKgCop ?? 0, "precio", sub),
   };
   b.avisos.push(...sub.avisos);
   return item;
