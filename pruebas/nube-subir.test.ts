@@ -288,7 +288,7 @@ test("de un bache cerrado solo suben las notas de cata y la baja", async () => {
   e.base.retocar<{ operacionId: string; payload: BacheLocal }>("cola", (f) => { f[f.length - 1].payload.estado = "cerrado"; });
   assert.deepEqual(await e.subida.subir(C1), { que: "subida" });
   assert.deepEqual(Object.keys(e.nube.peticiones.find((p) => p.metodo === "PATCH")!.cuerpo!),
-    ["notas_cata", "ultima_operacion_id"]);
+    ["notas_cata", "deleted_at", "ultima_operacion_id"]);
 });
 
 /* ───────── La tabla de respuestas ───────── */

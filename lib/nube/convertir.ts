@@ -20,7 +20,8 @@ const EDITABLES = [
   ["trazasNota", "trazas_nota", null],
 ] as const;
 
-export type DatosEditables = Pick<BacheLocal, (typeof EDITABLES)[number][0]>;
+export type Campo = (typeof EDITABLES)[number][0];
+export type DatosEditables = Pick<BacheLocal, Campo>;
 
 /** Redondea como `numeric(p, n)`: sobre el texto decimal y la mitad hacia arriba. Aquí no hay negativos. */
 function redondear(x: number, decimales: number) {
@@ -28,13 +29,18 @@ function redondear(x: number, decimales: number) {
   return Number(`${Math.round(Number(`${cifras}e${Number(exponente) + decimales}`))}e-${decimales}`);
 }
 
-function comoLaBase(valor: string | number | null | undefined, decimales: number | null) {
+export function comoLaBase(valor: string | number | null | undefined, decimales: number | null) {
   return typeof valor === "number" && decimales !== null ? redondear(valor, decimales) : valor ?? null;
 }
 
-/** ¿Los 8 datos editables son los mismos para la base? */
+/** Cuáles de los 8 datos editables la base vería distintos. */
+export function camposDistintos(a: DatosEditables, b: DatosEditables): Campo[] {
+  return EDITABLES.filter(([campo, , decimales]) => comoLaBase(a[campo], decimales) !== comoLaBase(b[campo], decimales))
+    .map(([campo]) => campo);
+}
+
 export function mismosOcho(a: DatosEditables, b: DatosEditables): boolean {
-  return EDITABLES.every(([campo, , decimales]) => comoLaBase(a[campo], decimales) === comoLaBase(b[campo], decimales));
+  return !camposDistintos(a, b).length;
 }
 
 const texto = (n: number | null) => (n === null ? null : String(n));
@@ -115,20 +121,22 @@ export function cambioDeBache(
 ): Record<string, unknown> {
   const firma = { ultima_operacion_id: operacionId };
   if (accion === "baja") return { deleted_at: payload.deletedAt, ...firma };
+  // Un cambio manda que el bache sigue activo: así «recuperar» no se pierde al juntarse con la edición
+  // siguiente. No revive nada por accidente: solo se aplica sobre la `revision` que este equipo vio.
+  const activo = { deleted_at: null, ...firma };
   const bache = payload as BacheLocal;
-  if (bache.estado === "cerrado") return { notas_cata: bache.notasCata, ...firma };
+  if (bache.estado === "cerrado") return { notas_cata: bache.notasCata, ...activo };
   return {
     ...Object.fromEntries(EDITABLES.map(([campo, columna, d]) => [columna, comoLaBase(bache[campo], d)])),
     resumen_agente: bache.resumenAgente,
-    ...firma,
+    ...activo,
   };
 }
 
-/** ¿La fila tiene la firma de esa operación y todo lo que se envió con ella? De una baja, que esté borrada. */
+/** ¿La fila tiene la firma de esa operación y todo lo que se envió con ella? Del borrado, solo si lo está. */
 export function tieneLoEnviado(f: FilaBache, enviado: Record<string, unknown>): boolean {
   const fila = f as unknown as Record<string, unknown>;
-  // Un cambio no manda `deleted_at`: si la fila está borrada, la borró otro.
-  if (!("deleted_at" in enviado) && f.deleted_at !== null) return false;
+  // La hora del borrado puede volver escrita de otra forma: basta con que coincida si lo está o no.
   return Object.entries(enviado).every(([columna, valor]) =>
-    columna === "deleted_at" ? fila[columna] !== null : fila[columna] === valor);
+    columna === "deleted_at" ? (fila[columna] === null) === (valor === null) : fila[columna] === valor);
 }

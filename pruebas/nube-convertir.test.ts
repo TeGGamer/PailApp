@@ -53,8 +53,9 @@ test("solo se envían columnas que la base deja escribir", async () => {
   assert.deepEqual(fuera(Object.keys(altaDeReceta("c-1", payload)), concedidas("INSERT", "recetas")), []);
   const cambio = cambioDeBache("cambio", bache, "op");
   assert.deepEqual(fuera(Object.keys(cambio), concedidas("UPDATE", "baches")), []);
-  // Los 8 datos, el resumen y la operación: ni uno más.
-  assert.equal(Object.keys(cambio).length, 10);
+  // Los 8 datos, el resumen, que sigue activo y la operación: ni uno más.
+  assert.equal(Object.keys(cambio).length, 11);
+  assert.equal(cambio.deleted_at, null);
   assert.deepEqual(fuera(Object.keys(cambioDeBache("baja", { ...bache, deletedAt: "2026-12-12" }, "op")),
     concedidas("UPDATE", "baches")), []);
 });
@@ -66,7 +67,8 @@ test("de un bache cerrado solo sale lo que su trigger acepta", async () => {
   for (const accion of ["cambio", "baja"] as const) {
     assert.deepEqual(fuera(Object.keys(cambioDeBache(accion, cerrado, "op")), aceptadas), []);
   }
-  assert.deepEqual(Object.keys(cambioDeBache("cambio", cerrado, "op")), ["notas_cata", "ultima_operacion_id"]);
+  assert.deepEqual(Object.keys(cambioDeBache("cambio", cerrado, "op")),
+    ["notas_cata", "deleted_at", "ultima_operacion_id"]);
   assert.deepEqual(cambioDeBache("baja", cerrado, "op"), { deleted_at: "2026-12-12", ultima_operacion_id: "op" });
 });
 
