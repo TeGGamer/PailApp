@@ -35,10 +35,11 @@ test("un hervor que ya estaba en marcha no cierra el macerado, ni al pausar, seg
   abierto();
   h = hervor.pausarHervor(h, 11 * MIN);
   abierto();
-  h = hervor.seguirHervor(h, 20 * MIN);
+  // Pausa larga: `inicioMs` queda después del macerado, y aun así no es un hervor nuevo.
+  h = hervor.seguirHervor(h, 45 * MIN);
   abierto();
   for (const delta of [1, -1]) {
-    h = hervor.ajustarHervor(h, [], delta, 21 * MIN, 3600);
+    h = hervor.ajustarHervor(h, [], delta, 46 * MIN, 3600);
     abierto();
   }
 });

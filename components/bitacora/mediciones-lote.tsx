@@ -14,11 +14,12 @@ import {
 } from "@/lib/brewing/eficiencia";
 import type { RecetaCervecera } from "@/lib/brewing/types";
 import {
-  anotarMedicion,
+  anotarEnCoccion,
   borrarCoccion,
   camposDe,
   coccionesDeHoy,
   empezarCoccion,
+  obtenerCocciones,
   releerCampos,
   restaurarCoccion,
   turnoDeCampos,
@@ -27,6 +28,8 @@ import {
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 
 const NOMBRE_METODO = { lavado: "con lavado", "sin-lavado": "sin lavado" } as const;
+
+const NO_GUARDO = "El navegador no pudo guardar la medición.";
 
 const PUNTOS: readonly { punto: PuntoMedicion; titulo: string; dice: string; caliente: boolean; opcional?: boolean }[] = [
   { punto: "prehervor", titulo: "Antes de hervir", dice: "Eficiencia de macerado", caliente: true },
@@ -70,9 +73,9 @@ function FormPunto({
     : litros === null ? "los litros" : densidad === null ? "la densidad" : null;
   const anotar = () => {
     if (litros === null || densidad === null) return;
-    setError(!anotarMedicion(receta, ogPlan, punto, { litros, densidad, caliente }, coccion?.id));
+    setError(!anotarEnCoccion(receta, ogPlan, punto, coccion, { litros, densidad, caliente }));
   };
-  const quitar = () => setError(!anotarMedicion(receta, ogPlan, punto, null, coccion?.id));
+  const quitar = () => setError(!anotarEnCoccion(receta, ogPlan, punto, coccion, null));
   return (
     <div className="th-dato space-y-2" role="group" aria-label={titulo}>
       <div className="flex items-baseline justify-between gap-2">
@@ -116,7 +119,7 @@ function FormPunto({
         )}
       </div>
       {falta && <p className="th-ayuda">Falta escribir {falta}.</p>}
-      {error && <p className="text-sm font-bold text-[color:var(--th-acento-papel)]">El navegador no pudo guardar la medición.</p>}
+      {error && <p className="text-sm font-bold text-[color:var(--th-acento-papel)]">{NO_GUARDO}</p>}
     </div>
   );
 }
@@ -148,6 +151,8 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
   const deHoy = coccion ? eficienciaValida(coccion) : null;
   const notas = coccion ? diagnosticoCoccion(coccion) : [];
   const [borrada, setBorrada] = useState<CoccionRegistrada | null>(null);
+  // «Empezar otra» con la memoria llena: se ve en pantalla, pero al recargar no está.
+  const [sinGuardar, setSinGuardar] = useState<CoccionRegistrada | null>(null);
 
   // «Deshacer» dura 10 segundos
   useEffect(() => {
@@ -215,11 +220,16 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
             type="button"
             className="th-btn-secundario mt-3"
             onClick={() => {
-              if (empezarCoccion(receta, metricas.og)) setElegida(null);
+              const ok = empezarCoccion(receta, metricas.og);
+              setElegida(null);
+              if (!ok) setSinGuardar(coccionesDeHoy(obtenerCocciones(), receta.id).at(-1) ?? null);
             }}
           >
             Empezar otra cocción
           </button>
+        )}
+        {sinGuardar !== null && sinGuardar === coccion && (
+          <p role="status" className="text-sm font-bold text-[color:var(--th-acento-papel)] mt-2">{NO_GUARDO}</p>
         )}
 
         {(notas.length > 0 || deHoy !== null) && (

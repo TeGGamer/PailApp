@@ -193,3 +193,16 @@ test("«Deshacer» vuelve a traer a los campos lo guardado, y crear la primera n
   fermentador = leer(fermentador, "fermentador");
   assert.deepEqual([fermentador.litros, fermentador.densidad], [20, 1.05]);
 });
+
+test("«Anotar» y «Quitar» van a la cocción que se está viendo, no a la actual", () => {
+  const dos: RecetaCervecera = { ...doble, id: "vista" };
+  const suyas = () => h.coccionesDeHoy(h.obtenerCocciones(), "vista");
+  const litros = () => suyas().map((c) => c.fermentador?.litros ?? null);
+  h.anotarEnCoccion(dos, 1.05, "fermentador", undefined, medida(20));
+  h.empezarCoccion(dos, 1.05);
+  h.anotarEnCoccion(dos, 1.05, "fermentador", suyas()[1], medida(18));
+  assert.equal(h.anotarEnCoccion(dos, 1.05, "fermentador", suyas()[0], medida(21)), true);
+  assert.deepEqual(litros(), [21, 18]);
+  h.anotarEnCoccion(dos, 1.05, "fermentador", suyas()[0], null);
+  assert.deepEqual(litros(), [null, 18]);
+});

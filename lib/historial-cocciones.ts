@@ -133,6 +133,17 @@ export function anotarMedicion(
   return fijar(sinPuntos && !deHoy.some((c) => c.id !== nueva.id) ? resto : [nueva, ...resto]);
 }
 
+/** «Anotar» y «Quitar»: en la cocción que se está viendo; sin ninguna todavía, se crea. */
+export function anotarEnCoccion(
+  receta: RecetaCervecera,
+  ogPlan: number,
+  punto: PuntoMedicion,
+  coccion: CoccionRegistrada | undefined,
+  medicion: MedicionPunto | null
+): boolean {
+  return anotarMedicion(receta, ogPlan, punto, medicion, coccion?.id);
+}
+
 /** Lo que está escrito en los campos es de una cocción: al pasar a otra, empiezan de nuevo. */
 export function turnoDeCampos(previo: { id: string | undefined; turno: number }, id: string | undefined) {
   if (previo.id === id) return previo;
