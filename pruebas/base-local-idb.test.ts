@@ -30,7 +30,7 @@ const contexto = () => ({
   cerveceria: { id: "", localId: "planta-a", moneda: "COP" as const }, base: crearBaseLocal(NOMBRE),
 });
 const entrada: EntradaBache = {
-  receta: { ...RECETAS_EJEMPLO[0], volumenFinalLitros: 110 },
+  receta: { ...RECETAS_EJEMPLO[0], id: "receta-propia", volumenFinalLitros: 110 },
   fechaCoccion: "2026-12-31",
   metricas: { og: 1.054, fg: 1.01, ibuRealAltura: 25, srm: 12 },
 };

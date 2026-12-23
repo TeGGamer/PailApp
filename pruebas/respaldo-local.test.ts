@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { asegurarSinCuenta, nuevaSinCuenta } from "../lib/almacen-cerveceria";
 import {
-  borrarBache, cambiarBache, leerBaches, PosibleDuplicado, registrarBache, type EntradaBache,
+  borrarBache, buscarBachesParecidos, cambiarBache, leerBaches, PosibleDuplicado, registrarBache,
+  type BacheLocal, type EntradaBache,
 } from "../lib/almacen-baches";
 import {
   guardarInsumoPropio, leerCola, leerInsumosPropios, registrarResultado, type ContextoLocal,
@@ -33,7 +34,7 @@ const insumo = {
   costoUnitario: "30000", unidadCosto: "kg", moneda: "COP",
 } as const;
 const entrada: EntradaBache = {
-  receta: { ...RECETAS_EJEMPLO[0], volumenFinalLitros: 110 },
+  receta: { ...RECETAS_EJEMPLO[0], id: "receta-propia", volumenFinalLitros: 110 },
   fechaCoccion: "2026-12-31",
   metricas: { og: 1.054, fg: 1.01, ibuRealAltura: 25, srm: 12 },
 };
@@ -88,7 +89,7 @@ test("ida y vuelta idéntica en un equipo vacío, con todas las recetas de ejemp
   const a = await equipo();
   await lleno(a);
   for (const [i, receta] of RECETAS_EJEMPLO.entries()) {
-    await registrarBache(a, { ...entrada, receta, fechaCoccion: `2025-01-${String(i + 1).padStart(2, "0")}`,
+    await registrarBache(a, { ...entrada, receta: { ...receta, id: `propia-${receta.id}` }, fechaCoccion: `2025-01-${String(i + 1).padStart(2, "0")}`,
       confirmadoDistinto: true, trazas: ["gluten"], trazasNota: "nota" }, `r${i}`);
   }
   const copia = await archivo(a.base);
@@ -640,13 +641,18 @@ function importar(enElEquipo: RecetaCervecera[], recetas: RecetaCervecera[], alm
 test("en un equipo nuevo la primera receta conserva su id y repetir su bache avisa", async () => {
   const mia = { ...recetasIniciales()[0], nombre: "Mi IPA", volumenFinalLitros: 110, actualizadaEn: "2026-12-20T10:00:00Z" };
   const a = await equipo();
-  await registrarBache(a, { ...entrada, receta: mia }, "a1");
+  // La receta inicial ya no registra baches: se le pone su id a uno registrado, como el de un equipo anterior.
+  await registrarBache(a, { ...entrada, receta: { ...mia, id: "antes" } }, "a1");
+  a.base.retocar<BacheLocal>("baches", (f) => { f[0].recipeLocalId = mia.id; });
   const copia = await archivo(a.base);
   const b = await equipo();
   await restaurarLocal(b.base, copia);
   const { lista, importadas } = importar(recetasIniciales(), [mia], copia);
   assert.deepEqual(lista.map((r) => [r.id, r.nombre]), [[mia.id, "Mi IPA"]]);
-  await assert.rejects(registrarBache(b, { ...entrada, receta: importadas[0] }, "a2"), PosibleDuplicado);
+  const parecidos = await buscarBachesParecidos(b, {
+    recipeLocalId: importadas[0].id, nombreReceta: "otro nombre", fechaCoccion: entrada.fechaCoccion, litrosPlanMl: 110_000,
+  });
+  assert.equal(parecidos.length, 1);
 });
 
 test("la receta inicial editada, o una copia sin baches, quedan como hoy", () => {

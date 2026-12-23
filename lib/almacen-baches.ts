@@ -6,6 +6,8 @@ import { exigirVisible } from "./almacen-cerveceria";
 import { CATALOGO_FERMENTABLES, CATALOGO_LEVADURAS, CATALOGO_LUPULOS, levaduraEfectivaDe } from "./brewing/catalogo-insumos";
 import type { ResultadoMetricasReceta } from "./brewing/calculos";
 import { eficienciaDe, litrosFrios, type CoccionRegistrada } from "./brewing/eficiencia";
+import { ID_RECETA_INICIAL } from "./brewing/receta-nueva";
+import { RECETAS_EJEMPLO } from "./brewing/recetas-ejemplo";
 import { empiezaPorPalabras } from "./brewing/normalizar";
 import type { RecetaCervecera } from "./brewing/types";
 import { transaccion, type Filas } from "./db/base-local";
@@ -23,6 +25,9 @@ export interface BacheLocal extends BacheRegistrado {
   recipeLocalId: string | null;
   insumos: Linea[];
 }
+
+/** La receta en blanco y las de ejemplo tienen el mismo id en todos los equipos. */
+const IDS_FIJOS: ReadonlySet<string> = new Set([ID_RECETA_INICIAL, ...RECETAS_EJEMPLO.map((r) => r.id)]);
 
 const catalogos = {
   fermentable: CATALOGO_FERMENTABLES, lupulo: CATALOGO_LUPULOS, levadura: CATALOGO_LEVADURAS,
@@ -191,6 +196,8 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
       litrosPlanMl: litrosAMl(receta.volumenFinalLitros),
     };
     if (!datos.litrosPlanMl || !datos.nombreReceta) throw new Error("Falta el volumen o el nombre de la receta.");
+    // En la nube, dos recetas distintas con el mismo id quedarían como una sola.
+    if (IDS_FIJOS.has(receta.id)) throw new Error("Guarda esta receta como tuya antes de registrar el bache.");
     cabe(datos.nombreReceta, 200, "El nombre de la receta");
     const candidatos = parecidos(todos.filter((b) => !b.deletedAt), datos);
     if (candidatos.length && !entrada.confirmadoDistinto) throw new PosibleDuplicado(candidatos);

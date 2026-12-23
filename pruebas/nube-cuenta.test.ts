@@ -49,7 +49,7 @@ type Equipo = ReturnType<typeof equipo>;
 
 let dia = 0;
 const entrada = (): EntradaBache => ({
-  receta: { ...RECETAS_EJEMPLO[0] },
+  receta: { ...RECETAS_EJEMPLO[0], id: "receta-propia" },
   fechaCoccion: new Date(Date.UTC(2026, 0, 1) + 5 * 86_400_000 * ++dia).toISOString().slice(0, 10),
   metricas: { og: 1.05, fg: 1.01, ibuRealAltura: 25, srm: 12 },
 });

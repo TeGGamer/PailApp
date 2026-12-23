@@ -8,6 +8,7 @@ import { NOMBRE_BASE } from "../lib/db/base-local";
 import { CLAVE_AJUSTES, LIMITES_TEXTO } from "../lib/db/tipos-bd";
 import { baseConSinCuenta, type BaseEnMemoria } from "./base-en-memoria";
 
+import { ID_RECETA_INICIAL } from "../lib/brewing/receta-nueva";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import {
   borrarBache, buscarBachesParecidos, cambiarBache, confirmarBacheDistinto, enlazarBacheExistente, leerBaches,
@@ -82,7 +83,7 @@ test("otros exige detalle y un fallo de cola no deja un alta sin operación", as
 });
 
 const base: EntradaBache = {
-  receta: { ...RECETAS_EJEMPLO[0], volumenFinalLitros: 110 },
+  receta: { ...RECETAS_EJEMPLO[0], id: "receta-propia", volumenFinalLitros: 110 },
   fechaCoccion: "2026-12-31",
   metricas: { og: 1.054, fg: 1.01, ibuRealAltura: 25, srm: 12 },
 };
@@ -481,4 +482,12 @@ test("una cantidad que a 4 decimales da 0 se rechaza; 0,00005 pasa y el 0 se sig
     assert.ok(!cero.insumos.some((l) => l.tipo === tipo && l.cantidad === 0), tipo);
   }
   assert.ok(!(await leerCola(propio)).some((o) => o.operacionId.startsWith("no-")));
+});
+
+test("la receta en blanco y las de ejemplo no registran bache: su id se repite en todos los equipos", async () => {
+  const ctx = contexto();
+  for (const id of [ID_RECETA_INICIAL, ...RECETAS_EJEMPLO.map((r) => r.id)]) {
+    await assert.rejects(() => registrarBache(ctx, { ...base, receta: { ...base.receta, id } }), /como tuya/);
+  }
+  assert.deepEqual([await leerBaches(ctx), await leerCola(ctx)], [[], []]);
 });

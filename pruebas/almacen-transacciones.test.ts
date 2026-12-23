@@ -30,7 +30,7 @@ const abrirCuenta = (base: BaseEnMemoria, activa: string | null) => base.ejecuta
   [{ tabla: "ajustes", poner: { clave: CLAVE_AJUSTES, activa, saliendo: false, noSonDe: {} } }]);
 
 const base: EntradaBache = {
-  receta: { ...RECETAS_EJEMPLO[0], volumenFinalLitros: 110 },
+  receta: { ...RECETAS_EJEMPLO[0], id: "receta-propia", volumenFinalLitros: 110 },
   fechaCoccion: "2026-12-31",
   metricas: { og: 1.054, fg: 1.01, ibuRealAltura: 25, srm: 12 },
 };

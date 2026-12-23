@@ -25,7 +25,7 @@ const deCuenta = (base: BaseEnMemoria, id = "c-1"): ContextoLocal =>
   ({ base, cerveceria: { id, localId: id, moneda: "COP" } });
 
 const entrada = (fechaCoccion = "2026-12-01"): EntradaBache => ({
-  receta: { ...RECETAS_EJEMPLO[0] }, fechaCoccion, metricas: { og: 1.05, fg: 1.01, ibuRealAltura: 25, srm: 12 },
+  receta: { ...RECETAS_EJEMPLO[0], id: "receta-propia" }, fechaCoccion, metricas: { og: 1.05, fg: 1.01, ibuRealAltura: 25, srm: 12 },
 });
 const cacao = {
   nombre: "Cacao", tipo: "libre" as const, fabricante: null, notas: "", parametros: {},
