@@ -35,6 +35,8 @@ export interface EstadoHervor {
   recetaNombre: string;
   /** Momento (ms) en que arrancó el hervor, corregido por pausas y ±1 min. null = detenido. */
   inicioMs: number | null;
+  /** La hora en que arrancó. A diferencia de `inicioMs`, no se mueve al seguir ni con ±1 min. */
+  arrancadoMs: number | null;
   /** Segundos transcurridos al pausar. */
   pausadoEnSeg: number | null;
   /** Cargas que el cervecero confirmó con «Echado». Solo él las marca. */
@@ -48,6 +50,7 @@ export interface EstadoHervor {
 
 export const HERVOR_DETENIDO: EstadoHervor = {
   version: 2,
+  arrancadoMs: null,
   recetaId: null,
   recetaNombre: "",
   inicioMs: null,
@@ -303,6 +306,7 @@ export function arrancarHervor(receta: Pick<RecetaCervecera, "id" | "nombre">, p
     recetaId: receta.id,
     recetaNombre: receta.nombre,
     inicioMs: ahoraMs,
+    arrancadoMs: ahoraMs,
   };
 }
 
@@ -387,6 +391,7 @@ function cargarHervor(): EstadoHervor {
         recetaId: typeof p.recetaId === "string" ? p.recetaId : null,
         recetaNombre: typeof p.recetaNombre === "string" ? p.recetaNombre : "",
         inicioMs: num(p.inicioMs),
+        arrancadoMs: num(p.arrancadoMs),
         pausadoEnSeg: num(p.pausadoEnSeg),
         echados: lista(p.echados),
         anunciados: lista(p.anunciados),
@@ -426,7 +431,7 @@ function cargarHervor(): EstadoHervor {
 let estadoHervor: EstadoHervor | null = null;
 const oyentes = new Set<() => void>();
 
-function obtenerHervor(): EstadoHervor {
+export function obtenerHervor(): EstadoHervor {
   if (estadoHervor === null) estadoHervor = cargarHervor();
   return estadoHervor;
 }
