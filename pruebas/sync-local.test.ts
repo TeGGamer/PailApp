@@ -5,7 +5,10 @@ import {
 } from "../lib/almacen-baches";
 import { guardarInsumoPropio, leerCola, marcarEnviada, type ContextoLocal } from "../lib/almacen-insumos-propios";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
-import { CLAVE_AJUSTES, type AjustesLocales, type CerveceriaLocal, type InsumoPropioGuardado } from "../lib/db/tipos-bd";
+import {
+  CLAVE_AJUSTES, type AjustesLocales, type CerveceriaLocal, type InsumoPropioGuardado, type OperacionCola,
+} from "../lib/db/tipos-bd";
+import { nuevaSinCuenta } from "../lib/almacen-cerveceria";
 import type { FilaBache } from "../lib/nube/respuestas";
 import {
   aceptar, aceptarAjeno, anotar, chocar, porSubir, sigueVigente, tomarParaEnviar, type Envio,
@@ -90,6 +93,16 @@ test("sin cuenta abierta no sale nada", async () => {
   ctx.base.retocar<AjustesLocales>("ajustes", (f) => { f[0].activa = null; });
   assert.deepEqual(await porSubir(ctx.base), []);
   assert.equal((await tomarParaEnviar(ctx.base, "alta")).que, "nada");
+});
+
+test("lo guardado sin cuenta no sale", async () => {
+  const ctx = cuenta();
+  ctx.base.retocar<CerveceriaLocal>("cervecerias", (f) => { f.push(nuevaSinCuenta("COP")); });
+  ctx.base.retocar<AjustesLocales>("ajustes", (f) => { f[0].activa = null; });
+  await registrarBache({ base: ctx.base, cerveceria: { id: "", localId: "sin-cuenta", moneda: "COP" } }, entrada, "alta");
+  assert.deepEqual(await porSubir(ctx.base), []);
+  assert.equal((await tomarParaEnviar(ctx.base, "alta")).que, "nada");
+  assert.equal(ctx.base.filas<OperacionCola>("cola")[0].enviadaEn, null);
 });
 
 test("un alta con un insumo propio sin subir espera, sin marcarse; con el insumo arriba, sale", async () => {
