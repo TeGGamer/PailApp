@@ -50,12 +50,14 @@ export function nubeFalsa() {
   const epocas = new Map<string, string>();
   const llaves = new Map<string, string>();       // llave de acceso → correo
   const renovaciones = new Map<string, string>(); // llave de renovación → correo
+  const duenos = new Map<string, string>();       // toda llave emitida, también las revocadas
   let n = 0;
   const tablas = tablasFalsas(cervecerias, epocas);
 
   function sesionPara(correo: string) {
     const acceso = `acceso-${++n}`, renovar = `renovar-${n}`;
     llaves.set(acceso, correo);
+    duenos.set(acceso, correo);
     renovaciones.set(renovar, correo);
     return {
       access_token: acceso, refresh_token: renovar, token_type: "bearer", expires_in: 3600,
@@ -110,6 +112,8 @@ export function nubeFalsa() {
     normal: responder,
     peticiones,
     cervecerias,
+    /** De quién es una llave de acceso. */
+    duenoDe: (acceso: string) => duenos.get(acceso),
     epocas,
     cerveceria,
     sesionPara,
