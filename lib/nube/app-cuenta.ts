@@ -9,6 +9,7 @@ import { bachesPorPreguntar, queQuedoAMedias } from "../cuenta-local";
 import { ErrorAlmacenLocal, type BaseLocal } from "../db/base-local";
 import { paraContar } from "../sync-local";
 import { leerConfigNube, type ConfigNube } from "./config";
+import { crearBajada } from "./bajar";
 import { crearCuenta, type DatosCerveceriaNueva, type PasoEntrada } from "./cuenta";
 import { ErrorCuenta } from "./pedir";
 import type { FilaCerveceria } from "./respuestas";
@@ -82,6 +83,7 @@ export function crearAppCuenta({
   const sesion = crearSesion({ config, almacen, fetch: pedirConFetch, limiteMs });
   const cuenta = crearCuenta({ base, sesion, config, fetch: pedirConFetch });
   const sinc = crearSincronizacion({ base, sesion, config, fetch: pedirConFetch, reloj, candados });
+  const bajada = crearBajada({ base, sesion, config, fetch: pedirConFetch });
 
   let estado: EstadoCuenta = { vista: { que: "cargando" }, ocupado: false, aviso: null };
   const oyentes = new Set<() => void>();
@@ -360,6 +362,16 @@ export function crearAppCuenta({
 
     /** La vuelta en curso, si la hay. */
     quieto: () => sinc.quieto(),
+
+    /** Para la línea de «Mis baches». */
+    sincronizacion: { estado: sinc.estado, alCambiar: sinc.alCambiar },
+
+    /** «Es este»: sin ninguna vuelta en medio. Necesita internet. */
+    async esEste(operacionId: string, batchId: string) {
+      const r = await sinc.sinVueltas(() => bajada.esEste(operacionId, batchId));
+      alCambiarBaches();
+      return r;
+    },
 
     detener() {
       detenida = true;

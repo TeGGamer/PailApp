@@ -272,11 +272,16 @@ function operacionTrabada(ctx: ContextoLocal, filas: Filas, operacionId: string)
   return { cola, op, lista, previo, candidatos };
 }
 
-/** «Es otro»: el alta vuelve a la cola con el mismo operacionId. */
-export function confirmarBacheDistinto(ctx: ContextoLocal, operacionId: string): Promise<BacheLocal> {
+/** «Es otro»: el alta vuelve a la cola con el mismo operacionId. `vistos`: los candidatos que se mostraron. */
+export function confirmarBacheDistinto(
+  ctx: ContextoLocal, operacionId: string, vistos?: readonly string[]
+): Promise<BacheLocal> {
   return transaccion(ctx.base, ["baches", "cola", "cervecerias", "ajustes"], "readwrite", (filas) => {
     exigirVisible(filas, ctx.cerveceria);
     const { op, lista, previo, candidatos } = operacionTrabada(ctx, filas, operacionId);
+    if (vistos && candidatos.some((c) => !vistos.includes(c.batchId))) {
+      throw new Error("Hay un candidato que no se mostró.");
+    }
     const sumar = (previos: string[]) => [...new Set([...previos, ...candidatos.map((c) => c.batchId)])];
     const payload = op.payload as ParamsRegistrarBache;
     op.payload = {
