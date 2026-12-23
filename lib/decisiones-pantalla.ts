@@ -5,8 +5,10 @@
  */
 import { leerBaches, confirmarBacheDistinto, type BacheLocal } from "./almacen-baches";
 import { leerCerveceriaVisible } from "./almacen-cerveceria";
-import { avisarCambioBaches, comoFallo, contextoLocal, fechaCorta, TEXTO_ESTADO, textoLitros } from "./baches-pantalla";
-import { opcionesDe, type Eleccion, type Opciones } from "./conflicto";
+import {
+  avisarCambioBaches, comoFallo, contextoLocal, fechaCorta, nombreBache, TEXTO_ESTADO, textoLitros,
+} from "./baches-pantalla";
+import { opcionesDe, resultado, type Eleccion, type Opciones } from "./conflicto";
 import type { BaseLocal } from "./db/base-local";
 import type { MotivoRechazoCola, OperacionCola, ResumenBacheCandidato } from "./db/tipos-bd";
 import type { ResultadoEsEste } from "./nube/bajar";
@@ -56,7 +58,20 @@ const CAMPOS = Object.keys(TEXTO_CAMPO) as Campo[];
 /** Los datos que el bache tiene puestos, uno por línea. */
 const conDatos = (b: BacheLocal, campos: readonly Campo[] = CAMPOS) =>
   campos.map((c) => `${TEXTO_CAMPO[c]}: ${textoDato(c, b[c])}`);
-const puestos = (b: BacheLocal) => CAMPOS.filter((c) => b[c] !== null && b[c] !== "");
+const nombreEnFrase = (c: Campo) => {
+  const t = TEXTO_CAMPO[c];
+  return t === t.toUpperCase() ? t : t[0].toLowerCase() + t.slice(1);
+};
+
+/** Lo de este equipo, para decir qué se pierde o qué pasa: lo vacío también cuenta, en una línea. */
+function loDeAqui(b: BacheLocal, campos: readonly Campo[] = CAMPOS) {
+  const vacio = (c: Campo) => b[c] === null || b[c] === "";
+  const vacios = campos.filter(vacio);
+  return [
+    ...conDatos(b, campos.filter((c) => !vacio(c))),
+    ...(vacios.length ? [`Vacíos aquí: ${vacios.map(nombreEnFrase).join(", ")}`] : []),
+  ];
+}
 
 /* ───────── Qué pide cada bache ───────── */
 
@@ -71,7 +86,7 @@ export type Caso =
   /** El conflicto guardado no se puede leer. */
   | { que: "danado" }
   | { que: "repetido"; operacionId: string; candidatos: Candidato[] }
-  | { que: "rechazado"; visto: Mostrado; motivo: string; detalle: string; pierde: string[] }
+  | { que: "rechazado"; visto: Mostrado; motivo: string; detalle: string; pierde: string[]; aviso: string }
   | { que: "alta_rechazada"; visto: Mostrado; motivo: string; detalle: string }
   | { que: "perdido" };
 
@@ -96,7 +111,7 @@ function candidato(c: ResumenBacheCandidato, bache: BacheLocal, todos: BacheLoca
     ...c,
     texto: [codigo, fechaCorta(c.fechaCoccion), c.nombreReceta, litros].filter(Boolean).join(" · "),
     // Sin el de la nube a la mano se dice todo lo que hay aquí.
-    pasan: conDatos(bache, bajado ? camposDistintos(bache, bajado) : puestos(bache)),
+    pasan: bajado ? conDatos(bache, camposDistintos(bache, bajado)) : loDeAqui(bache),
   };
 }
 
@@ -134,9 +149,63 @@ export function casoDe(
     que: "rechazado", ...comun,
     pierde: [
       ...(borrado ? ["El borrado: el bache vuelve a aparecer."] : []),
-      ...(edito ? conDatos(bache, puestos(bache)) : []),
+      ...(edito ? loDeAqui(bache) : []),
     ],
+    // La cola guarda el bache entero y no dice si era una recuperación: no se sabe, así que se avisa.
+    aviso: "Si en la nube está borrado, desaparece de este equipo.",
   };
+}
+
+/* ───────── Llegar a cada una ───────── */
+
+/** El botón de «esperan tu decisión». null: hay una abierta, y cambiar perdería lo marcado. */
+export function alTocarDecisiones(
+  decisiones: Decision[], abierta: boolean
+): { abrir: string } | { lista: Decision[] } | null {
+  if (abierta || !decisiones.length) return null;
+  return decisiones.length === 1 ? { abrir: decisiones[0].bache.localId } : { lista: decisiones };
+}
+
+export function lineaDecision({ bache }: Decision): string {
+  return [
+    nombreBache(bache), bache.nombreReceta, fechaCorta(bache.fechaCoccion),
+    bache.deletedAt ? "dado de baja en este equipo" : null,
+  ].filter(Boolean).join(" · ");
+}
+
+/* ───────── Un conflicto con un borrado ───────── */
+
+export interface SalidaBorrado {
+  texto: string;
+  lado: "equipo" | "nube";
+  /** El bache sigue: cómo queda. */
+  queda?: string[];
+  /** Lo mío que no pasa, con su motivo. */
+  noPasan: string[];
+  /** El bache queda borrado: lo mío que se pierde. */
+  pierde?: string[];
+  /** No se puede: por qué. */
+  motivo: string | null;
+}
+
+export function salidasDeBorrado({ opciones, local, nube }: Extract<Caso, { que: "conflicto" }>): SalidaBorrado[] {
+  if (!opciones.borrado) return [];
+  const distintos = camposDistintos(local, nube);
+  const salida = (texto: string, lado: SalidaBorrado["lado"]): SalidaBorrado => {
+    const r = resultado(local, nube, lado);
+    if ("motivo" in r) return { texto, lado, noPasan: [], motivo: r.motivo };
+    if (r.deletedAt !== null) return { texto, lado, noPasan: [], pierde: loDeAqui(local, distintos), motivo: null };
+    return {
+      texto, lado, motivo: null,
+      queda: [...distintos.filter((c) => c !== "abvReal"), "abvReal" as const]
+        .map((c) => `${TEXTO_CAMPO[c]}: ${textoDato(c, r.datos[c])}`),
+      noPasan: lado === "equipo"
+        ? opciones.datos.filter((d) => d.motivo).map((d) => `${TEXTO_CAMPO[d.campo]}: ${d.motivo}`) : [],
+    };
+  };
+  return opciones.borrado === "en_la_nube"
+    ? [salida("Dejarlo borrado", "nube"), salida("Recuperarlo con mis datos", "equipo")]
+    : [salida("Borrarlo", "equipo"), salida("Conservarlo", "nube")];
 }
 
 export interface Pendientes {

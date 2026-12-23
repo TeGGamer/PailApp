@@ -6,7 +6,9 @@
  */
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { registrarBache, type BacheLocal, type EntradaBache } from "../lib/almacen-baches";
+import { textoSalida } from "../components/bitacora/cuenta";
+import { cambiarBache, registrarBache, type BacheLocal, type EntradaBache } from "../lib/almacen-baches";
+import { ErrorAlmacenLocal } from "../lib/db/base-local";
 import { asegurarSinCuenta, leerCerveceriaVisible } from "../lib/almacen-cerveceria";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import { salirLocal } from "../lib/cuenta-local";
@@ -404,4 +406,183 @@ test("borrar todo con una vuelta en marcha: la respuesta tardía no escribe nada
   await e.app.quieto();
   assert.equal(e.base.filas("baches").length + e.base.filas<OperacionCola>("cola").length
     + e.base.filas<CerveceriaLocal>("cervecerias").length, 0);
+});
+
+/* ───────── Lista de arreglos de la 7b (spec 7c §3, puntos 1 a 4) ───────── */
+
+test("al salir, si no se pudo contar no se dice que no hay nada por subir", () => {
+  assert.match(textoSalida("sin_contar"), /^No se pudo revisar si falta algo por subir\./);
+  assert.equal(textoSalida(0), "No hay baches por subir.");
+  assert.match(textoSalida(1), /^1 bache no ha subido\. Queda guardado/);
+  assert.match(textoSalida(2), /^2 baches no han subido\. Quedan guardados/);
+});
+
+test("si el almacén falla una vez al abrir, se reintenta al volver a la ventana y con «Reintentar»", async () => {
+  for (const como of ["alVolverALaVentana", "reintentar"] as const) {
+    const e = equipo();
+    let falla = true;
+    const ejecutar = e.base.ejecutar.bind(e.base);
+    e.base.ejecutar = (...a: Parameters<typeof ejecutar>) => {
+      if (!falla) return ejecutar(...a);
+      falla = false;
+      return Promise.reject(new ErrorAlmacenLocal("otro"));
+    };
+    await e.app.abrir();
+    es(e.vista(), "cargando");
+    assert.ok(e.aviso(), "se dice que falló");
+    await e.app[como]();
+    es(e.vista(), "fuera");
+  }
+});
+
+test("los que ya estaban en la cervecería «siguen» sin cuenta", async () => {
+  for (const [n, frase] of [[1, "1 bache ya estaba en la cervecería y sigue sin cuenta."],
+    [2, "2 baches ya estaban en la cervecería y siguen sin cuenta."]] as const) {
+    const nube = nubeFalsa();
+    const fila = nube.cerveceria(ANA);
+    const e = equipo(nube);
+    for (let i = 0; i < n; i++) await bache(e.base);
+    await entrar(e);
+    e.base.retocar<BacheLocal>("baches", (f) => { f.push(...f.map((b) => ({ ...b, breweryId: String(fila.id) }))); });
+    await e.app.responder(true);
+    await e.app.quieto();
+    assert.equal(e.aviso(), frase);
+  }
+});
+
+/* ───────── Reglas que no tenían prueba (spec 7c §3, punto 5) ───────── */
+
+const sinRenovar = (nube: NubeFalsa) => {
+  nube.interceptar = (p) => (p.ruta === "/auth/v1/token"
+    ? new Response(JSON.stringify({ error_code: "refresh_token_not_found", msg: "x" }), { status: 400 }) : undefined);
+};
+
+test("volver del correo no quita la pantalla del código, y con la sesión perdida el correo no se cambia", async () => {
+  const e = equipo();
+  await e.app.abrir();
+  await e.app.pedirCodigo(`  ${ANA} `);
+  assert.equal(es(e.vista(), "codigo").correo, ANA);
+  await e.app.alVolverALaVentana();
+  es(e.vista(), "codigo");
+  const otra = e.abrirApp(e.pestana);
+  await otra.app.abrir();
+  assert.equal(es(otra.vista(), "codigo").fijo, false);
+
+  const p = await conAna();
+  vencer(p.almacen);
+  sinRenovar(p.nube);
+  await p.app.alVolverALaVentana();
+  await p.app.pedirCodigo(ANA);
+  const recargada = p.abrirApp(p.pestana);
+  await recargada.app.abrir();
+  assert.equal(es(recargada.vista(), "codigo").fijo, true);
+  // Con el código fijo también se puede salir, y la espera se olvida.
+  p.nube.interceptar = null;
+  await recargada.app.salir();
+  es(recargada.vista(), "fuera");
+  assert.equal(p.pestana.datos.has(CLAVE_ESPERA), false);
+});
+
+test("un error de otro origen no se muestra, y un paso bueno borra el aviso", async () => {
+  const e = equipo();
+  let roto = false;
+  const app = e.abrirApp(almacenFalso(), {
+    onmessage: null,
+    postMessage: () => { if (roto) throw new Error("ana@ejemplo.co llave-secreta"); },
+  });
+  await entrar(app);
+  roto = true;
+  await app.app.cancelarEntrada();
+  assert.equal(app.aviso(), "No se pudo completar. Inténtalo de nuevo.");
+  roto = false;
+  await app.app.pedirCodigo(ANA);
+  assert.equal(app.aviso(), null);
+});
+
+test("la sesión que se pierde fuera de una vuelta, o que ya no está al subir, pide volver a entrar", async () => {
+  const oida = await conAna();
+  vencer(oida.almacen);
+  sinRenovar(oida.nube);
+  await oida.app.sesion.obtenerSesion().catch(() => {});
+  await espera();
+  es(oida.vista(), "perdida");
+  oida.nube.interceptar = null;
+
+  const callada = await conAna();
+  callada.almacen.removeItem(SESION);
+  await bache(callada.base);
+  await callada.app.alGuardar();
+  await espera();
+  es(callada.vista(), "perdida");
+});
+
+test("a medias tras recargar sin red se dice que falta, y la pregunta en pantalla no se pisa", async () => {
+  const e = equipo();
+  await e.app.abrir();
+  await e.app.pedirCodigo(ANA);
+  await e.app.confirmar(CODIGO);
+  assert.equal(paso(e.vista()).falta, "nombres");
+  await e.app.alVolverALaVentana();
+  assert.equal(paso(e.vista()).falta, "nombres");
+  e.nube.caida = true;
+  const nueva = e.abrirApp();
+  await nueva.app.abrir();
+  es(nueva.vista(), "a_medias");
+  e.nube.caida = false;
+});
+
+test("la lista se vuelve a leer tras subir y tras «Intentar subir»; después de detener, no", async () => {
+  const e = await conAna();
+  await bache(e.base);
+  let antes = e.cambios();
+  await e.app.alGuardar();
+  assert.equal(e.cambios(), antes + 1);
+  antes = e.cambios();
+  await e.app.intentarSubir();
+  assert.equal(e.cambios(), antes + 1);
+  antes = e.cambios();
+  const vuelta = e.app.alVolverLaRed();
+  await e.app.detener();
+  await vuelta;
+  assert.equal(e.cambios(), antes);
+});
+
+test("al avisar otra pestaña se sube lo pendiente, y «Cancelar» también le avisa", async () => {
+  const dos: Canal = { onmessage: null, postMessage: () => {} };
+  const e = await conAna();
+  const oyente = e.abrirApp(almacenFalso(), dos);
+  await oyente.app.abrir();
+  await oyente.app.quieto();
+  await bache(e.base);
+  dos.onmessage!({ data: "cuenta" });
+  await espera();
+  assert.equal(altas(e.nube), 1);
+
+  const otro = equipo();
+  const avisados: unknown[] = [];
+  const conCanal = otro.abrirApp(almacenFalso(), { onmessage: null, postMessage: (m) => { avisados.push(m); } });
+  await entrar(conCanal);
+  await conCanal.app.cancelarEntrada();
+  assert.equal(avisados.length, 1);
+  assert.ok(conCanal.cambios() > 0);
+});
+
+test("faltan por subir: se cuentan baches y no operaciones, también el que ya no está en la nube", async () => {
+  const e = await conAna();
+  e.nube.caida = true;
+  const b = await bache(e.base);
+  const ctx = { base: e.base, cerveceria: (await leerCerveceriaVisible(e.base))! };
+  await cambiarBache(ctx, b.localId, { notasCata: "x" });
+  assert.equal(await e.app.faltanPorSubir(), 1);
+  e.nube.caida = false;
+  await e.app.intentarSubir();
+  e.nube.baches.splice(0, 1);
+  e.nube.epocas.set(String(e.clave), "restaurada");
+  assert.equal(await e.app.intentarSubir(), 1);
+});
+
+test("«volver a preguntar» sin nada que preguntar no abre una pregunta vacía", async () => {
+  const e = await conAna();
+  await e.app.volverAPreguntar();
+  assert.equal(es(e.vista(), "dentro").sinCuenta, 0);
 });

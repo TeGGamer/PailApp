@@ -844,3 +844,18 @@ test("el aviso de la posible única copia", () => {
   assert.equal(textoCambioAlBorrar(nada), "Algo cambió mientras confirmabas: no se borró nada. Toca otra vez para borrar.");
   assert.match(textoCambioAlBorrar({ ...nada, soloAqui: 1 }), /nada\. 1 bache puede .* Toca otra vez para borrar\.$/);
 });
+
+test("borrar todo quita también el correo de quien esperaba un código, y solo si borra", async () => {
+  const pestana = () => almacenDe({ taphaus_sesion_espera: "{\"correo\":\"ana@ejemplo.co\"}", ajena: "1" });
+  const a = await equipoConCuenta();
+  await lleno(a);
+  const sigue = pestana();
+  assert.ok(await borrarTodoLocal(a.base, almacenDe(CLAVES), "lo que ya no es", sigue));
+  assert.equal(sigue.datos.size, 2, "no borró: se queda");
+  const limpia = pestana();
+  await borrarTodoLocal(a.base, almacenDe(CLAVES), undefined, limpia);
+  assert.deepEqual([...limpia.datos.keys()], ["ajena"]);
+  const rota = pestana();
+  await borrarBaseIlegible({ cerrar: async () => {} }, almacenDe(CLAVES), "x", 10, rota);
+  assert.deepEqual([...rota.datos.keys()], ["ajena"]);
+});

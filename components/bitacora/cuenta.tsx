@@ -133,14 +133,21 @@ export function Cuenta({ base }: { base: BaseLocal }) {
 
 const unoOVarios = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
+/** Lo que dice la pantalla de salir. Si no se pudo contar, no se afirma que no falte nada. */
+export function textoSalida(faltan: number | "sin_contar") {
+  if (faltan === "sin_contar") return "No se pudo revisar si falta algo por subir. Lo que no haya subido queda guardado y oculto.";
+  if (faltan === 0) return "No hay baches por subir.";
+  return `${unoOVarios(faltan, "bache no ha", "baches no han")} subido. ${faltan === 1 ? "Queda guardado" : "Quedan guardados"} en este equipo, ${faltan === 1 ? "oculto, y sube" : "ocultos, y suben"} cuando vuelvas a entrar.`;
+}
+
 export function PanelCuenta({ app, estado }: { app: AppCuenta; estado: EstadoCuenta }) {
   const { vista, ocupado, aviso } = estado;
   const [correo, setCorreo] = useState("");
   const [codigo, setCodigo] = useState("");
   /** null: no se está saliendo; si no, cuántos faltan por subir. */
-  const [saliendo, setSaliendo] = useState<number | null>(null);
+  const [saliendo, setSaliendo] = useState<number | "sin_contar" | null>(null);
 
-  const preguntarSalida = async () => setSaliendo(await app.faltanPorSubir().catch(() => 0));
+  const preguntarSalida = async () => setSaliendo(await app.faltanPorSubir().catch(() => "sin_contar" as const));
 
   const boton = (texto: string, al: () => void, principal = false, apagado = false) => (
     <button
@@ -160,24 +167,24 @@ export function PanelCuenta({ app, estado }: { app: AppCuenta; estado: EstadoCue
 
       {saliendo !== null && (vista.que === "dentro" || vista.que === "perdida") ? (
         <div>
-          <p>
-            {saliendo > 0
-              ? `${unoOVarios(saliendo, "bache no ha", "baches no han")} subido. ${saliendo === 1 ? "Queda guardado" : "Quedan guardados"} en este equipo, ${saliendo === 1 ? "oculto, y sube" : "ocultos, y suben"} cuando vuelvas a entrar.`
-              : "No hay baches por subir."}
-          </p>
+          <p>{textoSalida(saliendo)}</p>
           <p className="th-ayuda">
             Los que ya subieron se quitan de este equipo y vuelven al entrar. Las recetas, el historial de cocciones,
             las aguas y la conexión con Hola no se quitan.
           </p>
           <div className={fila}>
-            {saliendo > 0 && boton("Intentar subir", () => void app.intentarSubir().then(setSaliendo, () => {}))}
+            {saliendo !== 0 && boton("Intentar subir",
+              () => void app.intentarSubir().then(setSaliendo, () => setSaliendo("sin_contar")))}
             {boton("Salir", () => void app.salir().then(() => setSaliendo(null)), true)}
             {boton("Cancelar", () => setSaliendo(null))}
           </div>
         </div>
       ) : (
         <>
-          {vista.que === "cargando" && <p className="th-ayuda">Revisando tu cuenta…</p>}
+          {vista.que === "cargando" && (aviso
+            // Falló al abrir: ya se dijo por qué.
+            ? boton("Reintentar", () => void app.reintentar(), true)
+            : <p className="th-ayuda">Revisando tu cuenta…</p>)}
 
           {vista.que === "fuera" && (
             <form

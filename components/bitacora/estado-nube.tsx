@@ -9,7 +9,8 @@ import { abrirCuenta } from "./cuenta";
 export function EstadoNube({ app, porDecidir, alDecidir }: {
   app: AppCuenta;
   porDecidir: number;
-  alDecidir: () => void;
+  /** null: ya hay una abierta. */
+  alDecidir: (() => void) | null;
 }) {
   const estado = useSyncExternalStore(app.sincronizacion.alCambiar, app.sincronizacion.estado, app.sincronizacion.estado);
   const linea = lineaNube(estado);
@@ -24,7 +25,7 @@ export function EstadoNube({ app, porDecidir, alDecidir }: {
         </button>
       )}
       {porDecidir > 0 && (
-        <button type="button" className="th-btn-primario" onClick={alDecidir}>
+        <button type="button" className="th-btn-primario" disabled={!alDecidir} onClick={alDecidir ?? undefined}>
           {textoPorDecidir(porDecidir)}
         </button>
       )}

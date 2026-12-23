@@ -5,8 +5,8 @@ import { avisarCambioBaches, nombreBache } from "@/lib/baches-pantalla";
 import { resultado, type Eleccion, type Lado } from "@/lib/conflicto";
 import type { BaseLocal } from "@/lib/db/base-local";
 import {
-  CAMBIO_MIENTRAS, decidirConflicto, descartarCambio, esOtro, fraseEsEste, reintentarAlta, TEXTO_CAMPO, textoDato,
-  type Caso, type Decision, type Respuesta,
+  CAMBIO_MIENTRAS, decidirConflicto, descartarCambio, esOtro, fraseEsEste, reintentarAlta, salidasDeBorrado,
+  TEXTO_CAMPO, textoDato, type Caso, type Decision, type Respuesta,
 } from "@/lib/decisiones-pantalla";
 import type { AppCuenta } from "@/lib/nube/app-cuenta";
 import type { Campo } from "@/lib/nube/convertir";
@@ -149,19 +149,30 @@ function Conflicto({ caso, boton, alElegir }: { caso: De<"conflicto">; boton: Bo
         </p>
         <Lista lineas={datos.map((d) =>
           `${TEXTO_CAMPO[d.campo]}: aquí ${textoDato(d.campo, d.equipo)}, en la nube ${textoDato(d.campo, d.nube)}`)} />
-        <div className="flex flex-wrap gap-2">
-          {borrado === "en_la_nube" ? (
-            <>
-              {boton("Dejarlo borrado", () => alElegir("nube"))}
-              {boton("Recuperarlo con mis datos", () => alElegir("equipo"))}
-            </>
-          ) : (
-            <>
-              {boton("Borrarlo", () => alElegir("equipo"))}
-              {boton("Conservarlo", () => alElegir("nube"))}
-            </>
-          )}
-        </div>
+        {salidasDeBorrado(caso).map((s) => (
+          <div key={s.texto} className="space-y-1">
+            {s.queda && (
+              <>
+                {s.noPasan.length > 0 && (
+                  <>
+                    <p className="font-bold">No pasa:</p>
+                    <Lista lineas={s.noPasan} />
+                  </>
+                )}
+                <p className="font-bold">Queda así:</p>
+                <Lista lineas={s.queda} />
+              </>
+            )}
+            {s.pierde && s.pierde.length > 0 && (
+              <>
+                <p className="font-bold">Se pierde lo tuyo:</p>
+                <Lista lineas={s.pierde} />
+              </>
+            )}
+            {s.motivo && <p className="th-ayuda">{s.motivo}</p>}
+            {boton(s.texto, () => alElegir(s.lado), false, !!s.motivo)}
+          </div>
+        ))}
       </div>
     );
   }
@@ -257,6 +268,7 @@ function Rechazado({ caso, boton, alDescartar }: { caso: De<"rechazado">; boton:
       <Detalle texto={caso.detalle} />
       <p>Si descartas tu cambio, esto se cambia por lo que haya en la nube:</p>
       <Lista lineas={caso.pierde} />
+      <p className="font-bold">{caso.aviso}</p>
       <p className="th-ayuda">Sin internet se sigue viendo lo de este equipo hasta volver a leer.</p>
       {boton(confirmando ? "Toca otra vez para descartar" : "Descartar mi cambio",
         () => (confirmando ? alDescartar() : setConfirmando(true)))}

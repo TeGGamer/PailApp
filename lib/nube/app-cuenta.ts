@@ -180,7 +180,7 @@ export function crearAppCuenta({
     publicar({
       vista: await abierta("dentro"),
       aviso: paso.quedaron.length
-        ? `${paso.quedaron.length === 1 ? "1 bache ya estaba" : `${paso.quedaron.length} baches ya estaban`} en la cervecería y sigue sin cuenta.`
+        ? `${paso.quedaron.length === 1 ? "1 bache ya estaba" : `${paso.quedaron.length} baches ya estaban`} en la cervecería y ${paso.quedaron.length === 1 ? "sigue" : "siguen"} sin cuenta.`
         : null,
     });
     cambioDeCuenta();
@@ -222,6 +222,20 @@ export function crearAppCuenta({
     return cola ? new Set([...cola.abiertas.map((o) => o.localId), ...cola.perdidos]).size : 0;
   }
 
+  /** Al abrir la app. Lo que se ve en la lista no espera por esto. */
+  const abrir = () => unPaso(async () => {
+    const antes = await sinc.sinVueltas(() => cuenta.alAbrir());
+    if (antes.que === "entrada_a_medias") return entrarConSesion();
+    let vista: Vista = antes.que === "sesion_perdida" ? await abierta("perdida")
+      : antes.que === "sin_cuenta" ? { que: "fuera" } : await abierta("dentro");
+    const espera = esperando();
+    if (espera && vista.que !== "dentro") {
+      vista = { que: "codigo", ...espera, fijo: vista.que === "perdida" };
+    }
+    publicar({ vista });
+    void trasLaVuelta(sinc.alAbrir());
+  });
+
   return {
     /** Para las pruebas: la única sesión de la pestaña. */
     sesion,
@@ -232,19 +246,7 @@ export function crearAppCuenta({
       return () => { oyentes.delete(f); };
     },
 
-    /** Al abrir la app. Lo que se ve en la lista no espera por esto. */
-    abrir: () => unPaso(async () => {
-      const antes = await sinc.sinVueltas(() => cuenta.alAbrir());
-      if (antes.que === "entrada_a_medias") return entrarConSesion();
-      let vista: Vista = antes.que === "sesion_perdida" ? await abierta("perdida")
-        : antes.que === "sin_cuenta" ? { que: "fuera" } : await abierta("dentro");
-      const espera = esperando();
-      if (espera && vista.que !== "dentro") {
-        vista = { que: "codigo", ...espera, fijo: vista.que === "perdida" };
-      }
-      publicar({ vista });
-      void trasLaVuelta(sinc.alAbrir());
-    }),
+    abrir,
 
     pedirCodigo: (correo: string) => unPaso(async () => {
       const actual = estado.vista;
@@ -289,7 +291,8 @@ export function crearAppCuenta({
       cambioDeCuenta();
     }),
 
-    reintentar: () => unPaso(entrarConSesion),
+    /** Con la cuenta a medias, se termina de entrar; si falló al abrir, se abre otra vez. */
+    reintentar: () => (estado.vista.que === "cargando" ? abrir() : unPaso(entrarConSesion)),
 
     crear: (datos: DatosCerveceriaNueva) => unPaso(async () => {
       const actual = estado.vista;
@@ -355,7 +358,8 @@ export function crearAppCuenta({
     alGuardar: () => trasLaVuelta(sinc.alGuardar()),
     alVolverLaRed: () => trasLaVuelta(sinc.alVolverLaRed()),
     async alVolverALaVentana() {
-      if (estado.vista.que !== "cargando" && !estado.ocupado) await releer();
+      if (estado.vista.que === "cargando") return abrir();
+      if (!estado.ocupado) await releer();
       await trasLaVuelta(sinc.alVolverALaVentana());
     },
     cadaMinuto: () => trasLaVuelta(sinc.cadaMinuto()),
