@@ -6,7 +6,7 @@
  */
 import type { BaseLocal } from "../db/base-local";
 import type { OperacionCola } from "../db/tipos-bd";
-import { colaAbierta, porSubir, YA_NO_ESTA } from "../sync-local";
+import { colaAbierta, paraContar, porSubir, YA_NO_ESTA } from "../sync-local";
 import { crearBajada, type ResultadoBajada } from "./bajar";
 import type { DependenciasPedir } from "./pedir";
 import { crearSubida } from "./subir";
@@ -65,8 +65,8 @@ const pideDecidir = ({ sincronizacion: s }: OperacionCola) =>
   s.estado === "conflicto" || s.estado === "rechazada" || s.estado === "posible_duplicado" ||
   (s.estado === "error" && s.mensaje === YA_NO_ESTA);
 
-function contar(abiertas: OperacionCola[]): Cuentas {
-  const decidir = new Set(abiertas.filter(pideDecidir).map((o) => o.localId));
+function contar({ abiertas, perdidos }: { abiertas: OperacionCola[]; perdidos: string[] }): Cuentas {
+  const decidir = new Set([...perdidos, ...abiertas.filter(pideDecidir).map((o) => o.localId)]);
   const subir = new Set(abiertas.map((o) => o.localId).filter((id) => !decidir.has(id)));
   return { porDecidir: decidir.size, porSubir: subir.size };
 }
@@ -128,9 +128,9 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
   }
 
   async function publicarFin(fin: Fin) {
-    const cola = await colaAbierta(base);
+    const cola = await paraContar(base);
     if (!cola) return publicar(SIN_CUENTA);
-    const cuentas = contar(cola.abiertas);
+    const cuentas = contar(cola);
     if (fin.que === "sin_sesion") return publicar({ que: "vuelve_a_entrar", ...cuentas });
     if (fin.que === "sin_red") return publicar({ que: "sin_red", ...cuentas });
     const codigo = fin.que === "fallo" ? fin.codigo : cola.abiertas
@@ -142,8 +142,7 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
   }
 
   /** Antes de pedir nada: las cuentas de ahora, y un problema se sigue mostrando mientras se prueba. */
-  function publicarInicio(abiertas: OperacionCola[]) {
-    const cuentas = contar(abiertas);
+  function publicarInicio(cuentas: Cuentas) {
     if (estado.que === "sin_red" || estado.que === "vuelve_a_entrar" || estado.que === "fallo") {
       return publicar({ ...estado, ...cuentas });
     }
@@ -154,12 +153,12 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
   async function vuelta() {
     if (!puede()) return;
     enCurso = corte;
-    const cola = await colaAbierta(base);
+    const cola = await paraContar(base);
     if (!cola) {
       esperas.clear();
       return publicar(SIN_CUENTA);
     }
-    publicarInicio(cola.abiertas);
+    publicarInicio(contar(cola));
     let fin = await subirTodo(cola.activa);
     if (fin.que === "bien") fin = deBajada(await bajada.bajar());
     if (fin.que === "bien") fin = deBajada(await bajada.releer());

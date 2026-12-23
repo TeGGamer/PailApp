@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cambiarBache, leerBaches, registrarBache } from "../lib/almacen-baches";
+import { borrarBache, cambiarBache, leerBaches, registrarBache } from "../lib/almacen-baches";
 import { leerCola } from "../lib/almacen-insumos-propios";
 import type { AjustesLocales, CerveceriaLocal } from "../lib/db/tipos-bd";
 import { crearCuenta } from "../lib/nube/cuenta";
@@ -743,4 +743,21 @@ test("un candado que falla no retiene la salida", async () => {
   const c = conCiclo(equipo(), { request: async () => { throw new Error("x"); } });
   assert.equal(await c.ciclo.sinVueltas(async () => "listo"), "listo");
   await c.ciclo.quieto();
+});
+
+test("un bache que la nube restaurada ya no tiene pide decidir; el dado de baja no", async () => {
+  const c = conCiclo();
+  await dosBaches(c);
+  await c.ciclo.alGuardar();
+  const [uno, otro] = await leerBaches(c.ctx, true);
+  await borrarBache(c.ctx, otro.localId, BAJA);
+  await c.ciclo.alGuardar();
+  c.nube.baches.length = 0;
+  c.nube.epocas.set(c.cerveceria, "e2");
+  await c.ciclo.cadaMinuto();
+  assert.deepEqual(c.ciclo.estado(), { que: "decidir", porDecidir: 1, porSubir: 0 });
+  // Con un cambio encima sigue siendo un solo bache.
+  await cambiarBache(c.ctx, uno.localId, { notasCata: "x" }, C1);
+  await c.ciclo.alGuardar();
+  assert.deepEqual(c.ciclo.estado(), { que: "decidir", porDecidir: 1, porSubir: 0 });
 });
