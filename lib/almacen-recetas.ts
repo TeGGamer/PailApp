@@ -314,6 +314,20 @@ export class SincronizadorRecetas {
     return this.fusionarCon(local, leer(this.almacen, CLAVE_STORAGE_RECETAS));
   }
 
+  /**
+   * Esta pestaña reescribió la lista guardada a propósito (id propio): es la nueva base, sin fusionar.
+   * null: no se pudo leer y no cambia nada.
+   */
+  releer(): RecetaCervecera[] | null {
+    const raw = leer(this.almacen, CLAVE_STORAGE_RECETAS);
+    const lista = interpretarGuardadas(raw, this.ser);
+    if (lista) {
+      this.raw = raw;
+      this.fijarBase(lista);
+    }
+    return lista;
+  }
+
   /** Guarda la lista: primero fusiona con lo que haya guardado otra pestaña. */
   guardar(local: readonly RecetaCervecera[]): ResultadoGuardado {
     const fusion = this.revisar(local);

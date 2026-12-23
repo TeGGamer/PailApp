@@ -13,9 +13,9 @@ import {
   type PuntoMedicion,
 } from "./brewing/eficiencia";
 import { nuevoIdLocal } from "./almacen-insumos-propios";
+import { CLAVE_COCCIONES as CLAVE, type Memoria } from "./receta-propia";
 import type { RecetaCervecera } from "./brewing/types";
 
-const CLAVE = "taphaus_bitacora_cocciones_v1";
 const VACIO: CoccionRegistrada[] = [];
 
 function esMedicion(x: unknown): x is MedicionPunto {
@@ -59,6 +59,8 @@ export function obtenerCocciones(): CoccionRegistrada[] {
  */
 let guardados = 0;
 export const vecesGuardado = () => guardados;
+/** La última escritura no entró: la memoria tiene algo que el disco no. */
+let sinEscribir = false;
 
 function fijar(lista: CoccionRegistrada[]): boolean {
   cache = lista;
@@ -69,6 +71,7 @@ function fijar(lista: CoccionRegistrada[]): boolean {
   } catch {
     ok = false;
   }
+  sinEscribir = !ok;
   oyentes.forEach((f) => f());
   return ok;
 }
@@ -77,6 +80,14 @@ function suscribir(f: () => void) {
   oyentes.add(f);
   return () => { oyentes.delete(f); };
 }
+
+export const memoriaCocciones: Memoria = {
+  asentar: () => !sinEscribir || fijar(obtenerCocciones()),
+  recargar() {
+    cache = null;
+    oyentes.forEach((f) => f());
+  },
+};
 
 export function useCocciones(): CoccionRegistrada[] {
   return useSyncExternalStore(suscribir, obtenerCocciones, () => VACIO);

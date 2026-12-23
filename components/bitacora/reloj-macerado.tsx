@@ -25,6 +25,7 @@ import {
   type EventoMacerado,
 } from "@/lib/brewing/dia-olla";
 import { acidezDelGrano, corregirPhMedido, platoDeDensidad } from "@/lib/brewing/ph";
+import { CLAVE_MACERADO, mandaLoGuardado, type Memoria } from "@/lib/receta-propia";
 import { litrosDeMezcla, quimicaDeReceta } from "@/lib/brewing/quimica-receta";
 import type { CorreccionLote, RecetaCervecera } from "@/lib/brewing/types";
 import { cancelarAlarmasNativas, programarAlarmasNativas, type AlarmaNativa } from "@/lib/plataforma";
@@ -53,8 +54,6 @@ import {
 
 /* ─────────────────────────── Almacén del macerado (vive fuera de las pestañas) ─────────────────────────── */
 
-const CLAVE_MACERADO = "taphaus_bitacora_macerado_v1";
-
 function cargarMacerado(): EstadoMacerado {
   if (typeof window === "undefined") return MACERADO_DETENIDO;
   try {
@@ -82,6 +81,8 @@ function cargarMacerado(): EstadoMacerado {
 
 let estadoMacerado: EstadoMacerado | null = null;
 const oyentes = new Set<() => void>();
+/** La última escritura no entró: la memoria tiene algo que el disco no. */
+let sinEscribir = false;
 
 export function obtenerMacerado(): EstadoMacerado {
   if (estadoMacerado === null) estadoMacerado = cargarMacerado();
@@ -92,10 +93,32 @@ function fijarMacerado(nuevo: EstadoMacerado) {
   estadoMacerado = nuevo;
   try {
     window.localStorage.setItem(CLAVE_MACERADO, JSON.stringify(nuevo));
+    sinEscribir = false;
   } catch {
     // Sin almacenamiento: sigue en memoria
+    sinEscribir = true;
   }
   oyentes.forEach((f) => f());
+}
+
+export const memoriaMacerado: Memoria = {
+  asentar() {
+    if (sinEscribir) fijarMacerado(obtenerMacerado());
+    return !sinEscribir;
+  },
+  recargar() {
+    estadoMacerado = null;
+    oyentes.forEach((f) => f());
+  },
+};
+
+/** Como `hervorDeOtraPestana`: antes de cerrar porque la receta ya no está, mirar lo guardado. */
+export function maceradoDeOtraPestana(): boolean {
+  const guardado = cargarMacerado();
+  if (!mandaLoGuardado(obtenerMacerado().recetaId, guardado.recetaId, sinEscribir)) return false;
+  estadoMacerado = guardado;
+  oyentes.forEach((f) => f());
+  return true;
 }
 
 function suscribir(f: () => void) {
@@ -217,6 +240,7 @@ export function MotorMacerado({
 
   // La receta se borró, o ya arrancó su hervor: el macerado se cierra
   useEffect(() => {
+    if (receta === null && estado.recetaId !== null && maceradoDeOtraPestana()) return;
     if (maceradoAtras(estado, receta !== null, hervor)) cerrarMacerado(obtenerMacerado());
   }, [estado, receta, hervor]);
 

@@ -5,6 +5,7 @@ import { Bell, BellOff, Check, FlaskConical, ListChecks, Pause, Play, RotateCcw,
 import { TEMP_WHIRLPOOL_DEFECTO_C, calcularFisicaAltitud, minutosWhirlpoolEfectivos } from "@/lib/brewing/calculos";
 import type { AdicionHervor, RecetaCervecera } from "@/lib/brewing/types";
 import { pideMedirPhEnOlla } from "@/lib/brewing/dia-olla";
+import { CLAVE_HERVOR, mandaLoGuardado, type Memoria } from "@/lib/receta-propia";
 import { cancelarAlarmasNativas, esAppMovil, esTauri, programarAlarmasNativas, type AlarmaNativa } from "@/lib/plataforma";
 
 /* ─────────────────────────── Lógica pura (probada en pruebas/interfaz.test.ts) ─────────────────────────── */
@@ -383,7 +384,6 @@ export function alarmasNativasDe(eventos: EventoHervor[], estado: EstadoHervor, 
 
 /* ─────────────────────────── Almacén global del hervor (vive fuera de las pestañas) ─────────────────────────── */
 
-const CLAVE_HERVOR = "taphaus_bitacora_hervor_v2";
 const PREFIJO_V1 = "taphaus_bitacora_hervor_";
 
 function cargarHervor(): EstadoHervor {
@@ -438,6 +438,8 @@ function cargarHervor(): EstadoHervor {
 
 let estadoHervor: EstadoHervor | null = null;
 const oyentes = new Set<() => void>();
+/** La última escritura no entró: la memoria tiene algo que el disco no. */
+let sinEscribir = false;
 
 export function obtenerHervor(): EstadoHervor {
   if (estadoHervor === null) estadoHervor = cargarHervor();
@@ -448,10 +450,35 @@ function fijarHervor(nuevo: EstadoHervor) {
   estadoHervor = nuevo;
   try {
     window.localStorage.setItem(CLAVE_HERVOR, JSON.stringify(nuevo));
+    sinEscribir = false;
   } catch {
     // Sin almacenamiento: el hervor sigue en memoria
+    sinEscribir = true;
   }
   oyentes.forEach((f) => f());
+}
+
+export const memoriaHervor: Memoria = {
+  asentar() {
+    if (sinEscribir) fijarHervor(obtenerHervor());
+    return !sinEscribir;
+  },
+  recargar() {
+    estadoHervor = null;
+    oyentes.forEach((f) => f());
+  },
+};
+
+/**
+ * Antes de cerrar el hervor porque su receta ya no está: otra pestaña pudo darle un id propio. true: se
+ * tomó lo que ella guardó y no hay nada que cerrar.
+ */
+export function hervorDeOtraPestana(): boolean {
+  const guardado = cargarHervor();
+  if (!mandaLoGuardado(obtenerHervor().recetaId, guardado.recetaId, sinEscribir)) return false;
+  estadoHervor = guardado;
+  oyentes.forEach((f) => f());
+  return true;
 }
 
 function suscribirHervor(f: () => void) {
@@ -777,6 +804,7 @@ export function MotorHervor({
   // La receta del hervor se borró: se cierra el hervor
   useEffect(() => {
     if (estado.recetaId !== null && receta === null) {
+      if (hervorDeOtraPestana()) return;
       void cancelarAlarmasNativas(estado.idsNativos).catch(() => {});
       fijarHervor({ ...HERVOR_DETENIDO, silencio: estado.silencio });
     }

@@ -22,6 +22,7 @@ import {
   type PaqueteProduccionHola,
   type RegistroCierreHola,
 } from "@/lib/hola/puente-hola";
+import type { Memoria } from "@/lib/receta-propia";
 import { costearLoteEnMoneda } from "@/lib/regiones/costeo-moneda";
 import { dinero, type AjustesRegion } from "@/lib/regiones/region";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
@@ -50,6 +51,15 @@ function refrescarCierresStore(lista: RegistroCierreHola[]) {
   cacheCierres = lista;
   oyentesCierres.forEach((f) => f());
 }
+
+/** Los cierres cambiaron por fuera (id propio de la receta). */
+export const memoriaCierres: Memoria = {
+  asentar: () => true,
+  recargar() {
+    cacheCierres = null;
+    oyentesCierres.forEach((f) => f());
+  },
+};
 
 function suscribirCierres(f: () => void) {
   oyentesCierres.add(f);

@@ -18,6 +18,7 @@ import {
   type IdAcido,
 } from "@/lib/brewing/ph";
 import { fmtDosis } from "@/lib/brewing/dia-olla";
+import { CLAVE_CORRECTOR_PH } from "@/lib/receta-propia";
 import type { RecetaCervecera } from "@/lib/brewing/types";
 import { esPlanta, type ModoBitacora } from "./niveles";
 import { CampoConEtiqueta, CampoNumero, QueEs } from "./campo-numero";
@@ -28,8 +29,6 @@ interface PropsCorrectorPh {
   metricas: ResultadoMetricasReceta;
   modo: ModoBitacora;
 }
-
-const CLAVE_STORAGE = "taphaus_bitacora_corrector_ph_v1";
 
 /** Lo que el cervecero escribe. null = tomarlo de la receta activa. */
 interface EstadoCorrector {
@@ -120,7 +119,7 @@ export function normalizarEstadoCorrector(crudo: unknown): EstadoCorrector {
 
 function leerEstado(): EstadoCorrector {
   try {
-    const raw = window.localStorage.getItem(CLAVE_STORAGE);
+    const raw = window.localStorage.getItem(CLAVE_CORRECTOR_PH);
     if (!raw) return ESTADO_INICIAL;
     return normalizarEstadoCorrector(JSON.parse(raw));
   } catch {
@@ -143,7 +142,7 @@ export function CorrectorPh({ receta, agua, metricas, modo }: PropsCorrectorPh) 
     const nuevo = { ...fijados, ...parcial, recetaId: receta.id };
     setEstado(nuevo);
     try {
-      window.localStorage.setItem(CLAVE_STORAGE, JSON.stringify(nuevo));
+      window.localStorage.setItem(CLAVE_CORRECTOR_PH, JSON.stringify(nuevo));
     } catch {
       // Sin almacenamiento: sigue en memoria
     }
