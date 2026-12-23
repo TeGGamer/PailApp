@@ -51,7 +51,7 @@ export function nubeDePrueba(modulo: ModuloNube, local: Memoria, sesion: Memoria
 
   return {
     nube,
-    estado: () => ({ sinInternet: nube.caida, rechaza }),
+    estado: () => ({ sinInternet: nube.caida, rechaza, archivada: nube.cervecerias.some((c) => c.archivada_en) }),
     crearApp: (base: BaseLocal, alCambiarBaches: () => void): AppCuenta => crearAppCuenta({
       base, alCambiarBaches,
       config: modulo.CONFIG,
@@ -83,6 +83,13 @@ export function nubeDePrueba(modulo: ModuloNube, local: Memoria, sesion: Memoria
       rechaza = !rechaza;
       if (!rechaza) alVolverLaRed();
       return rechaza ? "La nube rechaza lo que se le mande." : "La nube vuelve a aceptar.";
+    },
+    archivar(): string {
+      if (!nube.cervecerias.length) return "Primero crea la cervecería en «Cuenta».";
+      const archivar = !nube.cervecerias.some((c) => c.archivada_en);
+      for (const c of nube.cervecerias) c.archivada_en = archivar ? "2026-12-01" : null;
+      alVolverLaRed();
+      return archivar ? "La cervecería quedó archivada en la nube." : "La cervecería ya no está archivada.";
     },
     otroCambia(): string {
       const bache = primero();

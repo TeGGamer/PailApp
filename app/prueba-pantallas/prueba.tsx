@@ -41,7 +41,7 @@ export function PruebaPantallas({ sql }: { sql: string }) {
   if (fallo) return <p role="alert" style={{ padding: 16 }}>{fallo}</p>;
   if (!lista) return <p style={{ padding: 16 }}>Preparando la prueba…</p>;
   const { App, controles, codigo } = lista;
-  const { sinInternet, rechaza } = controles.estado();
+  const { sinInternet, rechaza, archivada } = controles.estado();
   const boton = (texto: string, al: () => string) => (
     <button type="button" className="th-btn-secundario" onClick={() => setNota(al())}>{texto}</button>
   );
@@ -61,6 +61,7 @@ export function PruebaPantallas({ sql }: { sql: string }) {
           {boton(sinInternet ? "Volver internet" : "Sin internet", controles.internet)}
           {boton("Dejar vencer la sesión", controles.vencerSesion)}
           {boton(rechaza ? "La nube acepta otra vez" : "La nube rechaza", controles.rechazar)}
+          {boton(archivada ? "Desarchivar la cervecería" : "Archivar la cervecería", controles.archivar)}
           {boton("Otra persona cambia el bache 1", controles.otroCambia)}
           {boton("Otra persona lo borra", controles.otroBorra)}
           {boton("Otra persona guarda el mismo", controles.otroGuardaIgual)}

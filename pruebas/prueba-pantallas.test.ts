@@ -131,6 +131,16 @@ test("los botones llevan a cada pantalla", async () => {
   await p.guardar();
   assert.deepEqual((await p.casos()).map((c) => c.que), ["repetido"]);
 
+  // Archivada: el cambio se rechaza diciendo por qué.
+  p = await prueba();
+  const otro = await p.guardar();
+  p.controles.archivar();
+  await cambiarBache(await p.ctx(), otro.localId, { notasCata: "x" }, nuevoIdLocal());
+  await p.sincronizar();
+  const [rechazo] = await p.casos();
+  assert.equal(rechazo?.que === "rechazado" && rechazo.motivo, "La cervecería está archivada en la nube.");
+  p.controles.archivar();
+
   // La sesión vence.
   p.controles.vencerSesion();
   await p.sincronizar();
