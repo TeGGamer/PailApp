@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   trailingSlash: true,
   allowedDevOrigins: ["192.168.40.27", "127.0.0.1"],
+  // Sin valor quedan como texto vacío y no como una lectura al ejecutar: así el compilador puede quitar
+  // entero el código de la nube (`components/bitacora/cuenta.tsx`).
+  env: {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    NEXT_PUBLIC_SUPABASE_LLAVE: process.env.NEXT_PUBLIC_SUPABASE_LLAVE ?? "",
+  },
   ...(nodeModulesEsEnlace ? { turbopack: { root: path.resolve(__dirname, "..") } } : {}),
 };
 

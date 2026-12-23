@@ -11,7 +11,7 @@ import type { ContextoLocal } from "./almacen-insumos-propios";
 import { alcoholBallingHall } from "./brewing/calculos";
 import { litrosFrios, type CoccionRegistrada } from "./brewing/eficiencia";
 import { pedirPersistencia, type BaseLocal } from "./db/base-local";
-import { ETAPAS_INSUMO, LIMITES_TEXTO, type EstadoBache, type EtapaInsumo } from "./db/tipos-bd";
+import { CLAVE_SIN_CUENTA, ETAPAS_INSUMO, LIMITES_TEXTO, type EstadoBache, type EtapaInsumo } from "./db/tipos-bd";
 import { litrosAMl } from "./db/unidades";
 import type { CodigoMoneda } from "./regiones/monedas";
 
@@ -36,13 +36,16 @@ export async function leerBachesVisibles(base: BaseLocal): Promise<BacheLocal[]>
   return cerveceria ? leerBaches({ base, cerveceria }) : [];
 }
 
-/** La lista se vuelve a leer después de cada cambio hecho en esta página. */
-const oyentes = new Set<() => void>();
-export function alCambiarBaches(f: () => void) {
+/**
+ * La lista se vuelve a leer después de cada cambio. `deFuera`: llegó de la nube o cambió la cuenta; no hay
+ * nada nuevo que subir.
+ */
+const oyentes = new Set<(deFuera: boolean) => void>();
+export function alCambiarBaches(f: (deFuera: boolean) => void) {
   oyentes.add(f);
   return () => { oyentes.delete(f); };
 }
-const avisar = () => oyentes.forEach((f) => f());
+export const avisarCambioBaches = (deFuera = false) => oyentes.forEach((f) => f(deFuera));
 
 export interface Fallo {
   que: "error";
@@ -116,6 +119,8 @@ export interface Formulario {
   fecha: string;
   hoy?: string;
   notas: string;
+  /** La clave de la que se veía al abrir el formulario: en otra cuenta no se guarda. */
+  cerveceria?: string;
   /** Baches que la persona ya vio y confirmó que son otros. */
   vistos: readonly string[];
 }
@@ -158,7 +163,9 @@ export async function guardarBache(base: BaseLocal, moneda: CodigoMoneda, f: For
     const fecha = f.coccion?.fecha ?? f.fecha;
     if (!f.coccion && f.hoy && fecha > f.hoy) throw new Error("La fecha no puede ser futura.");
     let primero = false;
-    const bache = await registrarBache(await contextoLocal(base, moneda), {
+    const ctx = await contextoLocal(base, moneda);
+    if (f.cerveceria !== undefined) exigirMismaCuenta(f.cerveceria, ctx);
+    const bache = await registrarBache(ctx, {
       receta: f.receta, metricas: f.metricas, coccion: f.coccion, fechaCoccion: fecha, notasProceso: f.notas,
       confirmadoDistinto: f.vistos.length > 0,
       // Dentro de la transacción: otra pestaña no puede guardar entre la pregunta y la escritura.
@@ -170,7 +177,7 @@ export async function guardarBache(base: BaseLocal, moneda: CodigoMoneda, f: For
     }, f.operacionId);
     // Sin esperar la respuesta: algunos navegadores preguntan al usuario.
     if (primero) void pedirPersistencia();
-    avisar();
+    avisarCambioBaches();
     return { que: "guardado", bache, primero };
   } catch (error) {
     return error instanceof Pregunta ? error.resultado : comoFallo(error);
@@ -256,6 +263,8 @@ export const editable = (estado: EstadoBache) => estado === "cocinando" || estad
 /** El detalle abierto. */
 export interface Borrador {
   localId: string;
+  /** La clave de su cervecería. Dos cuentas pueden tener el mismo `localId` (una copia restaurada). */
+  breweryId: string;
   /** Como estaba al abrirlo o la última vez que se leyó. */
   original: DatosDetalle;
   datos: DatosDetalle;
@@ -264,7 +273,18 @@ export interface Borrador {
 }
 
 export const abrirBorrador = (b: BacheLocal, operacionId: string): Borrador =>
-  ({ localId: b.localId, original: datosDe(b), datos: datosDe(b), operacionId });
+  ({ localId: b.localId, breweryId: b.breweryId, original: datosDe(b), datos: datosDe(b), operacionId });
+
+/** Lo «sin cuenta» puede pasar a la cuenta que entra; lo de una cuenta no pasa a otra. */
+const deLaMisma = (antes: string, ahora: string) => antes === CLAVE_SIN_CUENTA || antes === ahora;
+
+function exigirMismaCuenta(antes: string, ctx: ContextoLocal) {
+  if (!deLaMisma(antes, ctx.cerveceria.id || ctx.cerveceria.localId)) throw new CambioDeCuenta();
+}
+
+/** El bache del detalle abierto, si todavía se ve. */
+export const bacheDe = (br: Borrador, baches: BacheLocal[]): BacheLocal | undefined =>
+  baches.find((b) => b.localId === br.localId && deLaMisma(br.breweryId, b.breweryId));
 
 export const sinGuardar = (br: Borrador | null) => !!br && cambiados(br.original, br.datos).length > 0;
 
@@ -275,21 +295,22 @@ export const anotarDosCocciones = (br: Borrador): Borrador => editable(br.origin
 /** Al volver a leer: lo que no se ha tocado se pone al día; lo escrito no se pisa. */
 export function rebasar(br: Borrador | null, baches: BacheLocal[]): Borrador | null {
   if (!br) return null;
-  const bache = baches.find((b) => b.localId === br.localId);
+  const bache = bacheDe(br, baches);
   // Ya no está: sin nada escrito se cierra; con algo, se queda a la vista.
   if (!bache) return sinGuardar(br) ? br : null;
   const fresco = datosDe(bache);
   const suyos = Object.fromEntries(cambiados(br.original, br.datos).map((k) => [k, br.datos[k]]));
-  return { ...br, original: fresco, datos: { ...fresco, ...suyos } };
+  return { ...br, breweryId: bache.breweryId, original: fresco, datos: { ...fresco, ...suyos } };
 }
 
 export async function guardarDetalle(
   base: BaseLocal, moneda: CodigoMoneda, br: Borrador
 ): Promise<{ que: "guardado"; bache: BacheLocal } | Fallo> {
   try {
-    const bache = await cambiarBache(
-      await contextoLocal(base, moneda), br.localId, cambiosDe(br.original, br.datos), br.operacionId);
-    avisar();
+    const ctx = await contextoLocal(base, moneda);
+    exigirMismaCuenta(br.breweryId, ctx);
+    const bache = await cambiarBache(ctx, br.localId, cambiosDe(br.original, br.datos), br.operacionId);
+    avisarCambioBaches();
     return { que: "guardado", bache };
   } catch (error) {
     return comoFallo(error);
@@ -297,11 +318,13 @@ export async function guardarDetalle(
 }
 
 export async function borrarDetalle(
-  base: BaseLocal, moneda: CodigoMoneda, localId: string, operacionId: string
+  base: BaseLocal, moneda: CodigoMoneda, br: Pick<Borrador, "localId" | "breweryId">, operacionId: string
 ): Promise<{ que: "borrado" } | Fallo> {
   try {
-    await borrarBache(await contextoLocal(base, moneda), localId, operacionId);
-    avisar();
+    const ctx = await contextoLocal(base, moneda);
+    exigirMismaCuenta(br.breweryId, ctx);
+    await borrarBache(ctx, br.localId, operacionId);
+    avisarCambioBaches();
     return { que: "borrado" };
   } catch (error) {
     return comoFallo(error);

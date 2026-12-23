@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cambiarBache, type BacheLocal } from "../lib/almacen-baches";
 import {
-  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, borrarDetalle, cambiosDe, conDato, contextoLocal, datosDe,
+  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, bacheDe, borrarDetalle, cambiosDe, conDato, contextoLocal, datosDe,
   excesos, filtrarBaches, FRASE_DOS_COCCIONES, guardarBache, guardarDetalle, leerBachesVisibles, ordenarBaches,
   ordenarInsumos, rebasar, sinGuardar, textoInsumo,
 } from "../lib/baches-pantalla";
@@ -165,8 +165,42 @@ test("guardar y borrar desde el detalle avisan a la lista; si fallan, dicen por 
   base.fallarAlPoner(null);
   assert.equal((await guardarDetalle(base, "COP", escrito)).que, "guardado");
   assert.equal((await leerBachesVisibles(base))[0].notasCata, "rica");
-  assert.equal((await borrarDetalle(base, "COP", b.localId, "baja-1")).que, "borrado");
+  assert.equal((await borrarDetalle(base, "COP", b, "baja-1")).que, "borrado");
   assert.deepEqual(await leerBachesVisibles(base), []);
   assert.equal(avisos, 3);
   soltar();
+});
+
+test("el detalle abierto en una cuenta no pasa a otra, aunque tenga el mismo localId", async () => {
+  const deAna = bache({ breweryId: "ana", notasProceso: "de Ana" });
+  const deBeto = bache({ breweryId: "beto", notasProceso: "de Beto" });
+  const br = abrirBorrador(deAna, "op");
+  const escrito = { ...br, datos: { ...br.datos, notasCata: "de Ana" } };
+  assert.equal(bacheDe(escrito, [deBeto]), undefined);
+  assert.deepEqual(rebasar(escrito, [deBeto]), escrito, "lo escrito se queda a la vista, sin mezclarse");
+  assert.equal(rebasar(br, [deBeto]), null);
+});
+
+test("el detalle de algo «sin cuenta» sigue al bache cuando pasa a la cuenta, y ahí se queda", () => {
+  const br = abrirBorrador(bache({ breweryId: "sin-cuenta" }), "op");
+  const escrito = { ...br, datos: { ...br.datos, notasCata: "rica" } };
+  const despues = rebasar(escrito, [bache({ breweryId: "ana" })])!;
+  assert.equal(despues.breweryId, "ana");
+  assert.equal(despues.datos.notasCata, "rica");
+  assert.equal(bacheDe(despues, [bache({ breweryId: "beto" })]), undefined);
+});
+
+test("guardar o borrar un detalle de otra cuenta no toca nada", async () => {
+  const receta = { ...RECETAS_EJEMPLO[0], id: "lote-1" };
+  const fisica = calcularFisicaAltitud(receta);
+  const metricas = calcularMetricasReceta(receta, fisica, calcularTermodinamicaYAgua(receta, fisica));
+  const base = baseEnMemoria();
+  await guardarBache(base, "COP", { operacionId: "a", receta, metricas, fecha: "2026-12-22", notas: "", vistos: [] });
+  const [b] = await leerBachesVisibles(base);
+  const br = { ...abrirBorrador(b, "cambio-1"), breweryId: "otra-cuenta" };
+  const escrito = { ...br, datos: { ...br.datos, notasCata: "ajena" } };
+  const antes = JSON.stringify([base.filas("baches"), base.filas("cola")]);
+  assert.equal((await guardarDetalle(base, "COP", escrito)).que, "error");
+  assert.equal((await borrarDetalle(base, "COP", br, "baja-1")).que, "error");
+  assert.equal(JSON.stringify([base.filas("baches"), base.filas("cola")]), antes);
 });

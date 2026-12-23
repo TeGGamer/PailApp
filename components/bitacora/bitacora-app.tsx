@@ -101,6 +101,8 @@ import { quitarPreciosNuevos, sinPreciosCatalogo, usaPreciosCatalogo } from "@/l
 import { esLaboratorio, esModo, esPlanta, NIVELES, type ModoBitacora } from "./niveles";
 import { Curiosidades } from "./curiosidades";
 import { MisBaches, pedirAbrirBache } from "./mis-baches";
+import { Cuenta, sinVueltasSiHayNube } from "./cuenta";
+import { avisarCambioBaches } from "@/lib/baches-pantalla";
 
 export type { ModoBitacora } from "./niveles";
 type PestanaPro = "receta" | "maceracion" | "olla" | "baches" | "zona" | "planta" | "alquimista" | "curiosidades";
@@ -417,7 +419,8 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, EstadoLimit
     }
     try {
       if (!this.state.baseIlegible) {
-        const cambio = await borrarTodoLocal(baseLocal, window.localStorage, this.state.mostrado);
+        const cambio = await sinVueltasSiHayNube(
+          () => borrarTodoLocal(baseLocal, window.localStorage, this.state.mostrado));
         if (cambio) {
           this.setState({ aviso: textoCambioAlBorrar(cambio), mostrado: cambio.mostrado });
           return;
@@ -1071,6 +1074,7 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
       if (d?.almacenLocal !== undefined && /^TapHaus-Bitacora-de-Olla-v\d+$/.test(String(d.formato))) {
         almacenLocal = d.almacenLocal;
         baches = await restaurarConAviso(baseLocal, almacenLocal);
+        avisarCambioBaches();
         // Una copia sin recetas pero con baches no es un error.
         if (Array.isArray(d.recetas) && d.recetas.length === 0) {
           setAviso(avisoCopiaSinRecetas(baches));
@@ -1309,6 +1313,8 @@ function BitacoraInterna({ modo }: { modo: ModoBitacora }) {
                 </button>
               ))}
             </div>
+
+            <Cuenta base={baseLocal} />
 
             <dl className="w-full sm:w-auto flex items-baseline justify-between sm:justify-end gap-x-4 text-sm tabular-nums">
               {[

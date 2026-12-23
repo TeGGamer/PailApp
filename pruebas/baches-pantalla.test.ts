@@ -177,6 +177,18 @@ test("un bache borrado no hace preguntas", async () => {
   assert.equal((await guardar(base, formulario({ coccion: coccion("c-1") }))).que, "guardado");
 });
 
+test("un formulario abierto en otra cervecería no guarda en la de ahora", async () => {
+  const { base } = await conUno();
+  const antes = foto(base);
+  const r = await guardar(base, formulario({ coccion: coccion("c-2", "2026-12-01"), cerveceria: "otra-cuenta" }));
+  assert.deepEqual(r, { que: "error", recargar: true, motivo: "La cuenta cambió en otra pestaña. Vuelve a cargar." });
+  assert.equal(foto(base), antes);
+  // Lo que se abrió sin cuenta sí se guarda en la que entró después.
+  const si = await guardar(base,
+    formulario({ coccion: coccion("c-2", "2026-12-01"), fecha: "2026-12-01", cerveceria: "sin-cuenta" }));
+  assert.notEqual(si.que, "error");
+});
+
 /* ───────── Lo que la pantalla muestra ───────── */
 
 test("solo se ofrecen las cocciones de la receta que no son un bache, la última al final", async () => {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Archive } from "lucide-react";
 import { tieneIdFijo, type BacheLocal } from "@/lib/almacen-baches";
+import { leerCerveceriaVisible } from "@/lib/almacen-cerveceria";
 import { nuevoIdLocal } from "@/lib/almacen-insumos-propios";
 import {
   coccionesSinBache, fechaCorta, fraseYaHayUno, guardarBache, leerBachesVisibles, nombreBache, textoLitros,
@@ -32,6 +33,8 @@ interface Formulario {
   fecha: string;
   notas: string;
   coccionId: string | null;
+  /** La que se veía al abrirlo; sin ninguna todavía, se guarda en la que haya. */
+  cerveceria?: string;
 }
 
 const SIN_ESPACIO = "No hay espacio en el dispositivo: no se guardó nada.";
@@ -67,6 +70,8 @@ export function GuardarBache({ receta, metricas, base, alPrepararReceta, alAbrir
     setBaches(null);
     setForm({ operacionId: nuevoIdLocal(), recetaId: receta.id, fecha: hoyIso(), notas: "", coccionId: null });
     try {
+      const cerveceria = (await leerCerveceriaVisible(base))?.clave;
+      setForm((f) => f && { ...f, cerveceria });
       setBaches(await leerBachesVisibles(base));
     } catch {
       // Al guardar se vuelve a leer y se dice qué pasa.
@@ -101,7 +106,7 @@ export function GuardarBache({ receta, metricas, base, alPrepararReceta, alAbrir
     }
     const r = await guardarBache(base, region.moneda, {
       operacionId: abierto.operacionId, receta: actual, metricas, coccion: elegida, fecha: abierto.fecha,
-      hoy: hoyIso(), notas: abierto.notas, vistos,
+      hoy: hoyIso(), notas: abierto.notas, cerveceria: abierto.cerveceria, vistos,
     });
     setGuardando(false);
     if (r.que === "guardado") {

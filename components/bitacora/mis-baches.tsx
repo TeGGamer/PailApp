@@ -5,7 +5,7 @@ import { Archive, ArrowLeft } from "lucide-react";
 import type { BacheLocal } from "@/lib/almacen-baches";
 import { nuevoIdLocal } from "@/lib/almacen-insumos-propios";
 import {
-  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, borrarDetalle, comoFallo, conDato, DECIMALES,
+  abrirBorrador, alCambiarBaches, anotarDosCocciones, aniosDe, bacheDe, borrarDetalle, comoFallo, conDato, DECIMALES,
   editable, excesos, fechaCorta, filtrarBaches, guardarDetalle, leerBachesVisibles, nombreBache, ordenarBaches,
   ordenarInsumos, rebasar, sinGuardar, TEXTO_ESTADO, textoInsumo, textoLitros,
   type Borrador, type DatosDetalle, type Fallo,
@@ -141,13 +141,13 @@ export function MisBaches({ base }: { base: BaseLocal }) {
     if (!borrador) return;
     if (!porBorrar) return setPorBorrar(true);
     setOcupado(true);
-    const r = await borrarDetalle(base, region.moneda, borrador.localId, nuevoIdLocal());
+    const r = await borrarDetalle(base, region.moneda, borrador, nuevoIdLocal());
     setOcupado(false);
     if (r.que === "error") return setFallo(r);
     irA("lista");
   };
 
-  const bache = borrador ? baches?.find((b) => b.localId === borrador.localId) : undefined;
+  const bache = borrador && baches ? bacheDe(borrador, baches) : undefined;
   const excedido = borrador ? excesos(borrador.datos) : [];
   const fijo = !borrador || !editable(borrador.original.estado);
 
@@ -267,7 +267,12 @@ export function MisBaches({ base }: { base: BaseLocal }) {
             <ArrowLeft className="w-4 h-4" aria-hidden /> Volver a la lista
           </button>
 
-          {!bache && <p role="alert" className="th-aviso">Este bache ya no está en este equipo.</p>}
+          {!bache && (
+            <p role="alert" className="th-aviso">
+              Este bache ya no se ve aquí: cambió la cuenta o se borró en otra pestaña. Lo escrito no se guardó;
+              puedes copiarlo.
+            </p>
+          )}
           {bache && (
             <div>
               <h3 className="text-lg font-extrabold">{nombreBache(bache)} · {bache.nombreReceta}</h3>
