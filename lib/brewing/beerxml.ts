@@ -285,7 +285,8 @@ export function recetasDeBeerXml(xml: string, base?: RecetaCervecera, sello = Da
           // PPG = rendimiento × 46.2 (puntos de la sacarosa pura)
           ppg: rendimiento !== null && rendimiento > 0 ? redondear((rendimiento / 100) * 46.214, 1) : (cat?.ppg ?? 36),
           lovibond: redondear(lovibond, 1),
-          costoKgCop: cat?.costoKgCop ?? 0,
+          // Sin ficha se deja sin precio: normalizar lo pone en 0 y lo avisa.
+          costoKgCop: cat?.costoKgCop as number,
         },
       ];
     });
