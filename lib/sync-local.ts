@@ -500,6 +500,20 @@ export function descartar(base: BaseLocal, visto: Mostrado): Promise<Exclude<Res
 }
 
 /**
+ * «Volver a intentar» un alta que la nube rechazó: vuelve a la cola tal cual, con su mismo
+ * `operacionId`, así que si la nube ya la tenía no se duplica. El registro y lo de detrás no se tocan.
+ * Solo la llama la pantalla: nada la reintenta por su cuenta.
+ */
+export function volverAIntentar(base: BaseLocal, visto: Mostrado): Promise<Exclude<Resolucion, { motivo: string }>> {
+  return transaccion(base, ["baches", "cola", "cervecerias", "ajustes"], "readwrite", (filas) => {
+    const alta = loMostrado(filas, visto)?.abiertas[0];
+    if (alta?.accion !== "rpc" || alta.sincronizacion.estado !== "rechazada") return { que: "volver_a_mostrar" as const };
+    alta.sincronizacion = { estado: "pendiente" };
+    return { que: "resuelta" as const };
+  });
+}
+
+/**
  * `ya_no_esta`: el alta volvió a la cola y la nube contestará de nuevo. `cambio` y `movida` como en
  * la bajada.
  */

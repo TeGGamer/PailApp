@@ -15,7 +15,7 @@ import { deFilaBache, mismosOcho, type DatosEditables } from "../lib/nube/conver
 import type { FilaBache } from "../lib/nube/respuestas";
 import type { Sesion } from "../lib/nube/sesion";
 import { crearSincronizacion, type Candados } from "../lib/nube/sincronizar";
-import { descartar, resolver } from "../lib/sync-local";
+import { descartar, resolver, volverAIntentar } from "../lib/sync-local";
 import { baseEnMemoria } from "./base-en-memoria";
 import { CONFIG, nubeFalsa, type Peticion } from "./nube-falsa";
 
@@ -193,7 +193,10 @@ async function correr(semilla: number, pasos: number) {
         const r = await resolver(e.base, { localId, operaciones, revision }, eleccion, uuid());
         if (r.que === "no_se_puede") await resolver(e.base, { localId, operaciones, revision }, "nube", uuid());
         contar("conflictos resueltos");
-      } else if (sinc.estado === "rechazada" && mias.every((o) => o.accion !== "rpc")) {
+      } else if (sinc.estado === "rechazada" && mias[0].accion === "rpc") {
+        await volverAIntentar(e.base, { localId, operaciones });
+        contar("reintentados");
+      } else if (sinc.estado === "rechazada") {
         await descartar(e.base, { localId, operaciones });
         contar("descartados");
       } else if (sinc.estado === "posible_duplicado") {
@@ -343,14 +346,7 @@ async function correr(semilla: number, pasos: number) {
         const b = baches.find((x) => x.id === f.id) ?? baches.find((x) => x.localId === f.local_id);
         if (!b) return morir(`al final, el equipo ${n} no ve ${f.local_id}`);
         const mias = cola.filter((o) => o.localId === b.localId && abierta(o));
-        if (mias.length) {
-          // Un alta rechazada no tiene todavía qué contestarle (falta «Volver a intentar»).
-          if (mias[0].accion !== "rpc" || mias[0].sincronizacion.estado !== "rechazada") {
-            morir(`al final sigue abierta ${mias[0].accion} en ${mias[0].sincronizacion.estado}, equipo ${n}`);
-          }
-          contar("altas rechazadas sin salida");
-          continue;
-        }
+        if (mias.length) morir(`al final sigue abierta ${mias[0].accion} en ${mias[0].sincronizacion.estado}, equipo ${n}`);
         const distinto = TODOS.filter((c) => !igual(c, b, vista(f)));
         if (b.releer || b.id !== f.id || b.version !== f.version || b.origen?.revision !== f.revision || distinto.length) {
           morir(`al final, el equipo ${n} y la nube difieren en ${f.local_id}: ${distinto.join(", ")} v${b.version}/${f.version} ${b.id}/${f.id}`);
@@ -372,7 +368,7 @@ test("dos equipos con cortes: al final los dos ven lo mismo que la nube, sin per
   if (una) return;
   // Que no pase en verde por no haber hecho nada.
   for (const que of ["altas", "cambios que llegaron", "cortes", "respuestas perdidas", "conflictos resueltos",
-    "es otro", "es este", "descartados", "salidas", "restauraciones", "iguales a la nube"]) {
+    "es otro", "es este", "descartados", "reintentados", "salidas", "restauraciones", "iguales a la nube"]) {
     assert.ok(hubo[que] > 0, `no hubo ${que}: ${JSON.stringify(hubo)}`);
   }
   // Con tan pocos que casi no pasan, esas dos respuestas quedarían sin probar.
