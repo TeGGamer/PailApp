@@ -10,6 +10,7 @@ import { asegurarSinCuenta, CambioDeCuenta, leerCerveceriaVisible } from "../lib
 import { leerCola } from "../lib/almacen-insumos-propios";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import type { BaseLocal } from "../lib/db/base-local";
+import { salirLocal, terminarSalida } from "../lib/cuenta-local";
 import type { AjustesLocales, CerveceriaLocal, OperacionCola } from "../lib/db/tipos-bd";
 import { crearCuenta, ErrorCuenta, LIMITE_EPOCA_MS, type PasoEntrada } from "../lib/nube/cuenta";
 import { crearSesion, type Sesion } from "../lib/nube/sesion";
@@ -607,3 +608,63 @@ test("entrar con una salida a medias la termina sin cerrar la sesión nueva", as
   assert.equal(e.nube.a("/logout").length, 0);
   assert.deepEqual(await visibles(e.base), [e.pendiente]);
 });
+
+/* ───────── Una pestaña atrasada ───────── */
+
+for (const donde of ["la pregunta de los baches", "los nombres de su cervecería"]) {
+  test(`una pestaña vieja de Ana no cierra la sesión de Beto, que está en ${donde}`, async () => {
+    const e = equipo();
+    const deAna = e.nube.cerveceria(ANA);
+    if (donde.startsWith("la pregunta")) e.nube.cerveceria(BETO);
+    await bache(e.base);
+    await e.identificarse(ANA);
+    falta(await e.cuenta.responder(falta(await e.cuenta.entrar(), "son_de_aqui"), false), "nada");
+
+    const nueva = e.abrir();
+    await nueva.sesion.confirmarCodigo(BETO, CODIGO);
+    const paso = await nueva.cuenta.entrar();
+    assert.notEqual(paso.falta, "nada");
+    const guardada = e.almacen.getItem(CLAVE);
+
+    await assert.rejects(() => e.cuenta.salir(deAna.id), CambioDeCuenta);
+    assert.equal(e.almacen.getItem(CLAVE), guardada);
+    assert.equal(e.nube.a("/logout").length, 0);
+    // Beto sigue donde estaba.
+    const sigue = paso.falta === "nombres"
+      ? await nueva.cuenta.crear(paso.usuario, { nombre: "B", nombrePersona: "Beto" })
+      : paso;
+    falta(await nueva.cuenta.responder(falta(sigue, "son_de_aqui"), true), "nada");
+  });
+}
+
+test("volver a pulsar «Salir» termina una salida a medias", async () => {
+  const e = await conDosBaches();
+  await e.abrir(e.base, { cerrarSesion: async () => { throw new Error("corte"); } })
+    .cuenta.salir(e.clave).catch(() => {});
+  assert.equal(ajustes(e.base).saliendo, true);
+  assert.deepEqual(await e.cuenta.salir(e.clave), { quitados: 0, ocultos: 0 });
+  assert.deepEqual([ajustes(e.base).saliendo, e.almacen.datos.size], [false, 0]);
+});
+
+for (const paso of ["entrar", "alAbrir"] as const) {
+  test(`si otra pestaña termina la salida anterior cuando ${paso} la iba a hacer, no es un error`, async () => {
+    const e = await conDosBaches();
+    e.nube.cerveceria(BETO);
+    await e.identificarse(BETO);
+    let n = 0;
+    const base: BaseLocal = {
+      ejecutar: async (...x: Parameters<BaseLocal["ejecutar"]>) => {
+        const resultado = await e.base.ejecutar(...x);
+        // Entre mirar qué quedó a medias y terminarlo.
+        if (++n === 1) {
+          await salirLocal(e.base, e.clave, undefined);
+          await terminarSalida(e.base);
+        }
+        return resultado;
+      },
+    };
+    const app = e.abrir(base);
+    if (paso === "entrar") falta(await app.cuenta.entrar(), "nada");
+    else assert.deepEqual(await app.cuenta.alAbrir(), { que: "entrada_a_medias" });
+  });
+}

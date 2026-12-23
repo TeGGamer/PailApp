@@ -80,13 +80,16 @@ function deSesion(sesion: SesionDeLibreria, aviso: string | null = null): Sesion
 }
 
 /**
- * Ante un rechazo que no sea de red, la librería borra la sesión. Al renovar, pedir calma, agotar el
- * tiempo o responder algo que no es JSON (el portal de un wifi) no dice que la sesión no sirva.
+ * Ante un rechazo que no sea de red, la librería borra la sesión. Al renovar, no dicen que la sesión no
+ * sirva: pedir calma, agotar el tiempo, fallar el servidor, responder algo que no es JSON (el portal de
+ * un wifi) o contestar bien sin traer sesión.
  */
 async function noEsRechazo(respuesta: Response): Promise<boolean> {
-  if (respuesta.ok) return false;
-  if (respuesta.status === 408 || respuesta.status === 429) return true;
-  return respuesta.clone().json().then(() => false, () => true);
+  const { ok, status } = respuesta;
+  if (status === 408 || status === 429 || status >= 500) return true;
+  const cuerpo: unknown = await respuesta.clone().json().catch(() => undefined);
+  if (cuerpo === undefined) return true;
+  return ok && !(cuerpo as { access_token?: unknown } | null)?.access_token;
 }
 
 export function crearSesion({
@@ -95,7 +98,8 @@ export function crearSesion({
   limiteMs = LIMITE_SESION_MS, limitePeticionMs = LIMITE_PETICION_SESION_MS, pausaMs = PAUSA_TRAS_429_MS,
 }: DependenciasSesion) {
   const oyentes = new Set<() => void>();
-  let abierto: Promise<{ cliente: GoTrueClient; apagar: () => Promise<void> }> | null = null;
+  let libreria: ReturnType<typeof cargar> | null = null;
+  let abierto: { cliente: GoTrueClient; apagar: () => Promise<void> } | null = null;
   let cerrando = false;
   // Va atada al pedido, que lleva la llave de renovación: otra sesión no la hereda.
   let frenada = { pedido: "", hasta: 0 };
@@ -120,8 +124,7 @@ export function crearSesion({
     return respuesta;
   };
 
-  async function crear({ url, llave }: ConfigNube) {
-    const { GoTrueClient: Cliente } = await cargar();
+  function crear({ url, llave }: ConfigNube, Cliente: typeof GoTrueClient) {
     // Un cliente desechado puede tener peticiones en vuelo: ya no lee ni escribe.
     let vivo = true;
     const cliente = new Cliente({
@@ -143,14 +146,27 @@ export function crearSesion({
     return { cliente, apagar: async () => { vivo = false; await cliente.dispose(); } };
   }
 
+  /**
+   * Carga la librería dentro del límite. Si no llega, la siguiente vez se pide otra vez, y con la que
+   * llegue tarde no se crea ningún cliente: nada lee ni escribe.
+   */
   async function abrir() {
     if (!config) throw new ErrorSesion("apagada");
-    abierto ??= crear(config);
-    try {
-      return await abierto;
-    } catch {
-      abierto = null;
+    if (abierto) return abierto;
+    const carga = (libreria ??= cargar());
+    const { GoTrueClient: Cliente } = await conLimite(carga, limiteMs).catch(() => {
+      if (libreria === carga) libreria = null;
       throw new ErrorSesion("sin_red");
+    });
+    return (abierto ??= crear(config, Cliente));
+  }
+
+  /** Quién está en la sesión guardada; null si no hay o no se puede leer. */
+  function usuarioGuardado(): string | null {
+    try {
+      return (JSON.parse(almacen.getItem(PREFIJO_SESION) ?? "null") as SesionDeLibreria | null)?.user?.id ?? null;
+    } catch {
+      return null;
     }
   }
 
@@ -161,14 +177,20 @@ export function crearSesion({
     return null;
   }
 
-  const aTiempo = <T>(promesa: Promise<T>) =>
-    conLimite(promesa, limiteMs).catch(() => { throw new ErrorSesion("sin_red"); });
+  /** Un solo límite para cargar la librería y usarla: `usar` recibe lo que quede. */
+  async function conCliente<T>(usar: (cliente: GoTrueClient, queda: number) => Promise<T>): Promise<T> {
+    const hasta = Date.now() + limiteMs;
+    const { cliente } = await abrir();
+    return usar(cliente, Math.max(0, hasta - Date.now()));
+  }
+
+  const aTiempo = <T>(promesa: Promise<T>, ms: number) =>
+    conLimite(promesa, ms).catch(() => { throw new ErrorSesion("sin_red"); });
 
   /** `null` solo si no hay sesión. Si no se pudo saber (sin red, tiempo agotado), lanza. */
   async function obtenerSesion(): Promise<SesionActual | null> {
     if (!config) return null;
-    const { cliente } = await abrir();
-    const { data, error } = await aTiempo(cliente.getSession());
+    const { data, error } = await conCliente((cliente, queda) => aTiempo(cliente.getSession(), queda));
     return leida(data.session, error);
   }
 
@@ -178,8 +200,7 @@ export function crearSesion({
     /** Para el 401: se llama una vez. */
     async renovar(): Promise<SesionActual | null> {
       if (!config) return null;
-      const { cliente } = await abrir();
-      const { data, error } = await aTiempo(cliente.refreshSession());
+      const { data, error } = await conCliente((cliente, queda) => aTiempo(cliente.refreshSession(), queda));
       // Otra pestaña la renovó primero: vale la que dejó guardada.
       if (error?.name === "AuthRefreshDiscardedError") return obtenerSesion();
       return leida(data.session, error);
@@ -212,18 +233,24 @@ export function crearSesion({
     /** Solo en este equipo, y también sin red: al volver no queda sesión guardada. */
     async cerrarSesion(): Promise<void> {
       cerrando = true;
+      const era = usuarioGuardado();
       try {
-        const { cliente, apagar } = await abrir();
-        // Por defecto la librería cierra todos los dispositivos.
-        await conLimite(cliente.signOut({ scope: "local" }), limiteMs).catch(() => {});
-        abierto = null;
-        await apagar();
+        await conCliente(async (cliente, queda) => {
+          const usado = abierto!;
+          // Por defecto la librería cierra todos los dispositivos.
+          await conLimite(cliente.signOut({ scope: "local" }), queda).catch(() => {});
+          abierto = null;
+          await usado.apagar();
+        });
       } catch {
         // Apagada o sin librería que la cierre: abajo se quita igual.
       } finally {
         cerrando = false;
       }
-      // Sin red la librería puede no quitarla, o seguir intentando.
+      // Sin red la librería puede no quitarla, o seguir intentando. Si mientras tanto entró otra
+      // persona, la suya se queda.
+      const hay = usuarioGuardado();
+      if (hay !== null && hay !== era) return;
       for (const clave of [PREFIJO_SESION, `${PREFIJO_SESION}-user`]) almacen.removeItem(clave);
     },
 

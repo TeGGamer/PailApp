@@ -236,6 +236,13 @@ for (const [caso, respuesta] of [
   ["la página 403 de un wifi", () => new Response("<html>entra aquí</html>", { status: 403 })],
   ["un 400 que no es JSON", () => new Response("Bad Request", { status: 400 })],
   ["un 511 que no es JSON", () => new Response("<html></html>", { status: 511 })],
+  ["un 505", () => json({ msg: "x" }, 505)],
+  ["un 511", () => json({ msg: "x" }, 511)],
+  ["un 540 (proyecto en pausa)", () => json({ message: "Project paused" }, 540)],
+  ["un 544", () => json({ message: "timeout" }, 544)],
+  ["un 200 con JSON de otro", () => json({ ok: true })],
+  ["un 200 con una lista", () => json([])],
+  ["un 200 con null", () => json(null)],
 ] as const) {
   test(`3 · ${caso} al renovar es falta de red: la sesión sigue y no se avisa`, async () => {
     const { almacen, nube, otra, llave } = await dentro();
@@ -262,15 +269,16 @@ test("un 429 al renovar con la llave todavía buena: sin_red, y la sesión sigue
   assert.equal((await sesion.obtenerSesion())!.llave, llave);
 });
 
-for (const [caso, estado, codigo] of [
-  ["revocada", 403, "session_not_found"],
-  ["con la llave ya usada", 400, "refresh_token_already_used"],
-  ["que el servidor no conoce", 400, "refresh_token_not_found"],
+for (const [caso, estado, cuerpo] of [
+  ["revocada", 403, { code: 403, error_code: "session_not_found", msg: "x" }],
+  ["con la llave ya usada", 400, { code: 400, error_code: "refresh_token_already_used", msg: "x" }],
+  ["que el servidor no conoce", 400, { code: 400, error_code: "refresh_token_not_found", msg: "x" }],
+  ["con la llave pública rechazada", 401, { message: "Invalid API key" }],
 ] as const) {
   test(`una sesión ${caso} sí se cierra: queda en null y se avisa`, async () => {
     const { almacen, nube, otra } = await dentro();
     vencer(almacen);
-    nube.interceptar = () => json({ code: estado, error_code: codigo, msg: "x" }, estado);
+    nube.interceptar = () => json(cuerpo, estado);
     const nueva = otra();
     let avisos = 0, quitado = 0;
     nueva.alPerderLaSesion(() => { avisos++; });
@@ -487,3 +495,127 @@ for (const [caso, preparar] of [
     assert.equal(await otra().obtenerSesion(), null);
   });
 }
+
+/* ───────── La librería que no termina de cargar ───────── */
+
+/** Una carga que no llega hasta llamar `soltar`; las siguientes llegan bien. */
+function cargaColgada() {
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => { soltar = r; });
+  const cuenta = { cargas: 0 };
+  const cargar = async () => {
+    if (!cuenta.cargas++) await espera;
+    return import("@supabase/auth-js");
+  };
+  return { cargar, cuenta, soltar: () => soltar() };
+}
+
+for (const paso of ["obtenerSesion", "renovar", "pedirCodigo", "confirmarCodigo"] as const) {
+  test(`con la librería sin cargar, ${paso} no se queda esperando, y la que llega tarde no hace nada`,
+    { timeout: 3_000 }, async () => {
+      const { cargar, cuenta, soltar } = cargaColgada();
+      const { sesion, almacen, nube } = montar({ cargar });
+      almacen.setItem(CLAVE, JSON.stringify(nube.sesionPara(CORREO)));
+      vencer(almacen);
+      const llamar = async () => {
+        if (paso === "obtenerSesion") await sesion.obtenerSesion();
+        else if (paso === "renovar") await sesion.renovar();
+        else if (paso === "pedirCodigo") await sesion.pedirCodigo(CORREO);
+        else await sesion.confirmarCodigo(CORREO, CODIGO);
+      };
+      const antes = Date.now();
+      await assert.rejects(llamar, esTipo("sin_red"));
+      assert.ok(Date.now() - antes < 1_000);
+      let usos = 0;
+      const { getItem, setItem, removeItem } = almacen;
+      Object.assign(almacen, {
+        getItem: (c: string) => { usos++; return getItem(c); },
+        setItem: (c: string, v: string) => { usos++; setItem(c, v); },
+        removeItem: (c: string) => { usos++; removeItem(c); },
+      });
+      soltar();
+      await pausa(80);
+      assert.deepEqual([usos, nube.peticiones.length], [0, 0]);
+      // El siguiente intento vuelve a cargar.
+      await llamar();
+      assert.equal(cuenta.cargas, 2);
+    });
+}
+
+for (const [caso, ahora, queda] of [
+  ["no cambió nada", null, false],
+  ["entró otra persona", "beto@ejemplo.co", true],
+  ["lo guardado no se puede leer", "{roto", false],
+] as const) {
+  test(`cerrar con la librería colgada, y mientras tanto ${caso}: ${queda ? "se conserva" : "se quita"}`,
+    { timeout: 3_000 }, async () => {
+      const { cargar } = cargaColgada();
+      const { sesion, almacen, nube } = montar({ cargar });
+      almacen.setItem(CLAVE, JSON.stringify(nube.sesionPara(CORREO)));
+      const antes = Date.now();
+      const cerrando = sesion.cerrarSesion();
+      if (ahora) almacen.setItem(CLAVE, ahora === "{roto" ? ahora : JSON.stringify(nube.sesionPara(ahora)));
+      const esperado = queda ? almacen.getItem(CLAVE) : null;
+      await cerrando;
+      assert.ok(Date.now() - antes < 1_000);
+      assert.equal(almacen.getItem(CLAVE), esperado);
+    });
+}
+
+test("la sesión que aparece mientras se cierra sin ninguna guardada se conserva", { timeout: 3_000 }, async () => {
+  const { cargar } = cargaColgada();
+  const { sesion, almacen, nube } = montar({ cargar });
+  const cerrando = sesion.cerrarSesion();
+  almacen.setItem(CLAVE, JSON.stringify(nube.sesionPara(CORREO)));
+  await cerrando;
+  assert.ok(almacen.getItem(CLAVE));
+});
+
+test("la salida de Ana no borra la sesión con la que Beto entró mientras tanto", async () => {
+  const { sesion, nube, almacen, otra } = await dentro({ limiteMs: 300 });
+  nube.interceptar = (p) => (p.ruta.endsWith("/logout") ? new Promise<Response>(() => {}) : undefined);
+  const cerrando = sesion.cerrarSesion();
+  await pausa(60);
+  assert.equal(almacen.datos.size, 0);
+  const beto = await otra().confirmarCodigo("beto@ejemplo.co", CODIGO);
+  await cerrando;
+  assert.equal((await otra().obtenerSesion())!.llave, beto.llave);
+});
+
+for (const paso of ["obtenerSesion", "renovar", "cerrarSesion"] as const) {
+  test(`cargar la librería y ${paso} comparten un solo límite`, { timeout: 3_000 }, async () => {
+    const { sesion, almacen, nube } = montar({
+      limiteMs: 400, limitePeticionMs: 5_000,
+      cargar: async () => { await pausa(300); return import("@supabase/auth-js"); },
+    });
+    almacen.setItem(CLAVE, JSON.stringify(nube.sesionPara(CORREO)));
+    if (paso !== "cerrarSesion") vencer(almacen);
+    nube.interceptar = () => new Promise<Response>(() => {});
+    const antes = Date.now();
+    await sesion[paso]().catch(() => {});
+    assert.ok(Date.now() - antes < 600, String(Date.now() - antes));
+  });
+}
+
+/* ───────── La dirección de la página ───────── */
+
+test("la sesión que viene en la dirección no se usa", async () => {
+  const { sesion, nube, almacen } = montar();
+  const ajena = nube.sesionPara("otro@ejemplo.co");
+  const antes = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const hash = `#access_token=${ajena.access_token}&refresh_token=${ajena.refresh_token}&expires_in=3600&token_type=bearer`;
+  const ventana = Object.assign(new EventTarget(), {
+    location: { hash: "", href: `https://app.local/${hash}` }, history: { replaceState() {}, state: null },
+  });
+  Object.assign(globalThis, { window: ventana, document: { visibilityState: "hidden" } });
+  try {
+    nube.interceptar = (p) => (p.ruta.endsWith("/user") ? json(ajena.user) : undefined);
+    assert.equal(await sesion.obtenerSesion(), null);
+    assert.equal(almacen.datos.size, 0);
+    await sesion.cerrarSesion();
+  } finally {
+    if (antes) Object.defineProperty(globalThis, "window", antes);
+    else delete (globalThis as { window?: unknown }).window;
+    delete (globalThis as { document?: unknown }).document;
+  }
+});

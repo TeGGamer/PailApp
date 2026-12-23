@@ -172,7 +172,7 @@ export function crearCuenta({
 
     /**
      * `clave` es la cervecería que se está viendo, o null si todavía no hay ninguna abierta. Si no es
-     * la activa, no se sale ni se cierra la sesión.
+     * la activa, no se sale ni se cierra la sesión. Una salida a medias sí se termina.
      */
     async salir(clave: string | null): Promise<ResultadoSalida> {
       let epoca: string | null | undefined;
@@ -191,7 +191,7 @@ export function crearCuenta({
       } finally {
         esperando = false;
       }
-      const resultado = await salirLocal(base, clave ?? "", epoca);
+      const resultado = await salirLocal(base, clave ?? "", epoca, clave !== null);
       await sesion.cerrarSesion();
       await terminarSalida(base);
       return resultado;

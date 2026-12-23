@@ -577,3 +577,15 @@ test("18 · copia de antes de entrar: lo que pasó a una cuenta no se le ofrece 
   await guardarCerveceria(base, fila("c-b"), BETO);
   assert.deepEqual(await bachesPorPreguntar(base, "c-b"), []);
 });
+
+test("con `exigirAbierta`, salir sin ninguna abierta es cambio de cuenta, salvo salida a medias", async () => {
+  const base = baseEnMemoria();
+  await entrar(base, "c-a");
+  await salirLocal(base, "c-a", undefined, true);
+  assert.deepEqual(await salirLocal(base, "c-a", undefined, true), { quitados: 0, ocultos: 0 });
+  await terminarSalida(base);
+  const antes = foto(base);
+  await assert.rejects(() => salirLocal(base, "c-a", undefined, true), CambioDeCuenta);
+  assert.deepEqual(await salirLocal(base, "c-a", undefined), { quitados: 0, ocultos: 0 });
+  assert.equal(foto(base), antes);
+});
