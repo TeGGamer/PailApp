@@ -11,7 +11,7 @@ import { baseConSinCuenta, type BaseEnMemoria } from "./base-en-memoria";
 import { ID_RECETA_INICIAL } from "../lib/brewing/receta-nueva";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import {
-  borrarBache, buscarBachesParecidos, cambiarBache, confirmarBacheDistinto, enlazarBacheExistente, leerBaches,
+  borrarBache, buscarBachesParecidos, cambiarBache, confirmarBacheDistinto, leerBaches,
   PosibleDuplicado, registrarBache, type EntradaBache,
 } from "../lib/almacen-baches";
 import type { ParamsRegistrarBache } from "../lib/db/tipos-bd";
@@ -205,51 +205,10 @@ test("es otro reenvía con el mismo operacionId y suma los candidatos sin repeti
   await assert.rejects(() => confirmarBacheDistinto(ctx, "alta"), /duplicado/);
 });
 
-test("es este no se reenvía, queda en la cola y conserva notas y mediciones", async () => {
-  const ctx = contexto();
-  const bache = await registrarBache(ctx, { ...base, notasProceso: "Hervor largo", notasCata: "Seca" }, "alta");
-  await registrarResultado(ctx, "alta", { estado: "posible_duplicado", candidatos: [candidato("s1")] });
-  await enlazarBacheExistente(ctx, "alta", "s1");
-  assert.deepEqual(await operacionesPendientes(ctx), []);
-  assert.equal((await operacion(ctx, "alta")).sincronizacion.estado, "sincronizado");
-  assert.deepEqual(await leerBaches(ctx), [{ ...bache, id: "s1" }]);
-  assert.equal(await registrarResultado(ctx, "alta", { estado: "pendiente" }), false);
-  await assert.rejects(() => enlazarBacheExistente(ctx, "alta", "s1"), /duplicado/);
-});
-
-test("es este rechaza un batchId que no está entre los candidatos", async () => {
-  const ctx = contexto();
-  await trabar(ctx, "alta", "s1");
-  const antes = claves(ctx);
-  for (const batchId of ["ajeno", ""]) {
-    await assert.rejects(() => enlazarBacheExistente(ctx, "alta", batchId), /candidatos/);
-  }
-  assert.deepEqual(claves(ctx), antes);
-});
-
-test("es este nunca apunta dos baches locales al mismo del servidor, tampoco uno dado de baja", async () => {
-  const ctx = contexto();
-  const a = await trabar(ctx, "a", "s1");
-  await enlazarBacheExistente(ctx, "a", "s1");
-  await trabar(ctx, "b", "s1");
-  let antes = claves(ctx);
-  await assert.rejects(() => enlazarBacheExistente(ctx, "b", "s1"), /otro bache/);
-  assert.deepEqual(claves(ctx), antes);
-  await borrarBache(ctx, a.localId);
-  antes = claves(ctx);
-  await assert.rejects(() => enlazarBacheExistente(ctx, "b", "s1"), /otro bache/);
-  assert.deepEqual(claves(ctx), antes);
-});
-
-test("es este no enlaza un registro dado de baja: la baja en cola no llega al bache ajeno", async () => {
+test("es otro vale con el bache dado de baja: sube el alta y después su propia baja", async () => {
   const ctx = contexto();
   const bache = await trabar(ctx, "alta", "s1");
   await borrarBache(ctx, bache.localId, "baja");
-  const antes = claves(ctx);
-  await assert.rejects(() => enlazarBacheExistente(ctx, "alta", "s1"), /baja/);
-  assert.deepEqual(claves(ctx), antes);
-  assert.equal(((await operacion(ctx, "baja")).payload as { id: string }).id, "");
-  // «Es otro» sí vale: sube el alta y después su propia baja.
   await confirmarBacheDistinto(ctx, "alta");
   assert.deepEqual((await operacionesPendientes(ctx)).map((o) => o.operacionId), ["alta", "baja"]);
   assert.ok((await leerBaches(ctx, true))[0].deletedAt);
@@ -276,26 +235,8 @@ test("solo se resuelve una operación de bache en posible_duplicado y de esta ce
   ] as const) {
     await abrirCuenta(ctx.base, quien === b ? "local-b" : null);
     await assert.rejects(() => confirmarBacheDistinto(quien, id), /duplicado/, `es otro ${id}`);
-    await assert.rejects(() => enlazarBacheExistente(quien, id, "s1"), /duplicado/, `es este ${id}`);
   }
   assert.deepEqual(claves(ctx), antes);
-});
-
-test("es este pasa el id a los cambios posteriores del mismo bache, que siguen pendientes", async () => {
-  const ctx = contexto();
-  const otro = await registrarBache(ctx, base, "otro-alta");
-  await cambiarBache(ctx, otro.localId, { notasCata: "Otro" }, "otro-cambio");
-  const bache = await trabar(ctx, "alta", "s1");
-  await cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
-  await cambiarBache(ctx, otro.localId, { notasCata: "Otro más" }, "otro-despues");
-  await enlazarBacheExistente(ctx, "alta", "s1");
-  assert.equal(((await operacion(ctx, "otro-despues")).payload as { id: string }).id, "");
-  assert.equal(((await operacion(ctx, "cambio")).payload as { id: string }).id, "s1");
-  assert.equal((await operacion(ctx, "cambio")).sincronizacion.estado, "pendiente");
-  assert.equal(((await operacion(ctx, "otro-cambio")).payload as { id: string }).id, "");
-  const registro = (await leerBaches(ctx)).find((x) => x.localId === bache.localId)!;
-  assert.equal(registro.id, "s1");
-  assert.equal(registro.notasCata, "Seca");
 });
 
 test("si falla la segunda escritura, las dos tablas quedan como estaban", async () => {
@@ -304,8 +245,6 @@ test("si falla la segunda escritura, las dos tablas quedan como estaban", async 
   const antes = claves(ctx);
   ctx.base.fallarAlPoner("cola");
   await assert.rejects(() => confirmarBacheDistinto(ctx, "alta"), { motivo: "sin_espacio" });
-  assert.deepEqual(claves(ctx), antes);
-  await assert.rejects(() => enlazarBacheExistente(ctx, "alta", "s1"), { motivo: "sin_espacio" });
   assert.deepEqual(claves(ctx), antes);
 });
 
@@ -379,10 +318,9 @@ function retocar(ctx: Contexto, tabla: "cola" | "baches", cambio: (filas: Fila[]
   ctx.base.retocar<Fila>(tabla, cambio);
 }
 
-async function rechazaLasDos(ctx: Contexto, operacionId: string, batchId: string) {
+async function rechazaLasDos(ctx: Contexto, operacionId: string) {
   const antes = claves(ctx);
   await assert.rejects(() => confirmarBacheDistinto(ctx, operacionId), /alta/);
-  await assert.rejects(() => enlazarBacheExistente(ctx, operacionId, batchId), /alta/);
   assert.deepEqual(claves(ctx), antes);
 }
 
@@ -391,23 +329,23 @@ test("un cambio en posible_duplicado no se resuelve como si fuera el alta", asyn
   const bache = await registrarBache(ctx, base, "alta");
   await cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
   await registrarResultado(ctx, "cambio", { estado: "posible_duplicado", candidatos: [candidato("s2")] });
-  await rechazaLasDos(ctx, "cambio", "s2");
+  await rechazaLasDos(ctx, "cambio");
 });
 
-test("después de enlazar, un cambio en posible_duplicado no mueve el bache a otro", async () => {
+test("con el bache ya enlazado, un cambio en posible_duplicado no lo mueve a otro", async () => {
   const ctx = contexto();
   const bache = await trabar(ctx, "alta", "s1");
-  await enlazarBacheExistente(ctx, "alta", "s1");
+  retocar(ctx, "baches", (filas) => { filas[0].id = "s1"; });
   await cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
   await registrarResultado(ctx, "cambio", { estado: "posible_duplicado", candidatos: [candidato("s2")] });
-  await rechazaLasDos(ctx, "cambio", "s2");
+  await rechazaLasDos(ctx, "cambio");
 });
 
 test("un alta cuyo registro ya tiene id del servidor no se vuelve a resolver", async () => {
   const ctx = contexto();
   await trabar(ctx, "alta", "s2");
   retocar(ctx, "baches", (filas) => { filas[0].id = "s1"; });
-  await rechazaLasDos(ctx, "alta", "s2");
+  await rechazaLasDos(ctx, "alta");
 });
 
 test("es otro marca confirmadoDistinto en un alta normal, sin candidatos locales", async () => {
@@ -417,15 +355,6 @@ test("es otro marca confirmadoDistinto en un alta normal, sin candidatos locales
   await registrarResultado(ctx, "alta", { estado: "posible_duplicado", candidatos: [candidato("s1")] });
   await confirmarBacheDistinto(ctx, "alta");
   assert.equal(((await operacion(ctx, "alta")).payload as ParamsRegistrarBache).confirmadoDistinto, true);
-});
-
-test("es este no pisa el id de una operación posterior que ya lo trae", async () => {
-  const ctx = contexto();
-  const bache = await trabar(ctx, "alta", "s1");
-  await cambiarBache(ctx, bache.localId, { notasCata: "Seca" }, "cambio");
-  retocar(ctx, "cola", (filas) => { filas.find((o) => o.operacionId === "cambio")!.payload.id = "previo"; });
-  await enlazarBacheExistente(ctx, "alta", "s1");
-  assert.equal(((await operacion(ctx, "cambio")).payload as { id: string }).id, "previo");
 });
 
 test("cultivos, libres y adiciones copian solo sus campos: un costo de más no llega a la línea", async () => {

@@ -1,10 +1,12 @@
 /**
- * Bajar los baches de la nube (spec `ola2-sincronizar` 6b; contrato `ola2-cuenta-sync` §4). Pide y
- * comprueba; lo que se guarda lo guarda `sync-local`. Cuándo corre no está aquí.
+ * Leer los baches de la nube: la bajada (spec `ola2-sincronizar` 6b; contrato `ola2-cuenta-sync` §4) y
+ * «es este» (§5), que necesita la fila entera del candidato. Pide y comprueba; lo que se guarda lo
+ * guarda `sync-local`. Cuándo corre no está aquí.
  */
 import type { BaseLocal } from "../db/base-local";
 import {
-  anotarArchivada, estadoBajada, guardarPagina, guardarRelectura, ponerEpoca, porReleer, type Bajada,
+  anotarArchivada, enlazar, estadoBajada, guardarPagina, guardarRelectura, ponerEpoca, porReleer,
+  type Bajada, type Enlace,
 } from "../sync-local";
 import type { ClienteNube, DatosContexto } from "./cliente";
 import { crearPedirComo, motivoDeCorte, type DependenciasPedir } from "./pedir";
@@ -33,6 +35,11 @@ export type ResultadoBajada =
   };
 
 type Parada = Extract<ResultadoBajada, { que: "parar" }>;
+
+export type ResultadoEsEste =
+  | { que: Exclude<Enlace, "cambio" | "movida"> }
+  | { que: "sin_cuenta" }
+  | Parada;
 
 class Alto extends Error {
   constructor(readonly parada: Parada) {
@@ -159,7 +166,28 @@ export function crearBajada({ base, ...dependencias }: DependenciasPedir & { bas
     return { que: "completa" };
   }
 
-  async function correr(trabajo: (cuenta: Bajada) => Promise<ResultadoBajada>): Promise<ResultadoBajada> {
+  async function esEsteDe(inicio: Bajada, operacionId: string, batchId: string): Promise<ResultadoEsEste> {
+    // A quien sacaron el candidato «no le aparece», y su alta volvería a la cola para ser rechazada.
+    await exigirMiembro(inicio);
+    for (let descartadas = 0; descartadas < MAX_DESCARTADAS; descartadas++) {
+      const cuenta = await estadoBajada(base);
+      if (cuenta?.activa !== inicio.activa) throw parar("cambio_cuenta");
+      const [fila] = await completar(cuenta, await leerBaches(cuenta, [["id", "eq", batchId]], false));
+      const epoca = await leerEpoca(cuenta);
+      if (epoca !== cuenta.epoca) {
+        if (await ponerEpoca(base, cuenta, epoca) === "cambio") throw parar("cambio_cuenta");
+        continue;
+      }
+      const que = await enlazar(base, cuenta, operacionId, batchId, fila ?? null);
+      if (que === "cambio") throw parar("cambio_cuenta");
+      if (que !== "movida") return { que };
+    }
+    throw parar("nube", "no_se_asienta");
+  }
+
+  async function correr<T>(
+    trabajo: (cuenta: Bajada) => Promise<T>
+  ): Promise<T | Parada | { que: "sin_cuenta" }> {
     const cuenta = await estadoBajada(base);
     if (!cuenta) return { que: "sin_cuenta" };
     try {
@@ -175,6 +203,9 @@ export function crearBajada({ base, ...dependencias }: DependenciasPedir & { bas
   return {
     /** Todo lo que cambió desde la última vez, página por página, hasta una vacía. */
     bajar: () => correr(todo),
+    /** «Es este»: el candidato de un posible duplicado es el mismo bache. Necesita red. */
+    esEste: (operacionId: string, batchId: string) =>
+      correr((cuenta) => esEsteDe(cuenta, operacionId, batchId)),
     /** Los marcados con `releer` que ya no tienen nada sin cerrar, uno por uno por su `id`. */
     releer: () => correr(releerTodo),
   };
