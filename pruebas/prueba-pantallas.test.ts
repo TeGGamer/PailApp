@@ -36,7 +36,10 @@ function ventanaFalsa(dejaCambiar = true) {
     },
     cmp: () => 0,
   };
-  const ventana: Record<string, unknown> = {};
+  class Canal {
+    constructor(public name: string) {}
+  }
+  const ventana: Record<string, unknown> = { BroadcastChannel: Canal };
   for (const [nombre, valor] of [["localStorage", "REAL"], ["sessionStorage", "REAL"], ["indexedDB", real]] as const) {
     Object.defineProperty(ventana, nombre, { configurable: true, get: () => valor });
   }
@@ -55,6 +58,9 @@ test("aislar: nada de la app llega a lo real", async () => {
   assert.deepEqual(abiertas, ["taphaus_prueba_pantallas", "taphaus_prueba_otra"]);
   assert.ok(borradas.every((n) => n.startsWith("taphaus_prueba_")), JSON.stringify(borradas));
   assert.equal(nombreDePrueba("taphaus_bitacora_local"), "taphaus_prueba_pantallas");
+  // La librería de la sesión abre un canal entre pestañas: el de la prueba no es el de la app.
+  const Canal = (ventana as unknown as { BroadcastChannel: typeof BroadcastChannel }).BroadcastChannel;
+  assert.equal(new Canal("taphaus_sesion").name, "taphaus_prueba_taphaus_sesion");
 });
 
 test("aislar: si el navegador no deja cambiarlo, no se sigue", async () => {

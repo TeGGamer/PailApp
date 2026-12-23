@@ -1,6 +1,6 @@
 /**
  * La app de verdad, sin tocar nada de verdad: antes de cargarla se cambian `localStorage`,
- * `sessionStorage` e `indexedDB` de la ventana. Todo lo de memoria se pierde al recargar y la base de
+ * `sessionStorage`, `indexedDB` y `BroadcastChannel` de la ventana. Todo lo de memoria se pierde al recargar y la base de
  * prueba se borra al entrar, así que recargar es «empezar de cero».
  */
 export const NOMBRE_PRUEBA = "taphaus_prueba_pantallas";
@@ -35,10 +35,22 @@ export async function aislar(ventana: Window) {
     deleteDatabase: (nombre: string) => real.deleteDatabase(nombreDePrueba(nombre)),
     cmp: (a: unknown, b: unknown) => real.cmp(a, b),
   };
-  for (const [nombre, valor] of [["localStorage", local], ["sessionStorage", sesion], ["indexedDB", fabrica]] as const) {
+  // Los canales también: la librería de la sesión avisa a las otras pestañas del mismo origen.
+  const Real = (ventana as Window & typeof globalThis).BroadcastChannel;
+  const canal = Real && class extends Real {
+    constructor(nombre: string) {
+      super(nombreDePrueba(nombre));
+    }
+  };
+  const cambios = [
+    ["localStorage", local], ["sessionStorage", sesion], ["indexedDB", fabrica], ["BroadcastChannel", canal],
+  ] as const;
+  for (const [nombre, valor] of cambios) {
     Object.defineProperty(ventana, nombre, { configurable: true, get: () => valor });
     // Sin esto no se carga la app: antes nada que escribir en lo real.
-    if (ventana[nombre] !== (valor as unknown)) throw new Error("Este navegador no deja aislar la prueba. No se abre nada.");
+    if ((ventana as unknown as Record<string, unknown>)[nombre] !== valor) {
+      throw new Error("Este navegador no deja aislar la prueba. No se abre nada.");
+    }
   }
   await new Promise<void>((resolve, reject) => {
     const pedido = real.deleteDatabase(NOMBRE_PRUEBA);
