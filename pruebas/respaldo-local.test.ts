@@ -768,3 +768,26 @@ test("si el bache ya bajó de la nube a la cuenta, la copia vieja «sin cuenta»
   await restaurarLocal(b.base, copia);
   assert.equal(b.base.filas("baches").length, 1);
 });
+
+test("los topes al restaurar son los de registrar: lo que no subiría nunca no entra", async () => {
+  const a = await equipo();
+  await lleno(a);
+  const copia = await archivo(a.base);
+  const casos: [string, (b: any, v: any) => void, unknown, unknown][] = [
+    ["cantidad", (b, v) => { b.insumos[0].cantidad = v; }, 0.00005, 0.00004],
+    ["nombreReceta", (b, v) => { b.nombreReceta = v; }, "🍺".repeat(200), "x".repeat(201)],
+    ["estiloNombre", (b, v) => { b.estiloNombre = v; }, "🍺".repeat(120), "x".repeat(121)],
+    ["estiloId", (b, v) => { b.estiloId = v; }, "x".repeat(80), "x".repeat(81)],
+    ["recipeLocalId", (b, v) => { b.recipeLocalId = v; }, "x".repeat(100), "x".repeat(101)],
+    ["coccionLocalId", (b, v) => { b.coccionLocalId = v; }, "x".repeat(100), "x".repeat(101)],
+    ["insumoCatalogoId", (b, v) => { b.insumos[0].insumoCatalogoId = v; }, "x".repeat(100), "x".repeat(101)],
+  ];
+  for (const [campo, poner, cabe, noCabe] of casos) {
+    for (const [valor, descartados] of [[cabe, 0], [noCabe, 1]] as const) {
+      const c = structuredClone(copia);
+      poner(c.baches[0], valor);
+      const b = await equipo();
+      assert.equal((await restaurarLocal(b.base, c)).descartados.length, descartados, `${campo} ${descartados}`);
+    }
+  }
+});

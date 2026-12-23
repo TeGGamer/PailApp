@@ -8,8 +8,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { codificacionDeclarada, esBeerXml, leerXml, recetasDeBeerXml } from "../lib/brewing/beerxml";
 import { calcularTodo } from "../lib/brewing/calculos";
+import { CATALOGO_FERMENTABLES } from "../lib/brewing/catalogo-insumos";
 import { interpretarArchivoImportado } from "../lib/brewing/normalizar";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
+import { sinPreciosCatalogo } from "../lib/regiones/region";
 
 const xml = readFileSync(join(__dirname, "datos", "ipa-brewfather.xml"), "utf8");
 const base = RECETAS_EJEMPLO[0];
@@ -104,4 +106,48 @@ test("BeerXML en ISO-8859-1: las tildes se leen bien con la codificación declar
   const declarada = codificacionDeclarada(utf8);
   const bien = new TextDecoder(declarada!).decode(bytes);
   assert.equal(recetasDeBeerXml(bien, base, 1).recetas[0].nombre, "Cerveza de Año Nuevo");
+});
+
+test("una malta que no está en el catálogo avisa «sin precio», salvo donde no hay precios de catálogo", () => {
+  const texto = `<RECIPES><RECIPE><NAME>Finca</NAME><FERMENTABLES>
+    <FERMENTABLE><NAME>Cebada de la finca</NAME><AMOUNT>5</AMOUNT></FERMENTABLE>
+    <FERMENTABLE><NAME>Pale Ale Malt 2-Row</NAME><AMOUNT>1</AMOUNT></FERMENTABLE>
+  </FERMENTABLES></RECIPE></RECIPES>`;
+  const sinPrecio = (avisos: string[]) => avisos.filter((a) => /sin precio/.test(a));
+  const { recetas, avisos } = recetasDeBeerXml(texto, base, 1);
+  assert.deepEqual(sinPrecio(avisos), [], "lo dice normalizar, una sola vez");
+  const r = interpretarArchivoImportado({ recetas });
+  assert.deepEqual(sinPrecio(r.avisos), ["«Finca» · Cebada de la finca: sin precio, quedó en 0"]);
+  assert.equal(r.recetas[0].fermentables[0].costoKgCop, 0);
+  assert.ok(r.recetas[0].fermentables[1].costoKgCop > 0);
+  // Como importa la pantalla fuera de Colombia: ahí el 0 es a propósito.
+  const fuera = interpretarArchivoImportado({ recetas: recetas.map(sinPreciosCatalogo) });
+  assert.deepEqual(sinPrecio(fuera.avisos), []);
+  assert.deepEqual(fuera.recetas[0].fermentables.map((f) => f.costoKgCop), [0, 0]);
+});
+
+test("el precio del catálogo solo se toma por id o por nombre entero: «Azúcar» no es la Candi", () => {
+  const nombres = ["Azúcar", "Cebada", "Caramel", "Extracto"];
+  const malta = (n: string) => `<FERMENTABLE><NAME>${n}</NAME><AMOUNT>1</AMOUNT></FERMENTABLE>`;
+  const xml = recetasDeBeerXml(
+    `<RECIPES><RECIPE><NAME>F</NAME><FERMENTABLES>${nombres.map(malta).join("")}</FERMENTABLES></RECIPE></RECIPES>`, base, 1);
+  const deJson = [{ ...RECETAS_EJEMPLO[0], fermentables: nombres.map((nombre, i) => ({ id: `f${i}`, nombre, kg: 1, ppg: 37, lovibond: 2 })) }];
+  for (const recetas of [xml.recetas, deJson]) {
+    const r = interpretarArchivoImportado({ recetas });
+    assert.deepEqual(r.recetas[0].fermentables.map((f) => f.costoKgCop), [0, 0, 0, 0]);
+    assert.deepEqual(r.avisos.filter((a) => /sin precio/.test(a)).map((a) => a.split(" · ")[1]),
+      nombres.map((n) => `${n}: sin precio, quedó en 0`));
+    // El color y la categoría se siguen buscando como antes.
+    assert.ok(r.recetas[0].fermentables[0].categoria);
+  }
+  const ficha = CATALOGO_FERMENTABLES.find((c) => c.nombre.startsWith("Azúcar") && c.costoKgCop > 0)!;
+  const con = (fermentable: object) => interpretarArchivoImportado({
+    recetas: [{ ...RECETAS_EJEMPLO[0], fermentables: [{ id: "f", kg: 1, ppg: 37, lovibond: 2, ...fermentable }] }],
+  });
+  for (const igual of [{ nombre: `  ${ficha.nombre.toUpperCase()} ` }, { nombre: "la mía", insumoId: ficha.id }]) {
+    const r = con(igual);
+    assert.equal(r.recetas[0].fermentables[0].costoKgCop, ficha.costoKgCop, JSON.stringify(igual));
+    assert.deepEqual(r.avisos.filter((a) => /sin precio/.test(a)), []);
+  }
+  assert.equal(con({ nombre: "Azúcar", costoKgCop: 5000 }).recetas[0].fermentables[0].costoKgCop, 5000);
 });

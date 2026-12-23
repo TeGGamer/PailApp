@@ -45,7 +45,7 @@ export async function extraerInsumos(ctx: ContextoLocal, receta: Receta): Promis
 }
 
 /** La base guarda 4 decimales y exige más de 0: menos que esto queda en 0 y el bache se rechaza. */
-const CANTIDAD_MINIMA = 0.00005;
+export const CANTIDAD_MINIMA = 0.00005;
 
 /** Los topes de la base, por caracteres como ella: con más, el bache no subiría nunca. No se recorta. */
 function cabe(texto: string | null | undefined, maximo: number, que: string) {
