@@ -12,7 +12,7 @@ import {
   CLAVE_SIN_CUENTA, CULTIVO_PAPELES, CULTIVO_TIPOS, DIA_RELATIVO_MAX, erroresAlergenos, ESTADOS_BACHE,
   ETAPAS_INSUMO, LIMITES_TEXTO, MOTIVOS_RECHAZO_COLA, TIPOS_INSUMO_PROPIO, TIPOS_LINEA_BACHE, UNIDADES_COSTO,
   UNIDADES_LINEA, USOS_LINEA,
-  type CerveceriaLocal, type InsumoPropioGuardado, type OperacionCola,
+  type AjustesLocales, type CerveceriaLocal, type InsumoPropioGuardado, type OperacionCola,
 } from "./db/tipos-bd";
 import { esIdPeligroso } from "./brewing/normalizar";
 import { esRecetaInicialSinTocar } from "./brewing/receta-nueva";
@@ -442,25 +442,46 @@ export interface ResumenParaBorrar {
   /** De los sin subir, los que no salen en la copia: de otra cuenta y guardados sin cuenta. */
   deOtraCuenta: number;
   sinCuenta: number;
+  /** Subidos que la nube pudo perder: puede que la única copia sea esta. */
+  soloAqui: number;
+  /** La cuenta activa y los baches en riesgo con su última operación: si cambia, no se borra. */
+  mostrado: string;
 }
 
-/** Baches sin subir, y cuántos de ellos no salen en la copia. */
+/** Sin `revision` de la nube, o de antes de que se restaurara allá: no consta que siga arriba. */
+function puedeSerUnica(b: BacheLocal, cervecerias: CerveceriaLocal[]) {
+  if (b.deletedAt || !b.id) return false;
+  const suya = cervecerias.find((c) => de(c, b.breweryId));
+  return !b.origen?.revision || b.origen.epoca !== suya?.epoca;
+}
+
+function enRiesgo(filas: Filas): ResumenParaBorrar {
+  const visible = cerveceriaVisible(filas);
+  const abiertos = new Set((filas.cola as FilaCola[])
+    .filter((o) => o.entidad === "bache" && o.sincronizacion.estado !== "sincronizado")
+    .map((o) => o.localId));
+  const baches = filas.baches as BacheLocal[];
+  const sin = baches.filter((b) => abiertos.has(b.localId));
+  const solo = baches.filter((b) => !abiertos.has(b.localId) && puedeSerUnica(b, filas.cervecerias as CerveceriaLocal[]));
+  const fuera = sin.filter((b) => !visible || !de(visible, b.breweryId));
+  const sinCuenta = cuantosSinCuenta(filas, fuera);
+  return {
+    sinSubir: sin.length, deOtraCuenta: fuera.length - sinCuenta, sinCuenta, soloAqui: solo.length,
+    mostrado: JSON.stringify([
+      (filas.ajustes as AjustesLocales[])[0]?.activa ?? null,
+      [...sin, ...solo].map((b) => `${b.breweryId}|${b.localId}|${b.ultimaOperacionId}`).sort(),
+    ]),
+  };
+}
+
+/** Baches sin subir, cuántos de ellos no salen en la copia y cuáles pueden estar solo aquí. */
 export function resumenParaBorrar(base: BaseLocal): Promise<ResumenParaBorrar> {
-  return transaccion(base, LEIDAS, "readonly", (filas) => {
-    const visible = cerveceriaVisible(filas);
-    const abiertos = new Set((filas.cola as FilaCola[])
-      .filter((o) => o.entidad === "bache" && o.sincronizacion.estado !== "sincronizado")
-      .map((o) => o.localId));
-    const sin = (filas.baches as BacheLocal[]).filter((b) => abiertos.has(b.localId));
-    const fuera = sin.filter((b) => !visible || !de(visible, b.breweryId));
-    const sinCuenta = cuantosSinCuenta(filas, fuera);
-    return { sinSubir: sin.length, deOtraCuenta: fuera.length - sinCuenta, sinCuenta };
-  });
+  return transaccion(base, LEIDAS, "readonly", enRiesgo);
 }
 
-/** El aviso antes de borrar; null si no hay nada sin subir. */
-export function textoParaBorrar({ sinSubir, deOtraCuenta, sinCuenta }: ResumenParaBorrar): string | null {
-  if (!sinSubir) return null;
+/** El aviso antes de borrar; null si no hay nada en riesgo. */
+export function textoParaBorrar({ sinSubir, deOtraCuenta, sinCuenta, soloAqui }: ResumenParaBorrar): string | null {
+  if (!sinSubir && !soloAqui) return null;
   const partes = [
     deOtraCuenta > 0 && `${deOtraCuenta} de otra cuenta`,
     sinCuenta > 0 && `${sinCuenta} ${sinCuenta === 1 ? "guardado" : "guardados"} sin cuenta`,
@@ -468,9 +489,17 @@ export function textoParaBorrar({ sinSubir, deOtraCuenta, sinCuenta }: ResumenPa
   const fuera = partes.length
     ? ` ${partes.join(" y ")} no ${deOtraCuenta + sinCuenta === 1 ? "sale" : "salen"} en la copia.`
     : "";
-  return `Hay ${sinSubir === 1 ? "1 bache que no ha" : `${sinSubir} baches que no han`} subido.${fuera}` +
-    " Antes de borrar puedes bajar la copia con «Exportar todo».";
+  const avisos = [
+    sinSubir > 0 && `Hay ${sinSubir === 1 ? "1 bache que no ha" : `${sinSubir} baches que no han`} subido.${fuera}`,
+    soloAqui > 0 && `${soloAqui === 1 ? "1 bache puede" : `${soloAqui} baches pueden`} estar solo en este equipo.`,
+  ].filter(Boolean);
+  return `${avisos.join(" ")} Antes de borrar puedes bajar la copia con «Exportar todo».`;
 }
+
+/** Algo cambió entre los dos toques: no se borró y hay que confirmar otra vez. */
+export const textoCambioAlBorrar = (ahora: ResumenParaBorrar) => [
+  "Algo cambió mientras confirmabas: no se borró nada.", textoParaBorrar(ahora), "Toca otra vez para borrar.",
+].filter(Boolean).join(" ");
 
 type Claves = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
@@ -494,19 +523,28 @@ function quitarSesion(almacen: Claves) {
 
 /**
  * Vacía las cinco tablas en una transacción y después quita las claves de la app. La sesión se quita
- * antes, para que un corte la deje como «perdida», y se devuelve si el vaciado falla.
+ * antes, para que un corte la deje como «perdida», y se devuelve si no se vació. Con `mostrado`, solo
+ * borra si en esa misma transacción sigue igual que lo que se enseñó; si no, devuelve lo que hay ahora.
  */
-export async function borrarTodoLocal(base: BaseLocal, almacen: Claves): Promise<void> {
+export async function borrarTodoLocal(
+  base: BaseLocal, almacen: Claves, mostrado?: string
+): Promise<ResumenParaBorrar | null> {
   const devolverSesion = quitarSesion(almacen);
+  let cambio: ResumenParaBorrar | null;
   try {
-    await transaccion(base, LEIDAS, "readwrite", (filas: Filas) => {
+    cambio = await transaccion(base, LEIDAS, "readwrite", (filas: Filas) => {
+      const ahora = enRiesgo(filas);
+      if (mostrado !== undefined && ahora.mostrado !== mostrado) return ahora;
       for (const tabla of LEIDAS) filas[tabla].length = 0;
+      return null;
     });
   } catch (error) {
     devolverSesion();
     throw error;
   }
-  claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
+  if (cambio) devolverSesion();
+  else claves(almacen, PREFIJO_STORAGE).forEach((k) => almacen.removeItem(k));
+  return cambio;
 }
 
 /**

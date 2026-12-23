@@ -65,7 +65,7 @@ import { esTauri } from "@/lib/plataforma";
 import { crearBaseLocal } from "@/lib/db/base-local";
 import {
   AVISO_PENDIENTE, avisoCopiaSinRecetas, borrarBaseIlegible, borrarTodoLocal, conLimite, copiaConAviso, idsParaImportar,
-  listaTrasFallar, recetasQueQuedan, restaurarConAviso, resumenParaBorrar, textoParaBorrar,
+  listaTrasFallar, recetasQueQuedan, restaurarConAviso, resumenParaBorrar, textoCambioAlBorrar, textoParaBorrar,
 } from "@/lib/respaldo-local";
 import { AlquimistaIA } from "./alquimista-ia";
 import { CalculadoraMaceracion } from "./calculadora-maceracion";
@@ -369,6 +369,8 @@ interface EstadoLimite {
   /** Qué se pierde al borrar, o por qué no se borró. */
   aviso: string | null;
   baseIlegible: boolean;
+  /** Lo que enseñó el primer toque: si cambió al confirmar, no se borra. */
+  mostrado?: string;
 }
 
 class LimiteErrorBitacora extends Component<{ children: ReactNode }, EstadoLimite> {
@@ -402,8 +404,9 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, EstadoLimit
   borrarTodo = async () => {
     if (!this.state.confirmarBorrado) {
       try {
-        const aviso = textoParaBorrar(await conLimite(resumenParaBorrar(baseLocal)));
-        this.setState({ confirmarBorrado: true, aviso, baseIlegible: false });
+        const resumen = await conLimite(resumenParaBorrar(baseLocal));
+        const aviso = textoParaBorrar(resumen);
+        this.setState({ confirmarBorrado: true, aviso, baseIlegible: false, mostrado: resumen.mostrado });
       } catch {
         this.setState({
           confirmarBorrado: true, baseIlegible: true,
@@ -413,8 +416,13 @@ class LimiteErrorBitacora extends Component<{ children: ReactNode }, EstadoLimit
       return;
     }
     try {
-      if (!this.state.baseIlegible) await borrarTodoLocal(baseLocal, window.localStorage);
-      else if (await borrarBaseIlegible(baseLocal, window.localStorage) === "pendiente") {
+      if (!this.state.baseIlegible) {
+        const cambio = await borrarTodoLocal(baseLocal, window.localStorage, this.state.mostrado);
+        if (cambio) {
+          this.setState({ aviso: textoCambioAlBorrar(cambio), mostrado: cambio.mostrado });
+          return;
+        }
+      } else if (await borrarBaseIlegible(baseLocal, window.localStorage) === "pendiente") {
         this.setState({ aviso: AVISO_PENDIENTE });
         return;
       }

@@ -18,7 +18,7 @@ import { CLAVE_AJUSTES, CLAVE_SIN_CUENTA } from "../lib/db/tipos-bd";
 import {
   borrarBaseIlegible, borrarTodoLocal, copiaConAviso, copiaLocal, idsParaImportar, restaurarLocal,
   resumenParaBorrar, restaurarConAviso, textoRestauracion,
-  avisoCopiaSinRecetas, listaTrasFallar, recetasQueQuedan, textoParaBorrar,
+  avisoCopiaSinRecetas, listaTrasFallar, recetasQueQuedan, textoParaBorrar, textoCambioAlBorrar,
 } from "../lib/respaldo-local";
 import { marcarNombresImportados } from "../lib/brewing/normalizar";
 import { recetasIniciales } from "../lib/brewing/receta-nueva";
@@ -469,14 +469,20 @@ function almacenDe(inicial: Record<string, string>) {
 }
 const CLAVES = { taphaus_sesion: "vieja", taphaus_bitacora_recetas_v1: "[]", ajena: "x" };
 
+/** Sin subir, de otra cuenta y sin cuenta. */
+const cuentas = async (base: BaseEnMemoria) => {
+  const r = await resumenParaBorrar(base);
+  return [r.sinSubir, r.deOtraCuenta, r.sinCuenta];
+};
+
 test("el resumen cuenta los baches sin subir y los de otra cuenta", async () => {
   const a = await equipo();
   await lleno(a);
-  assert.deepEqual(await resumenParaBorrar(a.base), { sinSubir: 2, deOtraCuenta: 0, sinCuenta: 0 });
+  assert.deepEqual(await cuentas(a.base), [2, 0, 0]);
   await a.base.ejecutar(["cervecerias"], "readwrite", () => [{ tabla: "cervecerias", poner: cuenta }]);
   await activar(a.base, "c-1");
   // Los de antes de entrar son «sin cuenta», no de otra cuenta.
-  assert.deepEqual(await resumenParaBorrar(a.base), { sinSubir: 2, deOtraCuenta: 0, sinCuenta: 2 });
+  assert.deepEqual(await cuentas(a.base), [2, 0, 2]);
 });
 
 test("borrar todo vacía las cinco tablas y quita las claves de la app y la sesión", async () => {
@@ -736,7 +742,7 @@ test("lo «sin cuenta» no se llama «de otra cuenta» al copiar ni al borrar", 
     "La copia no lleva 1 bache oculto de otra cuenta ni 1 bache oculto guardado sin cuenta.");
   assert.match(textoParaBorrar(await resumenParaBorrar(a.base))!,
     /1 de otra cuenta y 1 guardado sin cuenta no salen en la copia/);
-  assert.equal(textoParaBorrar({ sinSubir: 0, deOtraCuenta: 0, sinCuenta: 0 }), null);
+  assert.equal(textoParaBorrar({ sinSubir: 0, deOtraCuenta: 0, sinCuenta: 0, soloAqui: 0, mostrado: "" }), null);
 });
 
 test("una copia con baches y sin recetas lo dice", () => {
@@ -767,4 +773,74 @@ test("si el bache ya bajó de la nube a la cuenta, la copia vieja «sin cuenta»
   });
   await restaurarLocal(b.base, copia);
   assert.equal(b.base.filas("baches").length, 1);
+});
+
+/* ───────── Lo confirmado es lo que se borra (spec ola2-7a §4) ───────── */
+
+const borrable = async (base: BaseEnMemoria) => (await resumenParaBorrar(base)).mostrado;
+
+test("un bache guardado en otra pestaña entre los dos toques no se pierde", async () => {
+  const a = await equipoConCuenta();
+  const almacen = almacenDe(CLAVES);
+  const mostrado = await borrable(a.base);
+  await registrarBache(a, entrada, "nuevo");
+  const nuevo = await borrarTodoLocal(a.base, almacen, mostrado);
+  assert.equal(nuevo?.sinSubir, 1);
+  assert.equal(a.base.filas("baches").length, 1);
+  assert.equal(a.base.filas("cola").length, 1);
+  assert.deepEqual([...almacen.datos.keys()].sort(), Object.keys(CLAVES).sort(), "la sesión vuelve");
+  // Confirmado con el aviso nuevo, sí se borra.
+  assert.equal(await borrarTodoLocal(a.base, almacen, nuevo.mostrado), null);
+  assert.equal(a.base.filas("baches").length, 0);
+});
+
+test("un cambio a un bache por subir, o de cuenta activa, también detiene el borrado", async () => {
+  const a = await equipo();
+  const b = await registrarBache(a, entrada, "alta");
+  let mostrado = await borrable(a.base);
+  await cambiarBache(a, b.localId, { notasCata: "otra nota" }, "cambio");
+  assert.notEqual(await borrarTodoLocal(a.base, almacenDe(CLAVES), mostrado), null);
+  mostrado = await borrable(a.base);
+  await a.base.ejecutar(["cervecerias"], "readwrite", () => [{ tabla: "cervecerias", poner: cuenta }]);
+  await activar(a.base, "c-1");
+  assert.notEqual(await borrarTodoLocal(a.base, almacenDe(CLAVES), mostrado), null);
+  assert.equal(a.base.filas("baches").length, 1);
+});
+
+test("la posible única copia se cuenta, aunque esté oculta, y no dos veces", async () => {
+  const a = await equipoConCuenta();
+  await registrarBache(a, entrada, "alta");
+  const con = async (cambio: object) => {
+    a.base.retocar<BacheLocal>("baches", (f) => { Object.assign(f[0], cambio); });
+    return resumenParaBorrar(a.base);
+  };
+  // Con algo por subir ya está en «sin subir».
+  assert.deepEqual([(await con({ id: "srv-1" })).sinSubir, (await con({})).soloAqui], [1, 0]);
+  a.base.retocar("cola", (f) => { f.length = 0; });
+  const solo = async (cambio: object) => (await con(cambio)).soloAqui;
+  const origen = { epoca: "e1", revision: "r-1" };
+  assert.equal(await solo({ origen }), 0);
+  // Si entre los dos toques pasa a poder ser la única copia, tampoco se borra.
+  const mostrado = await borrable(a.base);
+  await con({ origen: undefined });
+  assert.equal((await borrarTodoLocal(a.base, almacenDe(CLAVES), mostrado))?.soloAqui, 1);
+  assert.equal(await solo({ origen: undefined }), 1);
+  assert.equal(await solo({ origen: { epoca: "e1" } }), 1);
+  assert.equal(await solo({ origen: { epoca: "e0", revision: "r-1" } }), 1);
+  assert.equal(await solo({ deletedAt: "2026-12-23" }), 0);
+  assert.equal(await solo({ deletedAt: null, id: "" }), 0);
+  await activar(a.base, null);
+  assert.equal(await solo({ id: "srv-1" }), 1, "de otra cuenta también");
+});
+
+test("el aviso de la posible única copia", () => {
+  const nada = { sinSubir: 0, deOtraCuenta: 0, sinCuenta: 0, soloAqui: 0, mostrado: "" };
+  assert.equal(textoParaBorrar(nada), null);
+  assert.equal(textoParaBorrar({ ...nada, soloAqui: 1 }),
+    "1 bache puede estar solo en este equipo. Antes de borrar puedes bajar la copia con «Exportar todo».");
+  assert.equal(textoParaBorrar({ ...nada, sinSubir: 1, soloAqui: 2 }),
+    "Hay 1 bache que no ha subido. 2 baches pueden estar solo en este equipo." +
+    " Antes de borrar puedes bajar la copia con «Exportar todo».");
+  assert.equal(textoCambioAlBorrar(nada), "Algo cambió mientras confirmabas: no se borró nada. Toca otra vez para borrar.");
+  assert.match(textoCambioAlBorrar({ ...nada, soloAqui: 1 }), /nada\. 1 bache puede .* Toca otra vez para borrar\.$/);
 });
