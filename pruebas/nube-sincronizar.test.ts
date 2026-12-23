@@ -821,6 +821,21 @@ for (const [antes, caida] of [["sincronizado", false], ["sin_red", true]] as con
   });
 }
 
+test("si en otra pestaña salen y entran a la misma cuenta, «sincronizado» no se conserva sin bajar", async () => {
+  const c = conCiclo();
+  await c.ciclo.alAbrir();
+  assert.equal(c.ciclo.estado().que, "sincronizado");
+  // Lo que deja la otra pestaña: la misma cuenta, todavía sin bajar.
+  c.base.retocar<CerveceriaLocal>("cervecerias", (f) => { f[0].completa = false; f[0].marca = 0; });
+  const { llegada, abrir } = detener(c, es("GET", "/baches"));
+  const vuelta = c.ciclo.cadaMinuto();
+  await llegada;
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "subiendo" });
+  abrir();
+  await vuelta;
+  assert.deepEqual(principal(c.ciclo.estado()), { que: "sincronizado" });
+});
+
 test("al salir con una petición colgada se ve «sin cuenta» sin esperar la vuelta vieja", async () => {
   const c = conCiclo();
   await registrarBache(c.ctx, entrada, ALTA);

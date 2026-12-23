@@ -164,7 +164,8 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
 
   /**
    * Antes de pedir nada: las cuentas de ahora, y un problema se sigue mostrando mientras se prueba. De
-   * otra cuenta no se hereda nada: ni el problema ni «sincronizado».
+   * otra cuenta no se hereda nada: ni el problema ni «sincronizado». Este tampoco si la bajada no está
+   * completa: en otra pestaña pueden haber salido y vuelto a entrar a la misma.
    */
   function publicarInicio(cola: Cola) {
     const misma = deQuien === cola?.activa;
@@ -175,7 +176,9 @@ export function crearSincronizacion({ base, reloj, candados, ...nube }: Dependen
       return publicar({ ...estado, ...cuentas });
     }
     if (cuentas.porDecidir) return publicar({ que: "decidir", ...cuentas });
-    if (!misma || estado.que !== "sincronizado" || cuentas.porSubir) publicar({ que: "subiendo", ...cuentas });
+    if (!misma || !cola.completa || estado.que !== "sincronizado" || cuentas.porSubir) {
+      publicar({ que: "subiendo", ...cuentas });
+    }
   }
 
   async function vuelta() {

@@ -197,7 +197,7 @@ async function correr(semilla: number, pasos: number) {
         await descartar(e.base, { localId, operaciones });
         contar("descartados");
       } else if (sinc.estado === "posible_duplicado") {
-        if (si(0.6)) {
+        if (si(0.3)) {
           await confirmarBacheDistinto(e.ctx, mias[0].operacionId);
           contar("es otro");
         } else {
@@ -225,9 +225,10 @@ async function correr(semilla: number, pasos: number) {
       try {
         await registrarBache(e.ctx, {
           receta: { ...RECETAS_EJEMPLO[0], id: `rec-${uno([1, 2, 3])}`, volumenFinalLitros: 110 },
-          fechaCoccion: `2026-0${uno([1, 2, 3])}-${10 + Math.floor(azar() * 18)}`,
+          // Pocas fechas y casi siempre sin confirmar: así los dos equipos chocan y salen los posibles duplicados.
+          fechaCoccion: `2026-01-${10 + Math.floor(azar() * 12)}`,
           metricas: { og: 1.052, fg: 1.012, ibuRealAltura: 35.4, srm: 8.1 }, notasCata: nota(),
-          confirmadoDistinto: si(0.6),
+          confirmadoDistinto: si(0.15),
         }, uuid());
         contar("altas");
       } catch (error) {
@@ -374,4 +375,6 @@ test("dos equipos con cortes: al final los dos ven lo mismo que la nube, sin per
     "es otro", "es este", "descartados", "salidas", "restauraciones", "iguales a la nube"]) {
     assert.ok(hubo[que] > 0, `no hubo ${que}: ${JSON.stringify(hubo)}`);
   }
+  // Con tan pocos que casi no pasan, esas dos respuestas quedarían sin probar.
+  for (const que of ["es otro", "es este"]) assert.ok(hubo[que] >= 8, `pocos «${que}»: ${JSON.stringify(hubo)}`);
 });

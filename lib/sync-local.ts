@@ -74,7 +74,7 @@ export function colaAbierta(base: BaseLocal): Promise<{ activa: string; abiertas
  */
 export function paraContar(
   base: BaseLocal
-): Promise<{ activa: string; abiertas: OperacionCola[]; perdidos: string[] } | null> {
+): Promise<{ activa: string; completa: boolean; abiertas: OperacionCola[]; perdidos: string[] } | null> {
   return transaccion(base, ["baches", "cola", "cervecerias", "ajustes"], "readonly", (filas) => {
     const cuenta = cerveceriaVisible(filas);
     if (!cuenta?.usuarioId) return null;
@@ -83,6 +83,7 @@ export function paraContar(
     const deBaja = new Set(sinNube.filter((b) => b.deletedAt).map((b) => b.localId));
     return {
       activa: cuenta.clave,
+      completa: cuenta.completa,
       abiertas: cola.filter(
         (o) => o.breweryId === cuenta.clave && o.entidad === "bache" && abierta(o) && !deBaja.has(o.localId)),
       perdidos: sinNube.filter((b) => !b.deletedAt).map((b) => b.localId),
