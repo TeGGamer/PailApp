@@ -336,7 +336,7 @@ function MotorHervorAislado() {
       {macerado.inicioMs !== null && (
         <MotorMacerado
           receta={recetaMacerado}
-          hervorRecetaId={estado.inicioMs !== null ? estado.recetaId : null}
+          hervor={estado}
           alIrAlMacerado={() => irAlMaceradoEnApp?.()}
         />
       )}

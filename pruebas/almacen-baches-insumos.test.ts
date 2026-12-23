@@ -433,15 +433,16 @@ test("una eficiencia medida fuera de 0 a 100 queda vacía en el bache: la base n
   assert.equal(fuera.eficienciaRealPct, null);
 });
 
-test("el id de la receta tiene el tope de la base: 100, y 89 si hay cocción", async () => {
-  const con = (largo: number, conCoccion: boolean) => {
+test("el id de la receta y el de la cocción tienen cada uno el tope de la base: 100", async () => {
+  const con = (largo: number, deCoccion?: number) => {
     const id = "r".repeat(largo);
     return registrarBache(contexto(), {
-      ...base, receta: { ...base.receta, id }, ...(conCoccion && { coccion: cocida(60, id) as never }),
+      ...base, receta: { ...base.receta, id },
+      ...(deCoccion && { coccion: { ...cocida(60, id), id: "c".repeat(deCoccion) } as never }),
     });
   };
-  await con(100, false);
-  await con(89, true);
-  await assert.rejects(() => con(101, false), /identificador de la receta/);
-  await assert.rejects(() => con(90, true), /identificador de la receta/);
+  await con(100);
+  assert.equal((await con(100, 100)).coccionLocalId!.length, 100);
+  await assert.rejects(() => con(101), /identificador de la receta/);
+  await assert.rejects(() => con(100, 101), /identificador de la cocción/);
 });

@@ -5,12 +5,16 @@ import { createContext, useContext, useId, useState } from "react";
 /** Id de la ayuda de un CampoConEtiqueta: el CampoNumero de adentro la enlaza con aria-describedby. */
 const AyudaDelCampo = createContext<string | undefined>(undefined);
 
-interface PropsCampoNumero {
+type PropsCampoNumero = PropsComunes & (
+  | { admiteVacio?: false; valor: number; alCambiar: (valor: number) => void }
+  /** El campo puede quedar sin número: `null`. Sin número, − y + no hacen nada. */
+  | { admiteVacio: true; valor: number | null; alCambiar: (valor: number | null) => void }
+);
+
+interface PropsComunes {
   id?: string;
   /** Nombre accesible del campo (también se usa en los botones de paso). */
   etiqueta: string;
-  valor: number;
-  alCambiar: (valor: number) => void;
   min?: number;
   max?: number;
   /** Si se indica, muestra botones − / + que suman o restan esta cantidad. */
@@ -119,6 +123,39 @@ export function textoEnReposo(valor: number, decimales: number, unidad?: string)
 }
 
 /**
+ * Lo que se pasa mientras se escribe: `null`, sin número; `undefined`, todavía no es un valor y queda el
+ * que había. Donde se admite vacío, lo que no se entiende o no cabe tampoco deja vivo el anterior.
+ */
+export function valorEscrito(texto: string, admiteVacio: boolean, contexto: ContextoNumero): number | null | undefined {
+  if (admiteVacio && texto.trim() === "") return null;
+  const { min = -Infinity, max = Infinity, decimales = 2 } = contexto;
+  const n = interpretarNumero(texto, contexto);
+  if (n !== null && n >= min && n <= max) return Number(n.toFixed(decimales));
+  return admiteVacio ? null : undefined;
+}
+
+/**
+ * Al salir del campo: qué valor queda (`undefined`, el que había) y qué falló. Donde no se admite vacío,
+ * lo que no se entiende vuelve al anterior y lo que no cabe se ajusta al límite. Donde sí, quedan
+ * vacíos: un error de dedo no puede convertirse en una medida.
+ */
+export function valorAlSalir(
+  texto: string,
+  admiteVacio: boolean,
+  contexto: ContextoNumero
+): { valor: number | null | undefined; fallo: "ilegible" | "bajo" | "alto" | null } {
+  const sinNumero = admiteVacio ? null : undefined;
+  const { min = -Infinity, max = Infinity, decimales = 2 } = contexto;
+  const n = interpretarNumero(texto, contexto);
+  if (n === null) return { valor: sinNumero, fallo: admiteVacio && texto.trim() !== "" ? "ilegible" : null };
+  const fallo = n < min ? "bajo" : n > max ? "alto" : null;
+  if (fallo && admiteVacio) return { valor: null, fallo };
+  return { valor: Number(Math.min(max, Math.max(min, n)).toFixed(decimales)), fallo };
+}
+
+const NO_SE_ENTIENDE = "No se entiende ese número. Usa cifras y una coma o un punto.";
+
+/**
  * Campo numérico de planta: se puede borrar y reescribir sin que salte a un valor por defecto,
  * entiende el formato colombiano (ver interpretarNumero), selecciona todo al tocarlo, marca en rojo
  * lo que no se puede leer y limita el rango al salir.
@@ -129,6 +166,7 @@ export function CampoNumero({
   etiqueta,
   valor,
   alCambiar,
+  admiteVacio = false,
   min = -Infinity,
   max = Infinity,
   pasoBoton,
@@ -139,7 +177,7 @@ export function CampoNumero({
   className = "",
 }: PropsCampoNumero) {
   const [texto, setTexto] = useState<string | null>(null);
-  /** Lo escrito estaba fuera del rango y se ajustó al salir: se dice el límite. */
+  /** Lo que se avisa al salir: el límite en que quedó, o por qué el campo quedó vacío. */
   const [limite, setLimite] = useState<string | null>(null);
   const base = useId();
   const idMensaje = `${base}-mensaje`;
@@ -168,8 +206,9 @@ export function CampoNumero({
       type="button"
       className={`th-btn-paso ${conPasos ? (signo < 0 ? "order-2 flex-1 @min-[11rem]:order-1 @min-[11rem]:flex-none" : "order-3 flex-1 @min-[11rem]:flex-none") : ""}`}
       aria-label={`${signo < 0 ? "Restar" : "Sumar"} ${pasoBoton} a ${etiqueta}`}
-      disabled={deshabilitado}
+      disabled={deshabilitado || valor === null}
       onClick={() => {
+        if (valor === null) return;
         setLimite(null);
         alCambiar(ajustar(valor + signo * (pasoBoton ?? 0)));
       }}
@@ -194,26 +233,30 @@ export function CampoNumero({
               .filter(Boolean)
               .join(" ") || undefined}
             disabled={deshabilitado}
-            value={texto ?? textoEnReposo(valor, decimales, unidad)}
+            value={texto ?? (valor === null ? "" : textoEnReposo(valor, decimales, unidad))}
             onFocus={(e) => {
               setLimite(null);
-              setTexto(String(valor));
+              setTexto(valor === null ? "" : String(valor));
               e.target.select();
             }}
             onChange={(e) => {
               const nuevo = e.target.value;
               setTexto(nuevo);
               if (confirmarAlSalir) return;
-              const n = leer(nuevo);
-              if (n !== null && n >= min && n <= max) alCambiar(Number(n.toFixed(decimales)));
+              const n = valorEscrito(nuevo, admiteVacio, { min, max, decimales });
+              if (n !== undefined) (alCambiar as (valor: number | null) => void)(n);
             }}
             onBlur={() => {
-              const n = texto === null ? null : leer(texto);
-              if (n !== null) {
-                const final = ajustar(n);
-                // Fuera de rango: se ajusta al límite y se dice cuál es (antes se corregía sin avisar)
-                setLimite(n < min ? `El mínimo es ${conUnidad(min)}: quedó en ese valor.` : n > max ? `El máximo es ${conUnidad(max)}: quedó en ese valor.` : null);
-                if (final !== valor) alCambiar(final);
+              if (texto !== null) {
+                const { valor: final, fallo } = valorAlSalir(texto, admiteVacio, { min, max, decimales });
+                // Fuera de rango se dice cuál es el límite (antes se corregía sin avisar)
+                const quedo = admiteVacio ? "quedó vacío" : "quedó en ese valor";
+                setLimite(
+                  fallo === "bajo" ? `El mínimo es ${conUnidad(min)}: ${quedo}.`
+                    : fallo === "alto" ? `El máximo es ${conUnidad(max)}: ${quedo}.`
+                      : fallo === "ilegible" ? `${NO_SE_ENTIENDE} Quedó vacío.` : null
+                );
+                if (final !== undefined && final !== valor) (alCambiar as (valor: number | null) => void)(final);
               }
               setTexto(null);
             }}
@@ -240,7 +283,7 @@ export function CampoNumero({
         aria-live="polite"
       >
         {invalido ? (
-          <span className="font-bold text-[color:var(--th-acento-papel)]">No se entiende ese número. Usa cifras y una coma o un punto.</span>
+          <span className="font-bold text-[color:var(--th-acento-papel)]">{NO_SE_ENTIENDE}</span>
         ) : limite && !enEdicion ? (
           <span className="font-bold text-[color:var(--th-acento-papel)]">{limite}</span>
         ) : (

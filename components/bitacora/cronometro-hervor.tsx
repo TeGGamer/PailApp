@@ -35,6 +35,8 @@ export interface EstadoHervor {
   recetaNombre: string;
   /** Momento (ms) en que arrancó el hervor, corregido por pausas y ±1 min. null = detenido. */
   inicioMs: number | null;
+  /** La hora en que arrancó. A diferencia de `inicioMs`, no se mueve al seguir ni con ±1 min. */
+  arrancadoMs: number | null;
   /** Segundos transcurridos al pausar. */
   pausadoEnSeg: number | null;
   /** Cargas que el cervecero confirmó con «Echado». Solo él las marca. */
@@ -48,6 +50,7 @@ export interface EstadoHervor {
 
 export const HERVOR_DETENIDO: EstadoHervor = {
   version: 2,
+  arrancadoMs: null,
   recetaId: null,
   recetaNombre: "",
   inicioMs: null,
@@ -303,7 +306,16 @@ export function arrancarHervor(receta: Pick<RecetaCervecera, "id" | "nombre">, p
     recetaId: receta.id,
     recetaNombre: receta.nombre,
     inicioMs: ahoraMs,
+    arrancadoMs: ahoraMs,
   };
+}
+
+/** Lo que dura el rebote: el botón cambia de sitio y de oficio bajo el dedo. */
+export const GRACIA_TOQUE_MS = 1000;
+
+/** ¿Es el segundo toque de un doble toque? `ultimoMs`: cuándo se atendió el anterior. */
+export function esRebote(ultimoMs: number | null, ahoraMs: number): boolean {
+  return ultimoMs !== null && ahoraMs >= ultimoMs && ahoraMs - ultimoMs < GRACIA_TOQUE_MS;
 }
 
 export function pausarHervor(estado: EstadoHervor, ahoraMs: number): EstadoHervor {
@@ -387,6 +399,7 @@ function cargarHervor(): EstadoHervor {
         recetaId: typeof p.recetaId === "string" ? p.recetaId : null,
         recetaNombre: typeof p.recetaNombre === "string" ? p.recetaNombre : "",
         inicioMs: num(p.inicioMs),
+        arrancadoMs: num(p.arrancadoMs),
         pausadoEnSeg: num(p.pausadoEnSeg),
         echados: lista(p.echados),
         anunciados: lista(p.anunciados),
@@ -426,7 +439,7 @@ function cargarHervor(): EstadoHervor {
 let estadoHervor: EstadoHervor | null = null;
 const oyentes = new Set<() => void>();
 
-function obtenerHervor(): EstadoHervor {
+export function obtenerHervor(): EstadoHervor {
   if (estadoHervor === null) estadoHervor = cargarHervor();
   return estadoHervor;
 }
@@ -1296,7 +1309,17 @@ export function CronometroHervor({ receta, alIrAReceta }: PropsCronometroHervor)
 
   const aplicar = (nuevo: EstadoHervor) => fijarHervor(conAlarmasNativas(nuevo, eventos));
 
+  /** Cuándo se atendió el último toque de arrancar, pausar, seguir, reiniciar o cerrar. */
+  const ultimoToque = useRef<number | null>(null);
+  const toqueValido = () => {
+    const ahora = ahoraReal();
+    if (esRebote(ultimoToque.current, ahora)) return false;
+    ultimoToque.current = ahora;
+    return true;
+  };
+
   const iniciar = () => {
+    if (!toqueValido()) return;
     desbloquearAudio();
     setConfirmarReinicio(false);
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
@@ -1307,6 +1330,7 @@ export function CronometroHervor({ receta, alIrAReceta }: PropsCronometroHervor)
   };
 
   const pausar = () => {
+    if (!toqueValido()) return;
     void cancelarAlarmasNativas(estado.idsNativos).catch(() => {});
     fijarHervor({ ...pausarHervor(estado, ahoraReal()), idsNativos: [] });
   };
@@ -1314,6 +1338,7 @@ export function CronometroHervor({ receta, alIrAReceta }: PropsCronometroHervor)
   const ajustarMinuto = (delta: number) => aplicar(ajustarHervor(estado, eventos, delta, ahoraReal(), totalSeg));
 
   const reiniciar = () => {
+    if (!toqueValido()) return;
     if (!confirmarReinicio && estado.inicioMs !== null && !(terminado && pend.length === 0)) {
       setConfirmarReinicio(true);
       return;

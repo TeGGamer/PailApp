@@ -205,8 +205,9 @@ export function registrarBache(ctx: ContextoLocal, entrada: EntradaBache, operac
     // En la nube, dos recetas distintas con el mismo id quedarían como una sola.
     if (IDS_FIJOS.has(receta.id)) throw new Error("Guarda esta receta como tuya antes de registrar el bache.");
     cabe(datos.nombreReceta, 200, "El nombre de la receta");
-    // La base admite 100, y el id de la cocción es `receta|fecha`, con el mismo tope.
-    cabe(receta.id, coccion ? 89 : 100, "El identificador de la receta");
+    // La base admite 100 en cada uno.
+    cabe(receta.id, 100, "El identificador de la receta");
+    cabe(coccion?.id, 100, "El identificador de la cocción");
     const candidatos = parecidos(todos.filter((b) => !b.deletedAt), datos);
     if (candidatos.length && !entrada.confirmadoDistinto) throw new PosibleDuplicado(candidatos);
     const anio = fechaCoccion.slice(0, 4);
