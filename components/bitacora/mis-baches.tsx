@@ -11,7 +11,7 @@ import {
   type Borrador, type DatosDetalle, type Densidades, type Fallo,
 } from "@/lib/baches-pantalla";
 import type { BaseLocal } from "@/lib/db/base-local";
-import { leerPendientes, SIN_PENDIENTES } from "@/lib/decisiones-pantalla";
+import { alTocarDecisiones, leerPendientes, lineaDecision, SIN_PENDIENTES } from "@/lib/decisiones-pantalla";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 import { useCuentaActual } from "./cuenta";
 import { DecidirBache } from "./decidir-bache";
@@ -69,6 +69,8 @@ export function MisBaches({ base, alBajarCopia }: { base: BaseLocal; alBajarCopi
   /** El `localId` cuya decisión está abierta. */
   const [decidiendo, setDecidiendo] = useState<string | null>(null);
   const [notaNube, setNotaNube] = useState<string | null>(null);
+  /** La lista de las que esperan, abierta. */
+  const [eligiendo, setEligiendo] = useState(false);
   /** null: todavía no se han leído. */
   const [baches, setBaches] = useState<BacheLocal[] | null>(null);
   const [fallo, setFallo] = useState<Fallo | null>(null);
@@ -195,8 +197,10 @@ export function MisBaches({ base, alBajarCopia }: { base: BaseLocal; alBajarCopi
   const decision = decidiendo ? pendientes.decisiones.find((d) => d.bache.localId === decidiendo) : undefined;
   const decidir = (localId: string) => {
     setNotaNube(null);
+    setEligiendo(false);
     setDecidiendo(localId);
   };
+  const toque = alTocarDecisiones(pendientes.decisiones, !!decision);
   const porDecidir = new Set(pendientes.decisiones.map((d) => d.bache.localId));
   const marcaNube = (localId: string) =>
     porDecidir.has(localId) ? " · Espera tu decisión" : pendientes.porSubir.has(localId) ? " · Por subir" : "";
@@ -262,7 +266,21 @@ export function MisBaches({ base, alBajarCopia }: { base: BaseLocal; alBajarCopi
 
       {app && baches && (
         <EstadoNube app={app} porDecidir={pendientes.decisiones.length}
-          alDecidir={() => decidir(pendientes.decisiones[0].bache.localId)} />
+          alDecidir={toque && (() => ("abrir" in toque ? decidir(toque.abrir) : setEligiendo(true)))} />
+      )}
+      {eligiendo && !decision && pendientes.decisiones.length > 0 && (
+        <div className="mt-2 space-y-2">
+          <ul className="space-y-2">
+            {pendientes.decisiones.map((d) => (
+              <li key={d.bache.localId}>
+                <button type="button" className="th-btn-secundario text-left" onClick={() => decidir(d.bache.localId)}>
+                  {lineaDecision(d)}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="th-btn-secundario" onClick={() => setEligiendo(false)}>Cerrar</button>
+        </div>
       )}
       {notaNube && <p role="status" className="mt-2 font-bold">{notaNube}</p>}
       {app && decision && (

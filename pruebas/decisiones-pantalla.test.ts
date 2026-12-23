@@ -8,11 +8,14 @@ import { afterEach, test } from "node:test";
 import { borrarBache, cambiarBache, registrarBache, type CambiosBache, type EntradaBache } from "../lib/almacen-baches";
 import { nuevoIdLocal } from "../lib/almacen-insumos-propios";
 import { leerCerveceriaVisible } from "../lib/almacen-cerveceria";
-import { contextoLocal, leerBachesVisibles } from "../lib/baches-pantalla";
+import { alCambiarBaches, contextoLocal, leerBachesVisibles } from "../lib/baches-pantalla";
+import type { OperacionCola } from "../lib/db/tipos-bd";
+import type { ResultadoEsEste } from "../lib/nube/bajar";
 import { RECETAS_EJEMPLO } from "../lib/brewing/recetas-ejemplo";
 import { resultado } from "../lib/conflicto";
 import {
-  decidirConflicto, descartarCambio, esOtro, fraseEsEste, leerPendientes, lineaNube, reintentarAlta, textoDato,
+  alTocarDecisiones, decidirConflicto, descartarCambio, esOtro, fraseEsEste, leerPendientes, lineaDecision, lineaNube,
+  reintentarAlta, salidasDeBorrado, textoDato,
   type Caso, type Respuesta,
 } from "../lib/decisiones-pantalla";
 import { crearAppCuenta, type AppCuenta } from "../lib/nube/app-cuenta";
@@ -340,4 +343,191 @@ test("cada dato se lee como en la pantalla", () => {
   assert.equal(textoDato("abvReal", 5.5), "5,5 %");
   assert.equal(textoDato("litrosFermentadorRealesMl", 18_500), "18,5 L");
   assert.equal(textoDato("estado", "fermentando"), "Fermentando");
+});
+
+/* ───────── Lista de arreglos (spec §3, puntos 6 a 10) ───────── */
+
+/** Como cerrarlo con el envasado, que todavía no existe: solo quedan las notas de cata. */
+function cerrarYBorrar(nube: NubeFalsa, localId: string) {
+  const fila = nube.baches.find((x) => x.local_id === localId)!;
+  Object.assign(fila, {
+    estado: "cerrado", deleted_at: "2026-12-01T00:00:00+00:00", revision: "cerrado-y-borrado",
+    version: Number(fila.version) + 1, cambio: 900,
+  });
+}
+
+test("6: con varias se llega a todas, también a las dadas de baja, y con una abierta no se salta", async () => {
+  const { nube, a, b, localId } = await dos();
+  const otro = await b.crear({ fechaCoccion: "2026-12-09" });
+  await b.sincronizar();
+  nube.caida = true;
+  await a.cambiar(localId, { notasCata: "de A" });
+  await b.borrar(localId);
+  await b.cambiar(otro.localId, { notasCata: "única" });
+  nube.caida = false;
+  await a.sincronizar();
+  nube.baches.splice(nube.baches.findIndex((f) => f.local_id === otro.localId), 1);
+  await b.sincronizar();
+  const lista = await b.pendientes();
+  assert.equal(lista.length, 2);
+  const toque = alTocarDecisiones(lista, false);
+  assert.ok(toque && "lista" in toque, "con varias se muestra la lista");
+  assert.deepEqual(toque.lista.map((d) => d.bache.localId).sort(), [localId, otro.localId].sort());
+  const textos = toque.lista.map(lineaDecision);
+  assert.equal(textos.filter((t) => t.endsWith("· dado de baja en este equipo")).length, 1, JSON.stringify(textos));
+  assert.match(textos.join(" | "), /Bache #\d[^|]*· Machete Tropical · 1 dic/);
+  assert.equal(alTocarDecisiones(lista, true), null, "con una abierta no se pierde lo marcado");
+  assert.deepEqual(alTocarDecisiones(lista.slice(1), false), { abrir: lista[1].bache.localId });
+});
+
+test("7: con un borrado se ve antes cómo queda, qué no pasa y qué se pierde", async () => {
+  const { nube, b, localId } = await dos();
+  nube.caida = true;
+  await b.cambiar(localId, { notasCata: "cata mía", notasProceso: "PROCESO MÍO", ogReal: 1.07 });
+  nube.caida = false;
+  cerrarYBorrar(nube, localId);
+  await b.sincronizar();
+  const { caso } = await b.caso("conflicto");
+  const [dejar, recuperar] = salidasDeBorrado(caso);
+  assert.deepEqual([dejar.texto, recuperar.texto], ["Dejarlo borrado", "Recuperarlo con mis datos"]);
+  assert.ok(recuperar.queda!.includes("Notas de cata: «cata mía»"), JSON.stringify(recuperar.queda));
+  assert.ok(recuperar.queda!.includes("Notas de proceso: vacío"));
+  assert.ok(recuperar.queda!.includes("OG: sin medir"));
+  assert.ok(recuperar.queda!.includes("ABV: sin medir"), "con el ABV");
+  assert.deepEqual(recuperar.noPasan.map((l) => l.split(":")[0]).sort(), ["Estado", "Notas de proceso", "OG"]);
+  assert.match(recuperar.noPasan.join(), /está cerrado/);
+  assert.equal(dejar.queda, undefined);
+  for (const perdido of ["OG: 1.070", "Notas de proceso: «PROCESO MÍO»", "Notas de cata: «cata mía»"]) {
+    assert.ok(dejar.pierde!.includes(perdido), JSON.stringify(dejar.pierde));
+  }
+  // Lo enseñado es lo que queda.
+  assert.deepEqual(await decidirConflicto(b.base, caso.visto, recuperar.lado), LISTA);
+  await b.nadaPendiente();
+  const quedo = (await leerBachesVisibles(b.base))[0];
+  assert.deepEqual([quedo.notasCata, quedo.notasProceso, quedo.ogReal], ["cata mía", "", null]);
+});
+
+test("7: borrado aquí: «Conservarlo» enseña cómo queda y «Borrarlo» qué pierdo", async () => {
+  const { b } = await chocados({ notasCata: "de A", ogReal: 1.06 }, "borrar");
+  const { caso } = await b.caso("conflicto");
+  const [borrar, conservar] = salidasDeBorrado(caso);
+  assert.deepEqual([borrar.texto, conservar.texto], ["Borrarlo", "Conservarlo"]);
+  assert.ok(conservar.queda!.includes("Notas de cata: «de A»"));
+  assert.ok(conservar.queda!.includes("OG: 1.060"));
+  assert.deepEqual(conservar.noPasan, []);
+  assert.equal(borrar.queda, undefined);
+  assert.deepEqual(borrar.pierde, ["Vacíos aquí: OG, notas de cata"]);
+});
+
+test("8: al descartar un cambio se avisa siempre que puede desaparecer", async () => {
+  const { nube, b } = await chocados("borrar", { notasCata: "mía" });
+  const { caso: choque } = await b.caso("conflicto");
+  archivar(nube, true);
+  assert.deepEqual(await decidirConflicto(b.base, choque.visto, "equipo"), LISTA);
+  await b.sincronizar();
+  const { caso } = await b.caso("rechazado");
+  assert.equal(caso.aviso, "Si en la nube está borrado, desaparece de este equipo.");
+  assert.deepEqual(await descartarCambio(b.base, caso.visto), LISTA);
+  archivar(nube, false);
+  await b.nadaPendiente();
+  assert.equal((await leerBachesVisibles(b.base)).length, 0);
+});
+
+test("9: lo vacié aquí también sale en lo que se pierde", async () => {
+  const { nube, b, localId } = await dos();
+  await b.cambiar(localId, { ogReal: 1.06, notasCata: "c" });
+  await b.sincronizar();
+  archivar(nube, true);
+  await b.cambiar(localId, { ogReal: null, notasCata: "" });
+  await b.sincronizar();
+  const { caso } = await b.caso("rechazado");
+  const vacios = caso.pierde.find((l) => l.startsWith("Vacíos aquí: "))!;
+  assert.match(vacios, /\bOG\b/);
+  assert.match(vacios, /notas de cata/);
+  assert.ok(!caso.pierde.some((l) => l.startsWith("OG:")));
+});
+
+test("10: lo decidido avisa para que suba", async () => {
+  const avisos: boolean[] = [];
+  const dejar = alCambiarBaches((deFuera) => avisos.push(deFuera));
+  try {
+    const { b } = await chocados({ notasCata: "de A" }, { notasCata: "de B" });
+    const { caso } = await b.caso("conflicto");
+    avisos.length = 0;
+    await decidirConflicto(b.base, caso.visto, "equipo");
+    assert.deepEqual(avisos, [false], "conflicto");
+
+    const r = await repetidos();
+    const repetido = (await r.b.caso("repetido")).caso;
+    avisos.length = 0;
+    await esOtro(r.b.base, "COP", repetido.operacionId, repetido.candidatos.map((c) => c.batchId));
+    assert.deepEqual(avisos, [false], "es otro");
+  } finally {
+    dejar();
+  }
+});
+
+test("10: «Es este» no corre con una vuelta en medio", async () => {
+  const { nube, b } = await repetidos();
+  const { caso } = await b.caso("repetido");
+  let soltar = () => {};
+  const llego = new Promise<void>((avisar) => {
+    nube.interceptar = (p) => {
+      if (!p.ruta.endsWith("/registrar_bache")) return undefined;
+      nube.interceptar = null;
+      avisar();
+      return new Promise<Response>((responder) => { soltar = () => responder(nube.normal(p)); });
+    };
+  });
+  await b.crear({ fechaCoccion: "2026-12-09" });
+  const vuelta = b.app.alGuardar();
+  await llego;
+  const antes = nube.peticiones.length;
+  const enlace = b.app.esEste(caso.operacionId, caso.candidatos[0].batchId);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(nube.peticiones.length, antes, "espera a que termine lo que ya salió");
+  soltar();
+  await vuelta;
+  assert.equal(fraseEsEste(await enlace).listo, true);
+});
+
+test("10: cada final de «Es este» dice si la pantalla se cierra", () => {
+  const casos: [ResultadoEsEste, boolean, RegExp][] = [
+    [{ que: "enlazado" }, true, /quedó el bache de la nube/],
+    [{ que: "en_conflicto" }, true, /Elige qué hacer/],
+    [{ que: "ya_no_esta" }, true, /se vuelve a enviar/],
+    [{ que: "cambios_sin_subir" }, false, /Primero sube o resuelve/],
+    [{ que: "local_borrado" }, false, /Puedes elegir «Es otro»/],
+    [{ que: "volver_a_mostrar" }, false, /Cambió mientras decidías/],
+    [{ que: "sin_cuenta" }, false, /Vuelve a entrar/],
+    [{ que: "parar", motivo: "sin_red" }, false, /Necesita internet/],
+  ];
+  for (const [r, listo, texto] of casos) {
+    assert.equal(fraseEsEste(r).listo, listo, r.que);
+    assert.match(fraseEsEste(r).texto, texto, r.que);
+  }
+});
+
+test("10: un conflicto dañado se muestra como tal, y «sin permiso» se dice en palabras", async () => {
+  const { b } = await chocados({ notasCata: "de A" }, { notasCata: "de B" });
+  b.base.retocar<OperacionCola>("cola", (filas) => {
+    for (const o of filas) if (o.sincronizacion.estado === "conflicto") o.sincronizacion.nube = {} as never;
+  });
+  assert.equal((await b.pendientes())[0].caso.que, "danado");
+  b.base.retocar<OperacionCola>("cola", (filas) => {
+    for (const o of filas) {
+      if (o.sincronizacion.estado === "conflicto") {
+        o.sincronizacion = { estado: "rechazada", motivo: "sin_permiso", mensaje: "42501" };
+      }
+    }
+  });
+  const caso = (await b.pendientes())[0].caso;
+  assert.equal(caso.que === "rechazado" && caso.motivo, "Tu cuenta no tiene permiso para guardarlo.");
+});
+
+test("10: «Es este» compara con el de la nube si ya bajó", async () => {
+  const { b } = await repetidos();
+  const { caso } = await b.caso("repetido");
+  // El estado es igual en los dos y no hay nada medido: solo pasan las notas.
+  assert.deepEqual(caso.candidatos[0].pasan, ["Notas de proceso: «de B»"]);
 });
