@@ -12,6 +12,7 @@ import {
   type MedicionPunto,
   type PuntoMedicion,
 } from "./brewing/eficiencia";
+import { nuevoIdLocal } from "./almacen-insumos-propios";
 import type { RecetaCervecera } from "./brewing/types";
 
 const CLAVE = "taphaus_bitacora_cocciones_v1";
@@ -80,23 +81,20 @@ const hoyIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-export const idCoccionDeHoy = (recetaId: string) => `${recetaId}|${hoyIso()}`;
+/** Las de hoy de esta receta, en el orden en que se empezaron: la última es la actual. */
+export function coccionesDeHoy(lista: CoccionRegistrada[], recetaId: string): CoccionRegistrada[] {
+  const hoy = hoyIso();
+  return lista
+    .filter((c) => c.recetaId === recetaId && c.fecha === hoy)
+    .sort((a, b) => (a.empezada ?? 0) - (b.empezada ?? 0));
+}
 
-/**
- * Crea o actualiza la cocción de hoy de esta receta con una medición (null la borra). Guarda la foto
- * de la receta ese día (potencial, método, eficiencia y OG previstas).
- */
-export function anotarMedicion(
-  receta: RecetaCervecera,
-  ogPlan: number,
-  punto: PuntoMedicion,
-  medicion: MedicionPunto | null
-): boolean {
-  const id = idCoccionDeHoy(receta.id);
-  const lista = obtenerCocciones();
-  const previa = lista.find((c) => c.id === id);
-  const base: CoccionRegistrada = previa ?? {
-    id,
+/** La foto de la receta ese día (potencial, método, eficiencia y OG previstas), sin mediciones. */
+function coccionNueva(receta: RecetaCervecera, ogPlan: number, deHoy: CoccionRegistrada[]): CoccionRegistrada {
+  return {
+    id: nuevoIdLocal(),
+    // Siempre después de las otras, aunque el reloj del equipo haya retrocedido.
+    empezada: Math.max(Date.now(), (deHoy.at(-1)?.empezada ?? 0) + 1),
     fecha: hoyIso(),
     recetaId: receta.id,
     recetaNombre: receta.nombre.trim() || "Sin nombre",
@@ -105,12 +103,78 @@ export function anotarMedicion(
     eficienciaPlanPct: receta.eficienciaBrewhousePct,
     ogPlan,
   };
-  const nueva: CoccionRegistrada = { ...base };
+}
+
+/** «Empezar otra cocción»: queda creada aunque todavía no tenga mediciones. */
+export function empezarCoccion(receta: RecetaCervecera, ogPlan: number): boolean {
+  const lista = obtenerCocciones();
+  return fijar([coccionNueva(receta, ogPlan, coccionesDeHoy(lista, receta.id)), ...lista]);
+}
+
+/**
+ * Anota una medición (null la borra) en la cocción `id`, o en la actual de hoy; si no hay, la crea.
+ * Sin mediciones solo se quita si es la única de hoy: con otras, lo siguiente iría a parar a ellas.
+ */
+export function anotarMedicion(
+  receta: RecetaCervecera,
+  ogPlan: number,
+  punto: PuntoMedicion,
+  medicion: MedicionPunto | null,
+  id?: string
+): boolean {
+  const lista = obtenerCocciones();
+  const deHoy = coccionesDeHoy(lista, receta.id);
+  const previa = id ? lista.find((c) => c.id === id) : deHoy.at(-1);
+  const nueva: CoccionRegistrada = { ...(previa ?? coccionNueva(receta, ogPlan, deHoy)) };
   if (medicion) nueva[punto] = medicion;
   else delete nueva[punto];
   const sinPuntos = !nueva.prehervor && !nueva.apagar && !nueva.fermentador;
-  const resto = lista.filter((c) => c.id !== id);
-  return fijar(sinPuntos ? resto : [nueva, ...resto]);
+  const resto = lista.filter((c) => c.id !== nueva.id);
+  return fijar(sinPuntos && !deHoy.some((c) => c.id !== nueva.id) ? resto : [nueva, ...resto]);
+}
+
+/** «Anotar» y «Quitar»: en la cocción que se está viendo; sin ninguna todavía, se crea. */
+export function anotarEnCoccion(
+  receta: RecetaCervecera,
+  ogPlan: number,
+  punto: PuntoMedicion,
+  coccion: CoccionRegistrada | undefined,
+  medicion: MedicionPunto | null
+): boolean {
+  return anotarMedicion(receta, ogPlan, punto, medicion, coccion?.id);
+}
+
+/** Lo que está escrito en los campos es de una cocción: al pasar a otra, empiezan de nuevo. */
+export function turnoDeCampos(previo: { id: string | undefined; turno: number }, id: string | undefined) {
+  if (previo.id === id) return previo;
+  // Crear la primera no borra lo escrito en los otros campos.
+  return { id, turno: previo.id === undefined ? previo.turno : previo.turno + 1 };
+}
+
+/** Lo que muestran los campos de un punto, y de qué medición guardada salió. */
+export interface CamposPunto {
+  guardada: MedicionPunto | undefined;
+  litros: number | null;
+  densidad: number | null;
+  caliente: boolean;
+}
+
+/** Vacíos hasta que alguien mida: lo esperado va al lado y nunca se anota solo. */
+export function camposDe(guardada: MedicionPunto | undefined, caliente: boolean): CamposPunto {
+  return {
+    guardada,
+    litros: guardada?.litros ?? null,
+    densidad: guardada?.densidad ?? null,
+    caliente: guardada?.caliente ?? caliente,
+  };
+}
+
+/**
+ * Se vuelven a leer cuando cambia lo guardado de ese punto (anotar, quitar, «Deshacer»). Lo escrito
+ * en un punto que sigue igual no se toca.
+ */
+export function releerCampos(campos: CamposPunto, guardada: MedicionPunto | undefined, caliente: boolean): CamposPunto {
+  return campos.guardada === guardada ? campos : camposDe(guardada, caliente);
 }
 
 export function borrarCoccion(id: string): boolean {

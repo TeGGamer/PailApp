@@ -47,6 +47,7 @@ import {
   useAlmacen,
   useTocarReactivaSonido,
   type CandadoPantalla,
+  type EstadoHervor,
   type TareaAviso,
 } from "./cronometro-hervor";
 
@@ -173,17 +174,29 @@ function usePantallaEncendida(activo: boolean) {
 /* ─────────────────────────── Motor: montado siempre en la app ─────────────────────────── */
 
 /**
+ * ¿Hay que cerrar el macerado? Con la receta borrada, o si el hervor de su receta arrancó después que
+ * él. Uno que ya estaba en marcha es de la cocción anterior. Sin hora de arranque (guardado por la
+ * versión anterior) no se cierra.
+ */
+export function maceradoAtras(macerado: EstadoMacerado, hayReceta: boolean, hervor: EstadoHervor): boolean {
+  if (macerado.recetaId === null) return false;
+  if (!hayReceta) return true;
+  return hervor.recetaId === macerado.recetaId && hervor.arrancadoMs !== null &&
+    macerado.inicioMs !== null && hervor.arrancadoMs > macerado.inicioMs;
+}
+
+/**
  * Corre el macerado sin importar la pestaña: suena al medir el pH y al terminar, publica lo
  * pendiente en la franja de arriba y muestra su barra abajo (si no hay un hervor en marcha).
  */
 export function MotorMacerado({
   receta,
-  hervorRecetaId,
+  hervor,
   alIrAlMacerado,
 }: {
   receta: RecetaCervecera | null;
-  /** Receta del hervor en marcha: si es la misma, el macerado quedó atrás y se cierra. */
-  hervorRecetaId: string | null;
+  /** El hervor, para saber si el macerado ya quedó atrás. */
+  hervor: EstadoHervor;
   alIrAlMacerado: () => void;
 }) {
   const estado = useEstadoMacerado();
@@ -204,10 +217,8 @@ export function MotorMacerado({
 
   // La receta se borró, o ya arrancó su hervor: el macerado se cierra
   useEffect(() => {
-    if (estado.recetaId !== null && (receta === null || hervorRecetaId === estado.recetaId)) {
-      cerrarMacerado(obtenerMacerado());
-    }
-  }, [estado.recetaId, receta, hervorRecetaId]);
+    if (maceradoAtras(estado, receta !== null, hervor)) cerrarMacerado(obtenerMacerado());
+  }, [estado, receta, hervor]);
 
   // Avisos: revisa cada segundo y al volver a la pestaña
   useEffect(() => {
@@ -253,7 +264,7 @@ export function MotorMacerado({
     if (actual.inicioMs !== null) fijarMacerado(conAlarmas(actual, eventosRef.current));
   }, [firma]);
 
-  const hayHervor = hervorRecetaId !== null;
+  const hayHervor = hervor.inicioMs !== null;
   usePantallaEncendida(activo && !hayHervor && seg < totalSeg);
 
   useEffect(() => {

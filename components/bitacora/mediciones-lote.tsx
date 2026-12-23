@@ -13,10 +13,23 @@ import {
   type PuntoMedicion,
 } from "@/lib/brewing/eficiencia";
 import type { RecetaCervecera } from "@/lib/brewing/types";
-import { anotarMedicion, borrarCoccion, idCoccionDeHoy, restaurarCoccion, useCocciones } from "@/lib/historial-cocciones";
+import {
+  anotarEnCoccion,
+  borrarCoccion,
+  camposDe,
+  coccionesDeHoy,
+  empezarCoccion,
+  obtenerCocciones,
+  releerCampos,
+  restaurarCoccion,
+  turnoDeCampos,
+  useCocciones,
+} from "@/lib/historial-cocciones";
 import { CampoConEtiqueta, CampoNumero } from "./campo-numero";
 
 const NOMBRE_METODO = { lavado: "con lavado", "sin-lavado": "sin lavado" } as const;
+
+const NO_GUARDO = "El navegador no pudo guardar la medición.";
 
 const PUNTOS: readonly { punto: PuntoMedicion; titulo: string; dice: string; caliente: boolean; opcional?: boolean }[] = [
   { punto: "prehervor", titulo: "Antes de hervir", dice: "Eficiencia de macerado", caliente: true },
@@ -49,13 +62,20 @@ function FormPunto({
   coccion: CoccionRegistrada | undefined;
 }) {
   const previa = coccion?.[punto];
-  const [litros, setLitros] = useState(previa?.litros ?? Number(litrosEsperados.toFixed(1)));
-  const [densidad, setDensidad] = useState(previa?.densidad ?? Number(densidadEsperada.toFixed(3)));
-  const [caliente, setCaliente] = useState(previa?.caliente ?? calienteDefecto);
+  const [campos, setCampos] = useState(() => camposDe(previa, calienteDefecto));
+  const alDia = releerCampos(campos, previa, calienteDefecto);
+  if (alDia !== campos) setCampos(alDia);
+  const { litros, densidad, caliente } = alDia;
+  const escribir = (cambio: Partial<typeof campos>) => setCampos((c) => ({ ...c, ...cambio }));
   const [error, setError] = useState(false);
   const eficiencia = coccion ? eficienciaDe(coccion, punto) : null;
-  const anotar = (quitar = false) =>
-    setError(!anotarMedicion(receta, ogPlan, punto, quitar ? null : { litros, densidad, caliente }));
+  const falta = litros === null && densidad === null ? "los litros y la densidad"
+    : litros === null ? "los litros" : densidad === null ? "la densidad" : null;
+  const anotar = () => {
+    if (litros === null || densidad === null) return;
+    setError(!anotarEnCoccion(receta, ogPlan, punto, coccion, { litros, densidad, caliente }));
+  };
+  const quitar = () => setError(!anotarEnCoccion(receta, ogPlan, punto, coccion, null));
   return (
     <div className="th-dato space-y-2" role="group" aria-label={titulo}>
       <div className="flex items-baseline justify-between gap-2">
@@ -70,11 +90,11 @@ function FormPunto({
         )}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <CampoConEtiqueta etiqueta="Litros">
-          <CampoNumero etiqueta={`Litros ${titulo.toLowerCase()}`} valor={litros} alCambiar={setLitros} min={1} max={5000} pasoBoton={0.5} decimales={1} unidad="L" />
+        <CampoConEtiqueta etiqueta="Litros" ayuda={`Esperado: ${litrosEsperados.toFixed(1).replace(".", ",")} L`}>
+          <CampoNumero admiteVacio etiqueta={`Litros ${titulo.toLowerCase()}`} valor={litros} alCambiar={(v) => escribir({ litros: v })} min={1} max={5000} pasoBoton={0.5} decimales={1} unidad="L" />
         </CampoConEtiqueta>
-        <CampoConEtiqueta etiqueta="Densidad">
-          <CampoNumero etiqueta={`Densidad ${titulo.toLowerCase()}`} valor={densidad} alCambiar={setDensidad} min={1} max={1.2} pasoBoton={0.001} decimales={3} />
+        <CampoConEtiqueta etiqueta="Densidad" ayuda={`Esperado: ${densidadEsperada.toFixed(3)}`}>
+          <CampoNumero admiteVacio etiqueta={`Densidad ${titulo.toLowerCase()}`} valor={densidad} alCambiar={(v) => escribir({ densidad: v })} min={1} max={1.2} pasoBoton={0.001} decimales={3} />
         </CampoConEtiqueta>
       </div>
       {punto !== "fermentador" && (
@@ -83,22 +103,23 @@ function FormPunto({
             type="checkbox"
             className="w-5 h-5 shrink-0 accent-[color:var(--th-texto-papel)]"
             checked={caliente}
-            onChange={(e) => setCaliente(e.target.checked)}
+            onChange={(e) => escribir({ caliente: e.target.checked })}
           />
           Medí los litros en caliente (la app descuenta el 4 % que se encoge al enfriar)
         </label>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="th-btn-primario" onClick={() => anotar()}>
+        <button type="button" className="th-btn-primario" onClick={anotar} disabled={falta !== null}>
           <Check className="w-4 h-4" aria-hidden /> {previa ? "Actualizar" : "Anotar"}
         </button>
         {previa && (
-          <button type="button" className="th-btn-secundario" onClick={() => anotar(true)}>
+          <button type="button" className="th-btn-secundario" onClick={quitar}>
             Quitar
           </button>
         )}
       </div>
-      {error && <p className="text-sm font-bold text-[color:var(--th-acento-papel)]">El navegador no pudo guardar la medición.</p>}
+      {falta && <p className="th-ayuda">Falta escribir {falta}.</p>}
+      {error && <p className="text-sm font-bold text-[color:var(--th-acento-papel)]">{NO_GUARDO}</p>}
     </div>
   );
 }
@@ -116,13 +137,22 @@ interface PropsMediciones {
  */
 export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: PropsMediciones) {
   const historial = useCocciones();
-  const idHoy = idCoccionDeHoy(receta.id);
-  const coccion = historial.find((c) => c.id === idHoy);
+  const deEsteDia = coccionesDeHoy(historial, receta.id);
+  // Para corregir una anterior; sin elegir, la actual.
+  const [elegida, setElegida] = useState<string | null>(null);
+  const actual = deEsteDia.at(-1);
+  const coccion = deEsteDia.find((c) => c.id === elegida) ?? actual;
+  const [campos, setCampos] = useState<{ id: string | undefined; turno: number }>({ id: coccion?.id, turno: 0 });
+  if (campos.id !== coccion?.id) setCampos(turnoDeCampos(campos, coccion?.id));
+  const numeroDe = (c: CoccionRegistrada) => coccionesDeHoy(historial, c.recetaId).findIndex((x) => x.id === c.id) + 1;
+  const conNumero = (c: CoccionRegistrada) => numeroDe(c) > 0 && coccionesDeHoy(historial, c.recetaId).length > 1;
   const metodo = metodoDe(receta);
   const aprendida = eficienciaAprendida(historial, metodo);
   const deHoy = coccion ? eficienciaValida(coccion) : null;
   const notas = coccion ? diagnosticoCoccion(coccion) : [];
   const [borrada, setBorrada] = useState<CoccionRegistrada | null>(null);
+  // «Empezar otra» con la memoria llena: se ve en pantalla, pero al recargar no está.
+  const [sinGuardar, setSinGuardar] = useState<CoccionRegistrada | null>(null);
 
   // «Deshacer» dura 10 segundos
   useEffect(() => {
@@ -150,10 +180,27 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
           eficiencia. Con 3 cocciones ya es confiable.
         </p>
 
+        {deEsteDia.length > 1 && coccion && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Cocciones de hoy">
+            <strong className="text-sm">Cocción {numeroDe(coccion)} de hoy</strong>
+            {deEsteDia.map((c, i) => (
+              <button
+                key={c.id}
+                type="button"
+                className={c.id === coccion.id ? "th-btn-primario" : "th-btn-secundario"}
+                aria-pressed={c.id === coccion.id}
+                onClick={() => setElegida(c.id)}
+              >
+                Cocción {i + 1}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3">
           {PUNTOS.map((p) => (
             <FormPunto
-              key={`${idHoy}-${p.punto}`}
+              key={`${receta.id}-${campos.turno}-${p.punto}`}
               receta={receta}
               ogPlan={metricas.og}
               punto={p.punto}
@@ -167,6 +214,23 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
             />
           ))}
         </div>
+
+        {actual && (actual.prehervor || actual.apagar || actual.fermentador) && (
+          <button
+            type="button"
+            className="th-btn-secundario mt-3"
+            onClick={() => {
+              const ok = empezarCoccion(receta, metricas.og);
+              setElegida(null);
+              if (!ok) setSinGuardar(coccionesDeHoy(obtenerCocciones(), receta.id).at(-1) ?? null);
+            }}
+          >
+            Empezar otra cocción
+          </button>
+        )}
+        {sinGuardar !== null && sinGuardar === coccion && (
+          <p role="status" className="text-sm font-bold text-[color:var(--th-acento-papel)] mt-2">{NO_GUARDO}</p>
+        )}
 
         {(notas.length > 0 || deHoy !== null) && (
           <div className="th-dato mt-3" aria-live="polite">
@@ -213,7 +277,8 @@ export function MedicionesLote({ receta, agua, metricas, alCambiarReceta }: Prop
                 return (
                   <li key={c.id} className="th-fila flex items-center gap-2">
                     <span className="flex-1 min-w-0 text-sm">
-                      <strong>{c.fecha}</strong> · {c.recetaNombre} · {NOMBRE_METODO[c.metodo]}
+                      <strong>{c.fecha}</strong> · {c.recetaNombre}
+                      {conNumero(c) && ` · cocción ${numeroDe(c)}`} · {NOMBRE_METODO[c.metodo]}
                       <span className="block th-tenue">
                         {e !== null ? `A fermentador: ${Math.round(e)} %` : "Sin el fermentador medido: no cuenta todavía"}
                       </span>
